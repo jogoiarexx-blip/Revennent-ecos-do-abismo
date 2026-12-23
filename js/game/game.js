@@ -1,4 +1,4 @@
-import {Arsenal,caches,gear,pad,bounty} from './arsenal.mjs'
+import {Arsenal,caches,gear,pad,bounty} from './arsenal.js'
 export const {sin,cos,atan2,abs,max,min,hypot,PI}=Math
 export const clamp=(n,a,b)=>max(a,min(b,n)), dist=(a,b)=>hypot(a.x-b.x,a.s-b.s),angle=(a,b)=>atan2(b.x-a.x,b.s-a.s)
 export const areas=['Cais de chegada','Praça inundada','Depósito de sal','Mercado afogado','Santuário do farol','Cais do Vigia','Portão das Lápides','Alameda dos Nomes','Capela das Cinzas','Jardim dos Mastins','Anel Funerário','Mãe das Raízes']

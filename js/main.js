@@ -1,9 +1,9 @@
-import {Game,width,areas,dist,weight,stone,altar,brake,west,east} from './game.mjs'
-import {Garden,liveFires,plate,lens} from './garden.mjs'
+import {Game,width,areas,dist,weight,stone,altar,brake,west,east} from './game/game.js'
+import {Garden,liveFires,plate,lens} from './game/garden.js'
 import {begin,volume,sound,music} from './audio.js'
-import {Arsenal,gear,forge,caches,pad as prismPlate} from './arsenal.mjs'
-import {Forge,signals} from './forge.mjs'
-import {Archive,calls,seal as archiveSeal,memory as lastBoat} from './archive.mjs'
+import {Arsenal,gear,forge,caches,pad as prismPlate} from './game/arsenal.js'
+import {Forge,signals} from './game/forge.js'
+import {Archive,calls,seal as archiveSeal,memory as lastBoat} from './game/archive.js'
 const $=id=>document.getElementById(id)
 const icon=id=>'<svg aria-hidden="true"><use href="#'+id+'"/></svg>'
 const key='revennent-namar-1'
@@ -210,7 +210,7 @@ async function start(data,stress=false,fresh=false){
  await new Promise(r=>setTimeout(r,60))
  try{
  if(!view){
- let module=await import('./scene.js')
+ let module=await import('./render/scene.js')
  view=new module.View($('world'));sync()
  }
  view.reset();hitPause=0;lastStep=0

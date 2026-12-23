@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import {test} from 'node:test'
-import {Game,dist} from '../game.mjs'
-import {Garden,lamps,pyres,plate,lens,relic,crypt,memory,map} from '../garden.mjs'
+import {Game,dist} from '../js/game/game.js'
+import {Garden,lamps,pyres,plate,lens,relic,crypt,memory,map} from '../js/game/garden.js'
 function run(save={},easy=false){
  let events=[],saves=[]
  const g=new Garden({save,easy},(k,v)=>{

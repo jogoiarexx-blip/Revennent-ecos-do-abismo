@@ -4,6 +4,16 @@ Jogo de ação 3D em Three.js. A versão 0.6 inclui o Porto de Namar, os Jardins
 
 [Leia o GDD completo, versão 1.2](docs/GDD-Ecos-do-Abismo.md). O documento descreve a campanha planejada. O protótipo condensa os quatro primeiros capítulos em percursos curtos. Os tempos de campanha do GDD são metas de produção.
 
+[Jogar no GitHub Pages](https://jogoiarexx-blip.github.io/Revennent-ecos-do-abismo/)
+
+## Estrutura
+
+- `index.html` inicia o jogo na raiz do site.
+- `js/` contém a interface e o áudio, `js/game/` reúne as regras e capítulos e `js/render/` monta as cenas 3D.
+- `css/` contém os estilos. Imagens, texturas e fontes ficam em `assets/`.
+- `vendor/three/` contém o Three.js local. As licenças ficam em `licenses/`.
+- `tests/` reúne os testes, incluindo a verificação dos caminhos relativos do Pages.
+
 ## Jogar localmente
 
 Na raiz do projeto, execute `python -m http.server 8000` e abra [localhost:8000](http://localhost:8000). As dependências, texturas e fontes já estão incluídas. Para usar o GitHub Pages, selecione a branch `main` e a pasta `/ (root)` em Settings → Pages.
@@ -63,4 +73,4 @@ Com Node.js 22 ou superior, execute `node --test tests/*.test.mjs` na raiz. Os t
 
 ## Licenças de terceiros
 
-[Three.js](three-license.txt) · [Cormorant Garamond](cormorant-garamond-ofl.txt) · [Jost](jost-ofl.txt)
+[Three.js](licenses/three-license.txt) · [Cormorant Garamond](licenses/cormorant-garamond-ofl.txt) · [Jost](licenses/jost-ofl.txt)

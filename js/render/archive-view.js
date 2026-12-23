@@ -1,4 +1,4 @@
-import * as A from './archive.mjs'
+import * as A from '../game/archive.js'
 const {PI,sin,cos,min,max,abs}=Math,TAU=2*PI
 export function createArchive(view,kit){
  const {T,V,group,box,ball,cyl,tor,rod,flat,batch,disc,emblem,flare,shadow,warning,arcMat,normalMat,glow,fire,hot,bright,light,bronze,iron,dark,leather,ease}=kit

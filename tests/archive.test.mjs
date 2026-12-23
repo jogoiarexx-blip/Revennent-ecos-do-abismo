@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import {test} from 'node:test'
-import {Archive,pedestal,lenses,seal,sira,prism,plate,weight,memory,nara,release,exit} from '../archive.mjs'
-import {dist} from '../game.mjs'
+import {Archive,pedestal,lenses,seal,sira,prism,plate,weight,memory,nara,release,exit} from '../js/game/archive.js'
+import {dist} from '../js/game/game.js'
 const run=(g,n=1,input={})=>{for(let i=0;i<n;i++)g.step(1/60,input)}
 const press=(g,key)=>run(g,1,{press:{[key]:true}})
 const point=(x,s)=>({x,s})

@@ -1,7 +1,7 @@
-@font-face{font-family:Corm;src:url(CormorantGaramond_700Bold.ttf)}@font-face{font-family:Jost;src:url(Jost_400Regular.ttf)}
+@font-face{font-family:Corm;src:url(../assets/fonts/CormorantGaramond_700Bold.ttf)}@font-face{font-family:Jost;src:url(../assets/fonts/Jost_400Regular.ttf)}
 :root{--gold:#eac183;--teal:#7ae7d8;--milk:#f9efdb;--y:max(4vh,env(safe-area-inset-top));--x:max(3.1vw,env(safe-area-inset-left));--b:max(4.5vh,env(safe-area-inset-bottom));font-family:Jost,Arial,sans-serif;color:var(--milk);background:#08151b;touch-action:none;color-scheme:dark}
 *{box-sizing:border-box;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}body{margin:0;overflow:hidden}#app,#home,#cover,#world,#hud,#overlay,#pain,#shade,.vignette,#motes,#mist{position:absolute;inset:0;overflow:hidden}#app{height:100dvh}button{background:none;border:0;font:inherit;cursor:pointer;color:inherit;touch-action:manipulation;padding:0}button:focus-visible{outline:1px solid var(--gold);outline-offset:3px}button:active{transform:scale(.98)}svg{display:block;width:1.4em;height:1.4em;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}[hidden],.gaming #cover,.gaming #mist,.gaming #home{display:none!important}
-#cover{background:linear-gradient(90deg,#030e17a1,transparent 63%),linear-gradient(0deg,#030b11c4,transparent 18%),url(porto.webp) 50% 50%/cover}#mist{background:radial-gradient(ellipse at 16% 81%,#3a9da728,transparent 42%);pointer-events:none;animation:tide 7s ease-in-out infinite alternate}#motes{pointer-events:none;z-index:1;mask-image:linear-gradient(transparent,#000 80%)}.gaming #motes{display:none}#motes i{position:absolute;bottom:-10px;height:3px;width:3px;border-radius:50%;background:#f7dca2;box-shadow:0 0 8px 1px #fc9533;animation:fly 10s linear infinite}@keyframes fly{to{transform:translate(14vw,-95vh);opacity:0}}@keyframes tide{to{transform:translate(15%,6%);opacity:.3}}
+#cover{background:linear-gradient(90deg,#030e17a1,transparent 63%),linear-gradient(0deg,#030b11c4,transparent 18%),url(../assets/images/porto.webp) 50% 50%/cover}#mist{background:radial-gradient(ellipse at 16% 81%,#3a9da728,transparent 42%);pointer-events:none;animation:tide 7s ease-in-out infinite alternate}#motes{pointer-events:none;z-index:1;mask-image:linear-gradient(transparent,#000 80%)}.gaming #motes{display:none}#motes i{position:absolute;bottom:-10px;height:3px;width:3px;border-radius:50%;background:#f7dca2;box-shadow:0 0 8px 1px #fc9533;animation:fly 10s linear infinite}@keyframes fly{to{transform:translate(14vw,-95vh);opacity:0}}@keyframes tide{to{transform:translate(15%,6%);opacity:.3}}
 #tools{position:absolute;z-index:4;right:var(--x);top:var(--y);display:flex;gap:12px}#tools button{background:#06151cb0;border:1px solid #dfc18b7a;border-radius:100%;color:#f7e4bb;display:grid;place-items:center;width:44px;height:44px;box-shadow:0 2px 13px #0003}#tools button:hover{background:#133d43;color:white}#tools svg{width:21px;height:21px}
 #front{position:absolute;left:4.1%;width:43%;top:49%;transform:translateY(-50%);text-align:center;filter:drop-shadow(1px 3px 11px #00111b)}.crest{color:var(--gold);display:grid;place-items:center;margin-bottom:1.4vh}.crest svg{width:min(7.8vw,12vh);height:min(7.8vw,12vh)}
 h1{margin:0;line-height:.92;text-transform:uppercase;letter-spacing:-.047em;font:700 7.12vw/.97 Corm,Georgia,serif;background:linear-gradient(#fff9e9 12%,#f8e5c3 54%,#d6b279 83%,#ffe7b8);background-clip:text;-webkit-background-clip:text;color:transparent}
@@ -23,7 +23,7 @@ h1{margin:0;line-height:.92;text-transform:uppercase;letter-spacing:-.047em;font
 #abilities{position:absolute;right:var(--x);bottom:var(--b);--size:clamp(43px,min(14vw,12vh),74px);width:calc(3.9 * var(--size));height:calc(3 * var(--size))}#abilities button{position:absolute;width:var(--size);height:var(--size);display:grid;place-items:center;border-radius:50%;background:#071d28af;color:#fff0c4;border:1px solid #ebce8dab;box-shadow:inset 0 0 10px #a4c4b32e}#abilities button:active,#abilities button.down{background:#855d2f}#abilities button svg{width:58%;height:58%}#abilities .light{width:calc(1.33 * var(--size));height:calc(1.33 * var(--size));right:12%;bottom:7%;border:2px solid #f6d390}#abilities .heavy{right:0;bottom:54%}#abilities .dodge{right:50%;bottom:0}#abilities .guard{right:59%;bottom:38%}#abilities .echo{right:33%;bottom:61%;color:#7affed;border-color:#71d4ca}#abilities .pull{left:0;bottom:70%}#abilities .jump{left:0;bottom:4%}
 .mobile #guide{bottom:4%;max-width:43%;font-size:15px}.mobile #act{bottom:24%}.mobile #notice{top:23%}
 @media (max-width:900px),(max-height:560px){#tools{gap:8px}#tools button{width:37px;height:37px}.option{font-size:16px;height:6.9vh;min-height:35px}#hints{font-size:12px}#choices{margin-top:5.5vh}#chapter small{font-size:10px}#echoState,#goal,#warning{font-size:13px}#pane{padding:10px}#pane h2{margin:6px 0 12px}#pane p{font-size:16px;margin:9px auto 13px}#pane .option{height:38px;font-size:16px}.row{padding:5px 0}.bar{height:10px}.mana{height:7px}.mobile #guide{font-size:14px;padding:6px 18px}.mobile #act{font-size:15px;padding:7px 16px}#notice{font-size:15px}.foe{width:40px}.foe em{font-size:12px}#bossInfo{width:35%}#helpLine{font-size:11px}#helpLine kbd{margin-left:5px}}
-@media(max-aspect-ratio:4/5){#cover{background:linear-gradient(0deg,#031219 0%,#031219dd 28%,#03121957 58%,transparent 76%),url(porto.webp) 78% top/auto 76% no-repeat,#051015}#front{width:96%;left:2%;top:auto;bottom:10%;transform:none}h1{font-size:15.25vw}.sub{font-size:3.15vw}.crest{margin-bottom:.8vh}.crest svg{width:14vw;height:14vw}#choices{margin-top:4vh;gap:.3vh}.option{font-size:19px;height:6.15vh}#chapter{right:50%;transform:translateX(50%);bottom:2.7vh;font-size:17px;white-space:nowrap}#chapter svg{height:1.65em}#hints{display:none}.stats{top:2.3vh}.bars{width:31vw}.mission,#bossInfo{top:11vh;width:95%;max-width:95%}#bossInfo .bar{width:65%;margin:6px auto}.mobile #guide{bottom:27%;max-width:94%;font-size:15px}.mobile #act{bottom:34%}.mobile #notice{top:20%}#stick{top:78%;left:20vw;width:27vw;height:27vw}#abilities{bottom:3vh}#hitCount{font-size:20px;top:26%}}
+@media(max-aspect-ratio:4/5){#cover{background:linear-gradient(0deg,#031219 0%,#031219dd 28%,#03121957 58%,transparent 76%),url(../assets/images/porto.webp) 78% top/auto 76% no-repeat,#051015}#front{width:96%;left:2%;top:auto;bottom:10%;transform:none}h1{font-size:15.25vw}.sub{font-size:3.15vw}.crest{margin-bottom:.8vh}.crest svg{width:14vw;height:14vw}#choices{margin-top:4vh;gap:.3vh}.option{font-size:19px;height:6.15vh}#chapter{right:50%;transform:translateX(50%);bottom:2.7vh;font-size:17px;white-space:nowrap}#chapter svg{height:1.65em}#hints{display:none}.stats{top:2.3vh}.bars{width:31vw}.mission,#bossInfo{top:11vh;width:95%;max-width:95%}#bossInfo .bar{width:65%;margin:6px auto}.mobile #guide{bottom:27%;max-width:94%;font-size:15px}.mobile #act{bottom:34%}.mobile #notice{top:20%}#stick{top:78%;left:20vw;width:27vw;height:27vw}#abilities{bottom:3vh}#hitCount{font-size:20px;top:26%}}
 @media(prefers-reduced-motion:reduce){#mist,#motes{display:none}}
 
 #act{z-index:3;bottom:16%;white-space:nowrap}
@@ -35,7 +35,7 @@ h1{margin:0;line-height:.92;text-transform:uppercase;letter-spacing:-.047em;font
 @media(orientation:landscape){#hud:has(#act:not([hidden])) #guide{display:none}#hud #act{bottom:8%;padding:8px 17px}}
 
 #world{background:#788789}
-#horizon{position:absolute;left:50%;width:max(107vw,174vh);height:77vh;transform:translate(-50%,-66%);background:url(horizonte.webp) center/100% 100% no-repeat;pointer-events:none}
+#horizon{position:absolute;left:50%;width:max(107vw,174vh);height:77vh;transform:translate(-50%,-66%);background:url(../assets/images/horizonte.webp) center/100% 100% no-repeat;pointer-events:none}
 #world canvas{position:relative;transform:translateZ(0);will-change:contents}
 #horizon,#hud,.vignette{will-change:transform}
 #world,#hud{contain:strict}
@@ -46,8 +46,8 @@ h1{margin:0;line-height:.92;text-transform:uppercase;letter-spacing:-.047em;font
 #banner{top:16%;font-size:clamp(25px,3.4vw,45px);pointer-events:none}
 @media(max-aspect-ratio:4/5){#meter{top:8vh}#banner{display:none}}
 
-.groveMenu #cover{background:linear-gradient(90deg,#011612da 0%,#07171047 49%,transparent 66%),linear-gradient(0deg,#020e0db0,transparent 30%),url(jardim.webp) 50% center/cover}
-#horizon.grove{background-image:url(jardim.webp);background-position:center}
+.groveMenu #cover{background:linear-gradient(90deg,#011612da 0%,#07171047 49%,transparent 66%),linear-gradient(0deg,#020e0db0,transparent 30%),url(../assets/images/jardim.webp) 50% center/cover}
+#horizon.grove{background-image:url(../assets/images/jardim.webp);background-position:center}
 #choices:has(button:nth-child(5)){margin-top:3.4vh}
 #choices:has(button:nth-child(5)) .option{height:6.2vh;min-height:32px}
 #pane small{letter-spacing:.14em}
@@ -65,7 +65,7 @@ h1{margin:0;line-height:.92;text-transform:uppercase;letter-spacing:-.047em;font
 .mobile #meter{top:auto;bottom:2%;left:2vw}
 #hitCount{top:25%}
 @media (max-aspect-ratio:4/5){
- .groveMenu #cover{background:linear-gradient(0deg,#031411 0%,#031411e3 38%,transparent 95%),url(jardim.webp) 63% top/auto 72% no-repeat,#031411}
+ .groveMenu #cover{background:linear-gradient(0deg,#031411 0%,#031411e3 38%,transparent 95%),url(../assets/images/jardim.webp) 63% top/auto 72% no-repeat,#031411}
  #front{bottom:9%}
  #choices:has(button:nth-child(5)) .option{height:5.6vh}
  .mobile #guide{bottom:33%}
@@ -83,7 +83,7 @@ h1{margin:0;line-height:.92;text-transform:uppercase;letter-spacing:-.047em;font
 #world:has(.grove){background:#344f4e}
 
 /* A forja usa o mesmo canvas e o mesmo modelo do combate. */
-#app.armory #world{background:radial-gradient(ellipse 34% 62% at 23% 46%,#1c777c7a,transparent 78%),linear-gradient(90deg,#03151ac9,#051a20ed 40%,#041319 62%),url(horizonte.webp) center/cover}
+#app.armory #world{background:radial-gradient(ellipse 34% 62% at 23% 46%,#1c777c7a,transparent 78%),linear-gradient(90deg,#03151ac9,#051a20ed 40%,#041319 62%),url(../assets/images/horizonte.webp) center/cover}
 #app.armory #world:before,#app.armory #world:after{content:"";position:absolute;left:23%;top:47%;transform:translate(-50%,-50%);width:min(39vw,66vh);aspect-ratio:1;border-radius:50%;border:1px solid #fcd38736;box-shadow:0 0 0 6px #fcd38709,0 0 0 7px #fcd38730}
 #app.armory #world:after{width:min(42vw,72vh);border:0;background:repeating-conic-gradient(#ffdb996e 0 .33deg,transparent .33deg 6deg);mask:radial-gradient(closest-side,transparent 96%,#000 96%);box-shadow:none}
 .armory #horizon,.armory #tools,.armory #hud{display:none}
@@ -132,7 +132,7 @@ h1{margin:0;line-height:.92;text-transform:uppercase;letter-spacing:-.047em;font
 }
 @media(max-aspect-ratio:91/100){
  .armSheet{width:92%;right:4%;top:37%;transform:none;max-height:61%;font-size:clamp(14px,3.45vw,17px)}
- #app.armory #world{background:radial-gradient(ellipse 70% 30% at 50% 19%,#1c777c87,transparent 80%),linear-gradient(#03151abd,#041319 40%),url(horizonte.webp) center/cover}
+ #app.armory #world{background:radial-gradient(ellipse 70% 30% at 50% 19%,#1c777c87,transparent 80%),linear-gradient(#03151abd,#041319 40%),url(../assets/images/horizonte.webp) center/cover}
  #app.armory #world:before,#app.armory #world:after{left:50%;top:18%;width:30vh}
  #app.armory #world:after{width:33vh}
  .portraitControls{inset:0 0 63% 0}
@@ -148,7 +148,7 @@ h1{margin:0;line-height:.92;text-transform:uppercase;letter-spacing:-.047em;font
 
 #world:has(.forgeSky){background:radial-gradient(ellipse at 53% 36%,#f39045,#8b3424 43%,#28161f 76%)}
 #horizon.forgeSky{background:repeating-linear-gradient(90deg,transparent 0 8%,#471a174a 8.5% 9%,transparent 9.5% 15%),linear-gradient(#1d141f,transparent 65%)}
-.forgeMenu #cover{background:linear-gradient(90deg,#100b13ee,#3e191e66),radial-gradient(ellipse at 74% 47%,#f98c28,transparent 42%),url(porto.webp) center/cover;background-blend-mode:normal,color,normal}
+.forgeMenu #cover{background:linear-gradient(90deg,#100b13ee,#3e191e66),radial-gradient(ellipse at 74% 47%,#f98c28,transparent 42%),url(../assets/images/porto.webp) center/cover;background-blend-mode:normal,color,normal}
 #choices:has(button:nth-child(6)){margin-top:2vh;gap:.2vh}
 #choices:has(button:nth-child(6)) .option{height:5.7vh}
 @media(max-height:510px) and (orientation:landscape){
@@ -157,8 +157,8 @@ h1{margin:0;line-height:.92;text-transform:uppercase;letter-spacing:-.047em;font
 }
 
 
-.archiveMenu #cover{background:linear-gradient(90deg,#030917af,transparent 66%),linear-gradient(0deg,#020615c7,transparent 22%),url(archive.webp) 58% center/cover}
-#horizon.archiveSky{background-image:url(archive.webp)}
+.archiveMenu #cover{background:linear-gradient(90deg,#030917af,transparent 66%),linear-gradient(0deg,#020615c7,transparent 22%),url(../assets/images/archive.webp) 58% center/cover}
+#horizon.archiveSky{background-image:url(../assets/images/archive.webp)}
 #world:has(.archiveSky){background:#53587d}
 #app.archiveMenu #overlay:has(#pane){background:linear-gradient(90deg,#090e21a8,#0c1124ed 40%,#0c1124ed 60%,#080b20a8)}
 #abilities .veil{left:0;bottom:109%;background:#251b43d9;color:#e8d9ff;border-color:#cea7ff}
@@ -169,7 +169,7 @@ h1{margin:0;line-height:.92;text-transform:uppercase;letter-spacing:-.047em;font
 #choices:has(button:nth-child(7)) .option{height:5.35vh}
 @media(max-width:1150px){#helpLine{font-size:11px}#helpLine kbd{margin-left:4px}}
 @media(max-aspect-ratio:4/5){
- .archiveMenu #cover{background:linear-gradient(0deg,#060c1c 10%,#060c1cda 43%,transparent 83%),url(archive.webp) 80% top/auto 62% no-repeat,#060c1c}
+ .archiveMenu #cover{background:linear-gradient(0deg,#060c1c 10%,#060c1cda 43%,transparent 83%),url(../assets/images/archive.webp) 80% top/auto 62% no-repeat,#060c1c}
  #veilState{top:22%;font-size:14px}#moveName{top:31%;right:2%;font-size:17px}
  #abilities .veil{left:32%;bottom:138%}
  #front:has(button:nth-child(7)) .crest{display:none}

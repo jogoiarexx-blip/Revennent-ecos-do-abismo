@@ -1,4 +1,4 @@
-import {Game,dist,west,east,seal,brake,stone} from '../game.mjs'
+import {Game,dist,west,east,seal,brake,stone} from '../js/game/game.js'
 import assert from 'node:assert/strict'
 import {test} from 'node:test'
 const dt=1/60
@@ -70,7 +70,7 @@ test('Morte e reinício preservam o último checkpoint e reiniciam a luta',()=>{
 test('O treino permite oito inimigos e não substitui o progresso',()=>{
  let {g,fight,saves}=play({stress:true,easy:true});assert.equal(g.foes.length,8);fight();assert.equal(saves.length,0)
 })
-import {swing,bodyPose} from '../motion.mjs'
+import {swing,bodyPose} from '../js/game/motion.js'
 
 test('Cada Elo chega à frente do herói na janela de dano do combo',()=>{
  let {g,press,tick}=play()

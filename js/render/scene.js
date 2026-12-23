@@ -1,11 +1,11 @@
 import {createArchive} from './archive-view.js'
-import {caches,pad} from './arsenal.mjs'
-import * as F from './forge.mjs'
-import {swing,bodyPose,ease,unit} from './motion.mjs'
-import {span,isSide,plate,lens,relic,lamps,pyres,crypt,memory,map} from './garden.mjs'
+import {caches,pad} from '../game/arsenal.js'
+import * as F from '../game/forge.js'
+import {swing,bodyPose,ease,unit} from '../game/motion.js'
+import {span,isSide,plate,lens,relic,lamps,pyres,crypt,memory,map} from '../game/garden.js'
 import {Compat} from './compat.js'
-import * as T from './three.module.js'
-import {width,angle,stone,weight,seal,altar,west,east,brake,sin,cos,PI,clamp,abs,max,min,dist} from './game.mjs'
+import * as T from '../../vendor/three/three.module.js'
+import {width,angle,stone,weight,seal,altar,west,east,brake,sin,cos,PI,clamp,abs,max,min,dist} from '../game/game.js'
 const tau=2*PI,V=T.Vector3,C=T.Color,up=new V(0,1,0)
 let seed=57072
 function rng(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296}
@@ -77,7 +77,7 @@ function surface(wood,view){
   m.map=map;m.bumpMap=map;m.bumpScale=wood?.045:.074;m.userData.tile=tile;m.needsUpdate=true
   if(view.renderer.software)view.renderer.last=null
  }
- src.src=wood?'madeira.webp':'pedra.webp'
+ src.src=new URL(wood?'../../assets/textures/madeira.webp':'../../assets/textures/pedra.webp',import.meta.url).href
  return m
 }
 const gradient=(color)=>texture(128,(ctx)=>{let g=ctx.createRadialGradient(64,64,0,64,64,64);g.addColorStop(0,color);g.addColorStop(1,'transparent');ctx.fillStyle=g;ctx.fillRect(0,0,128,128)})

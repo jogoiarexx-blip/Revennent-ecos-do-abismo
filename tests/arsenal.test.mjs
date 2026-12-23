@@ -1,8 +1,8 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {Arsenal,caches,pad} from '../arsenal.mjs'
-import {Game,dist} from '../game.mjs'
-import {Garden} from '../garden.mjs'
+import {Arsenal,caches,pad} from '../js/game/arsenal.js'
+import {Game,dist} from '../js/game/game.js'
+import {Garden} from '../js/game/garden.js'
 const step=(g,n,input={})=>{for(let i=0;i<n;i++)g.step(1/60,input)}
 const press=(g,key)=>step(g,1,{press:{[key]:true}})
 function walk(g,x,s){

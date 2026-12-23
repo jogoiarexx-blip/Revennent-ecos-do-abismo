@@ -1,4 +1,4 @@
-import {Game,base,clamp,angle,dist,facing,PI,sin,cos,min,max,abs} from './game.mjs'
+import {Game,base,clamp,angle,dist,facing,PI,sin,cos,min,max,abs} from './game.js'
 
 export const relic={x:0,s:35},crypt={x:-13.3,s:43},memory={x:13.4,s:87}
 export const plate={x:-4.5,s:83},lens={x:4.5,s:87},map={x:0,s:161}

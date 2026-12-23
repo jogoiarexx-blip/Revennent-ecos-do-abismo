@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import {test} from 'node:test'
-import {Forge,weights,rack,seal,plate,valve,letter,anvils,lift} from '../forge.mjs'
-import {Arsenal} from '../arsenal.mjs'
-import {dist} from '../game.mjs'
+import {Forge,weights,rack,seal,plate,valve,letter,anvils,lift} from '../js/game/forge.js'
+import {Arsenal} from '../js/game/arsenal.js'
+import {dist} from '../js/game/game.js'
 const run=(g,n=1,input={})=>{for(let i=0;i<n;i++)g.step(1/60,input)}
 const press=(g,key)=>run(g,1,{press:{[key]:true}})
 const point=(x,s)=>({x,s})

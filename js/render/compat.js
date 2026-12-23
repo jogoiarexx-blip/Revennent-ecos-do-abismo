@@ -1,6 +1,6 @@
 // Renderização da mesma cena Three.js em navegadores sem WebGL 2.
 // Profundidade recíproca interpolada na tela. Reutiliza buffers em cada quadro.
-import {Matrix4,Matrix3,Frustum,Vector3,Color} from './three.module.js'
+import {Matrix4,Matrix3,Frustum,Vector3,Color} from '../../vendor/three/three.module.js'
 const {min,max,sqrt,abs,sin,cos,exp,floor,ceil}=Math
 // Um período amostrado evita cinco chamadas trigonométricas por par de pixels.
 const waves=Float32Array.from({length:16384},(_,i)=>sin(i*Math.PI/8192))

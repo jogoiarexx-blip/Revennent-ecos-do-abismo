@@ -1,5 +1,5 @@
-import {Game,areas,base,dist,angle,clamp,facing} from './game.mjs'
-import {Garden} from './garden.mjs'
+import {Game,areas,base,dist,angle,clamp,facing} from './game.js'
+import {Garden} from './garden.js'
 const {sin,cos,abs,PI,min,max}=Math
 const at=(x,s)=>({x,s})
 export const start=[4,28,54,82,108,133,165],end=[24,50,78,104,130,161]

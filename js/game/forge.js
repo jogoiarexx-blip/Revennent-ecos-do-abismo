@@ -1,5 +1,5 @@
-import {Game,areas,base,angle,dist,clamp,facing} from './game.mjs'
-import {Garden} from './garden.mjs'
+import {Game,areas,base,angle,dist,clamp,facing} from './game.js'
+import {Garden} from './garden.js'
 const {abs,min,max,sin,cos,PI}=Math
 ;['Doca de minério','Oficina dos juramentos','Prisão de bronze','Câmara de vapor','Esteiras cruzadas','Santuário da bigorna'].forEach((name,i)=>{areas[12+i]=name})
 export const starts=[4,28,54,80,106,134],ends=[24,50,76,102,130,161]
