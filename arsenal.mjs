@@ -1,5 +1,6 @@
 // O arsenal pertence ao jogador, enquanto cada capítulo guarda o próprio percurso.
 export const forge=[
+ {id:'hammer',name:'Martelo do Limiar',cost:[100,180],tips:['+12% de dano no martelo','+12% de dano e ruptura dupla','+24% de dano · ruptura dupla']},
  {id:'elos',name:'Elos de Ressonância',cost:[60,140,240],tips:['+10% de dano e um quarto golpe','+10% de dano nos Elos','+10% de dano e um quinto golpe','+30% de dano · sequência de 5 golpes']},
  {id:'rage',name:'Fúria do Eco',cost:[180],tips:['Aumenta a duração de 8 para 10 s','10 segundos de Fúria']},
  {id:'ash',name:'Pulso de Cinzas',cost:[120],tips:['Amplia o alcance de ataque de 7 para 10 m','Alcance de ataque de 10 m']}
@@ -52,8 +53,8 @@ export class Arsenal{
  get reach(){return this.ash===2?10:7}
  get echo(){return this.charm==='prism'?.8:.35}
  save(){
-  const {coins,armor,charm,elos,rage,ash}=this
-  return {coins,armor,charm,elos,rage,ash,claims:[...this.claims],owned:[...this.owned]}
+  const {coins,armor,charm,elos,rage,ash,hammer}=this
+  return {coins,armor,charm,elos,rage,ash,hammer,claims:[...this.claims],owned:[...this.owned]}
  }
  credit(key,n,id){
   if(this.claims.has(key))return false

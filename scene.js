@@ -1,9 +1,10 @@
 import {caches,pad} from './arsenal.mjs'
+import * as F from './forge.mjs'
 import {swing,bodyPose,ease,unit} from './motion.mjs'
 import {span,isSide,plate,lens,relic,lamps,pyres,crypt,memory,map} from './garden.mjs'
 import {Compat} from './compat.js'
 import * as T from './three.module.js'
-import {width,stone,weight,seal,altar,west,east,brake,sin,cos,PI,clamp,abs,max,min,dist} from './game.mjs'
+import {width,angle,stone,weight,seal,altar,west,east,brake,sin,cos,PI,clamp,abs,max,min,dist} from './game.mjs'
 const tau=2*PI,V=T.Vector3,C=T.Color,up=new V(0,1,0)
 let seed=57072
 function rng(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296}
@@ -298,6 +299,8 @@ function resonance(root,arm,i,bake,ghost){
  const wake=ribbon(root,chroma,.48),edge=ribbon(root,0xfff3cc,.97)
  const hand=new V(),end=new V(),line=new V()
  return (o,y)=>{
+  head.visible=cord.visible=!o.action?.hammer
+  if(!head.visible){wake.strip.visible=edge.strip.visible=false;return}
   for(let j=0;j<3;j++)teeth[j].visible=(o.gear?.elos||1)>=2+j
   let a=o.action,q=a?swing(a,o.chain,i):null
   root.worldToLocal(anchor.getWorldPosition(hand))
@@ -418,6 +421,7 @@ function iram(root,body,chest,bake,ghost){
   cyl(elbow,glow,0,-.118,0,.158,.156,.027,9)
   arms.push({arm,elbow});weapons.push(resonance(root,elbow,i,bake,ghost))
  }
+ const maul=makeMaul(root,bake)
  let sh=shadow(root,0,0,2.2,1.38);sh.visible=!ghost
  return {root,show(o,t){
   root.visible=!!o;if(!o)return
@@ -450,6 +454,7 @@ function iram(root,body,chest,bake,ghost){
   }
   let material=ghost?ghostMat:o.flash>.21?hot:normalMat
   for(let part of parts)part.material=material
+  maul(o,a,chest,arms,w)
   dress(o.gear,t,run)
   for(let animate of weapons)animate(o,y)
  }}
@@ -780,19 +785,24 @@ export class View {
   cam.position.set(0,1.29,dist);cam.lookAt(0,1.065,0)
   cam.setViewOffset(w,h,vertical?0:w*.27,vertical?h*.311:0,w,h)
   const t=this.reduced?0:now/1000
-  hero.show({x:0,s:0,dir:PI+.26+.13*sin(t*.66)+yaw,gear},t)
+  hero.show({x:0,s:0,hammer:gear.claims.has('limiar'),dir:PI+.26+.13*sin(t*.66)+yaw,gear},t)
   this.renderer.render(scene,cam)
  }
  frame(g,dt){
- let t=this.t+=dt,p=g.p,e=g.e,b=g.garden?null:g.boss,cam=this.camera,cs=cam.aspect,tree=!!g.boss?.tree
+ let t=this.t+=dt,p=g.p,e=g.e,b=g.garden||g.forge?null:g.boss,cam=this.camera,cs=cam.aspect,tree=!!g.boss?.tree
  this.vaults(g,t)
+ if(g.forge&&!this.foundry)this.foundry=forgeWorld(this)
+ if(this.foundry)this.foundry.root.visible=!!g.forge
+ this.water.visible=!g.forge
+ this.scene.userData.forge=!!g.forge
  if(g.garden&&!this.grove)this.grove=grove(this)
  if(this.grove)this.grove.root.visible=!!g.garden
- this.port.visible=this.portTools.visible=!g.garden
- if(this.garden!==!!g.garden){
+ this.port.visible=this.portTools.visible=!g.garden&&!g.forge
+ if(this.garden!==!!g.garden||this.forge!==!!g.forge){
+  this.forge=!!g.forge;this.sky.classList.toggle('forgeSky',this.forge)
   this.garden=!!g.garden;this.sky.classList.toggle('grove',this.garden)
-  this.scene.fog.color.setHex(g.garden?0x526c65:0x879298)
-  this.sun.color.setHex(g.garden?0xffd78c:0xffd298)
+  this.scene.fog.color.setHex(g.forge?0x843c2a:g.garden?0x526c65:0x879298)
+  this.sun.color.setHex(g.forge?0xffac67:g.garden?0xffd78c:0xffd298)
  }
  this.burst=max(0,(this.burst||0)-dt);this.inferno.visible=this.burst>0
  if(this.burst){
@@ -809,6 +819,7 @@ export class View {
  let high=b?13.7:battle?7.6:g.stage===2?7.35:5.65-2.35*intro
  let far=cs<.95?min(6,(.95-cs)*11)*(1-intro*.79):0
  let offset=b?15:battle?7.9:7.1-.35*intro
+ if(g.forge){high=g.boss?13.6:8.8;offset=g.boss?12.8:8.3;mid=p.s+(g.boss?clamp((149-p.s)*.49,-4,5):2.55)}
  if(tree){mid=p.s+clamp((145-p.s)*.43,-4,5.3);high=15.7;offset=14.7}
  if(g.pressure||g.stage===8){high=8.09;offset=8.25}
  if(g.garden&&g.foes.length){high=9.4;offset=9.06;mid=p.s+1.62}
@@ -854,6 +865,7 @@ export class View {
  if(g.stage===2&&e.frames&&!g.opened)dest={x:0,s:45.3}
  if(g.stage===3&&g.marketClear&&!g.east)dest=!g.west?west:e.frames?east:brake
  if(g.garden){this.grove.show(g,t,dt);dest=g.destination}
+ if(g.forge){this.foundry.show(g,t);dest=null}
  if(g.visit)dest=null
  this.target.visible=!!dest&&g.stage!==0;if(dest)this.target.position.set(dest.x,(g.garden&&dest.x!==0?1.93:dest===weight?1.69:dest===altar?3.24:dest===west||dest===east?2.62:.43)+.17*sin(t*3.5),-dest.s)
  this.foes.forEach((o,i)=>{
@@ -907,7 +919,7 @@ export class View {
  e.obj.visible=e.life>0
  if(e.life>0&&e.obj!==e.link){e.obj.children[0].material.opacity=e.life/e.total*.85;e.obj.rotation.y-=dt*4.5}
  }
- for(let item of (g.garden?this.grove.root:this.port).children)if(item.children[0]?.userData.fixed){
+ if(!g.forge)for(let item of (g.garden?this.grove.root:this.port).children)if(item.children[0]?.userData.fixed){
   let bounds=item.children[0].geometry.boundingSphere,ds=-bounds.center.z-p.s
   item.visible=ds-bounds.radius<30&&ds+bounds.radius>-12
   if(item.userData.treeLine&&item.userData.treeLine<p.s-1.14)item.visible=false
@@ -1358,7 +1370,7 @@ function expeditions(view){
   }
   batch(base)
   return (g,t)=>{
-   root.visible=(c.stage>=6)===!!g.garden&&abs(g.p.s-c.s)<31
+   root.visible=!g.forge&&(c.stage>=6)===!!g.garden&&abs(g.p.s-c.s)<31
    if(!root.visible)return
    let open=g.arsenal.owned.has(c.id)
    hinge.rotation.x=open?-1.86:0
@@ -1371,4 +1383,238 @@ function expeditions(view){
   }
  })
  return (g,t)=>{for(let row of rows)row(g,t)}
+}
+
+function makeMaul(root,bake){
+ const m=group(root)
+ cyl(m,leather,0,-.74,0,.058,.07,1.48,8)
+ for(let j=0;j<5;j++)cyl(m,light,0,-.12-j*.29,0,.08,.08,.055,8)
+ box(m,iron,0,0,0,.53,.47,.86)
+ for(let k of [-1,1]){
+  box(m,bronze,0,0,k*.39,.66,.58,.165)
+  box(m,light,0,0,k*.49,.56,.47,.05)
+  box(m,0xbeffff,k*.268,0,0,.038,.215,.215).rotation.x=PI/4
+ }
+ bake(m,'limiar');flare(m,0,0,0,1.4,0x56ffef)
+ return (o,a,chest,arms,w)=>{
+  m.visible=!!o.hammer
+  if(!m.visible)return
+  if(a?.hammer){
+   const u=ease(a.t/.29),smash=ease((a.t-.29)/.19),recover=ease((a.t-.57)/.36)
+   const theta=(.4-1.18*u+2.98*smash)*(1-recover)+.4*recover
+   m.position.set(.15+.52*recover,1.22+1.33*cos(theta),-.36-1.33*sin(theta))
+   m.rotation.set(-theta,0,.13*recover)
+   chest.rotation.x+=.25*u-.63*smash+.38*recover
+   for(let {arm,elbow} of arms){arm.rotation.x=1.84-theta*.7;arm.rotation.z*=.18;elbow.rotation.x=.68-.43*smash}
+  }else{
+   m.position.set(-.46,1.68+.045*abs(w),.46)
+   m.rotation.set(-.18,PI/2,.68)
+  }
+ }
+}
+function furnaceActor(root,beetle,boss){
+ const model=group(root),body=group(model),limbs=[],plates=[]
+ shadow(model,0,0,beetle?3.4:3,2.6)
+ if(beetle){
+  ball(body,iron,0,.65,0,.92,.62,1.06,1)
+  for(let d of [-1,1]){
+   ball(body,0xc04219,.39*d,.88,.11,.52,.51,.88,1).rotation.z=-d*.26
+   cyl(body,light,.32*d,.61,-1,.016,.132,.8,5).rotation.x=-1.87
+   for(let j=-1;j<=1;j++){
+    const leg=group(model,d*.68,.61,j*.46)
+    box(leg,bronze,d*.236,.1,0,.65,.145,.16).rotation.z=d*.45
+    cyl(leg,dark,d*.57,-.21,0,.12,.025,.853,5).rotation.z=d*.33
+    batch(leg);limbs.push(leg)
+   }
+  }
+  batch(body)
+  for(let d of [-1,1])ball(body,fire,d*.25,.73,-.934,.134,.069,.092)
+  flare(body,0,.75,-.96,1.63)
+ }else{
+  for(let d of [-1,1]){
+   cyl(body,iron,.34*d,.61,0,.32,.25,1.16,8)
+   box(body,dark,.34*d,.19,-.132,.62,.35,.86)
+   cyl(body,bronze,.34*d,.75,0,.32,.34,.15,8)
+   cyl(body,iron,.52*d,2.41,.31,.167,.205,1.04,7)
+   cyl(body,bronze,.52*d,2.91,.31,.189,.177,.16,7)
+   for(let j=0;j<3;j++)box(body,bronze,.68*d,2.12-j*.14,0,.61,.17,.86).rotation.z=-d*.17
+  }
+  cyl(body,dark,0,1.62,0,.806,.52,1.28,10)
+  cyl(body,bronze,0,1.12,0,.6,.68,.18)
+  ball(body,boss?0xffc58b:0x895d43,0,2.47,-.15,.37,.5,.394,1)
+  if(!boss)for(let j=-2;j<=2;j++)box(body,dark,j*.117,2.45,-.48,.057,.415,.1)
+  tor(body,light,0,1.759,-.68,.437,.155)
+  batch(body)
+  for(let j=0;j<3;j++){
+   let m=box(body,bronze,0,1.52+j*.24,-.982,.853,.135,.093)
+   plates.push(m)
+  }
+ }
+ const core=ball(body,fire,0,1.76,-.71,.407,.406,.222,1)
+ core.visible=!beetle
+ const tool=group(model)
+ if(!beetle){
+  box(tool,iron,0,0,0,1.32,1.01,1.07)
+  for(let i of [-1,1])box(tool,bronze,i*.586,0,0,.26,1.18,1.26)
+  batch(tool);emblem(tool,0,0,.565,.36,fire)
+ }
+ const handle=cyl(model,bronze,0,0,0,.134,.134,1,7),v=new V(),grip=new V()
+ handle.visible=!beetle
+ return (f,t)=>{
+  model.visible=!!f;if(!f)return
+  const size=boss?2.31:f.prime?1.47:1
+  model.scale.setScalar(size)
+  let wind=boss?f.state==='wind':f.mode==='warn',q=wind?unit(1-f.t/f.period):0
+  let u=beetle?ease((q-.45)/.55):0
+  let x=f.x+(u?(f.aim.x-f.x)*u:0),s=f.s+(u?(f.aim.s-f.s)*u:0)
+  model.position.set(x,0,-s);model.rotation.y=-f.dir
+  body.position.y=.061*sin(t*4)+.085*abs(sin(f.step))*f.run+(beetle?1.85*sin(u*PI):0)
+  body.rotation.x=f.mode==='stun'?-.26:wind?.19*sin(q*PI):0
+  body.children[0].material=f.flash>0?hot:normalMat
+  if(beetle){
+   limbs.forEach((m,i)=>{m.rotation.x=.47*sin(t*12+i*PI);m.position.y=.61+body.position.y})
+   return
+  }
+  plates.forEach((m,i)=>m.visible=boss?!f.open&&f.phase<3:f.armor>i)
+  core.material=f.open||f.phase===3?glow:fire
+  let raise=ease(q*1.72),slam=ease((q-.76)/.24)
+  tool.position.set(1.23,1.44+2.21*raise,-.66)
+  if(slam&&(!boss||f.type==='drop'||f.type==='double')){
+   const a=boss?angle(f,f.aim)-f.dir:0,r=boss?dist(f,f.aim)/size:2.3
+   tool.position.lerp(v.set(sin(a)*r,.62,-cos(a)*r),slam)
+  }
+  tool.children[0].material=wind&&f.type==='drop'?bright:normalMat
+  grip.set(.81,1.98+body.position.y,0)
+  handle.position.copy(grip).lerp(tool.position,.5)
+  v.subVectors(tool.position,grip);handle.scale.y=v.length();handle.quaternion.setFromUnitVectors(up,v.normalize())
+ }
+}
+function forgeWorld(view){
+ const root=group(view.scene),chunks=[],tools=[],gates=[],belts=[]
+ const furnaceLight=new T.MeshBasicMaterial({vertexColors:true})
+ const lava=flat(0xe44814),coal=0x33252b,copper=0xa8532c
+ const abyss=box(root,lava,0,-4.2,0,110,.16,115)
+ abyss.visible=!view.renderer.software
+ const block=(o,build)=>{
+  const m=group(root,o.x,0,-o.s);build(m);return m
+ }
+ for(let start=0;start<162;start+=9){
+  const floor=group(root),frame=group(root),heat=group(root)
+  for(let s=start;s<start+9;s++){
+   const w=F.span(s),l=s>=94&&s<99?10:w,r=s>=42&&s<47?8:w
+   box(floor,coal,(r-l)/2,-.84,-s-.5,l+r,1.5,1)
+   for(let x=-l;x<r;x+=2){
+    let dx=min(2,r-x)
+    box(floor,(s+Math.floor(x))%3?0x84706a:0x665452,x+dx/2,-.109,-s-.5,dx-.023,.217,.98)
+   }
+   for(let d of [-1,1]){
+    const x=d<0?-l:r
+    box(frame,copper,x,.047,-s-.5,.24,.176,.97)
+    box(heat,fire,x*.94,.026,-s-.5,.061,.024,.836)
+    if(s%6===2){
+     const xx=x+d*.51
+     cyl(frame,iron,xx,.27,-s,.31,.51,2.8,8)
+     cyl(frame,bronze,xx,1.52,-s,.43,.43,.25,8)
+     cyl(heat,fire,xx,1.83,-s,.21,.32,.51,7)
+    }
+    if(s%9===4){
+     const xx=d*(17+s%5)
+     cyl(frame,dark,xx,1,-s,1.67,2.5,14,9)
+     for(let j=0;j<4;j++)cyl(frame,bronze,xx,j*2,-s,2.47-j*.13,2.5-j*.13,.35,9)
+     cyl(heat,fire,xx,8,-s,1.37,1.49,.97,9)
+     for(let j=0;j<12;j++)tor(frame,iron,xx-d*3,j*.98-3,-s,.64,.25).rotation.y=j*PI/2
+     box(heat,fire,xx-d*2,1,-s,.22,9,.32)
+    }
+   }
+  }
+  batch(floor,view.stoneMat,true);batch(frame,normalMat,true)
+  batch(heat,furnaceLight,true)
+  chunks.push({start,floor,frame,heat})
+ }
+ for(let s of [16,36,65,89,120,149]){
+  const trim=group(root)
+  for(let r of [3.6,3.83,4.6])tor(trim,r===3.83?light:bronze,0,.024,-s,r,.009).rotation.x=PI/2
+  for(let j=0;j<24;j++){
+   const a=j*PI/12
+   box(trim,j%3?bronze:light,sin(a)*4.22,.022,-s+cos(a)*4.22,.087,.02,j%3?.28:.61).rotation.y=a
+  }
+  batch(trim,normalMat,true)
+ }
+ for(let s of F.ends.slice(0,5)){
+  const gate=group(root,0,0,-s)
+  for(let j=-5;j<=5;j++)box(gate,iron,j*.46,1.56,0,.226,3.2,.21)
+  for(let y of [.24,2.8])box(gate,copper,0,y,0,5.26,.31,.34)
+  batch(gate);emblem(gate,0,1.58,.19,.67,fire);gates.push(gate)
+ }
+ for(let [i,o] of [...F.weights,F.rack,F.seal,F.plate,F.valve,F.letter,...F.anvils,F.lift].entries()){
+  const m=block(o,m=>{
+   if(i===4||i===10){
+    cyl(m,iron,0,.052,0,1.68,1.72,.14,16)
+   }else if(i===5){
+    cyl(m,bronze,0,.66,0,.48,.76,1.31,8)
+    tor(m,red,0,1.39,0,.8,.18).rotation.x=PI/2
+    for(let j=0;j<3;j++)box(m,light,0,1.39,0,.09,.11,1.51).rotation.y=j*PI/3
+   }else if(i<2){
+    box(m,iron,0,1,0,1.66,2,1.66)
+    for(let y of [.23,1.76])box(m,bronze,0,y,0,1.8,.19,1.8)
+    cyl(m,dark,0,5,0,.087,.087,6)
+   }else{
+    box(m,iron,0,.37,0,1.1,.78,.89)
+    box(m,bronze,0,.83,0,1.91,.28,1.12)
+    if(i===2){box(m,light,0,1.51,0,.18,1.6,.15);box(m,iron,0,2.14,0,1.67,.59,.63)}
+    if(i===3)for(let j=-2;j<=2;j++)cyl(m,copper,j*.44,1,0,.04,.39,3-.28*abs(j),5)
+    if(i===6)box(m,0xfff0ca,0,1.44,0,.9,.76,.08).rotation.x=-.44
+   }
+   batch(m)
+   disc(m,i<4?fire:glow,0,.145,0,i>=7?2.22:1.62,.93)
+   if(i<4)emblem(m,0,1.12,.91,.37,fire)
+   flare(m,0,1.2,0,2.4,i<4?0xff8833:0x44ebff)
+  })
+  tools.push(m)
+ }
+ for(let s of [120,147])for(let d of [-1,1]){
+  const belt=group(root,6*d,0,-s),arrows=group(root,6*d,0,-s)
+  box(belt,iron,0,.012,0,3.7,.04,18)
+  for(let i=-8;i<=8;i++)for(let k of [-1,1])box(arrows,light,.64*k,.053,i,1.55,.033,.11).rotation.y=-d*k*.41
+  batch(arrows);belts.push({belt,arrows,d,s})
+ }
+ const furnace=group(root,0,0,-166)
+ cyl(furnace,iron,0,9,0,6,3,9,12)
+ for(let j=0;j<4;j++)cyl(furnace,bronze,0,5+j*2.4,0,3.63+j*.78,3.69+j*.78,.43,12)
+ batch(furnace);cyl(furnace,fire,0,4.36,0,2.76,2.5,.54,12);flare(furnace,0,4,2.5,12)
+ const foes=[true,true,false].map(bug=>({draw:furnaceActor(root,bug,false),warn:warning(root,bug?1.95:4.2,bug?tau:3.54)}))
+ const smith=furnaceActor(root,false,true),circle=warning(root,3.4),cone=warning(root,17,1.24)
+ const jet=box(root,arcMat(0xff5615,.61),0,.13,-146,4.2,.06,30)
+ const vapor=Array.from({length:6},(_,i)=>cyl(root,arcMat(0xffdebd,.32),-2.5+i,.7,-100,.54,.27,1.46,6))
+ return {root,show(g,t){
+  const p=g.p,b=g.boss
+  abyss.position.z=-p.s;lava.color.setHex(0xe6430b).multiplyScalar(.82+.15*sin(t*2))
+  for(let z of chunks)z.frame.visible=z.floor.visible=z.heat.visible=z.start>p.s-22&&z.start<p.s+34
+  gates.forEach((m,i)=>{m.visible=g.stage===12+i&&!g.readyToLeave})
+  tools.forEach((m,i)=>m.visible=abs(-m.position.z-p.s)<28)
+  for(let i=0;i<2;i++)tools[i].position.y=g.weights&(1<<i)?3.6:0
+  tools[2].visible&&=!g.hammer;tools[3].visible&&=!g.vigor;tools[6].visible&&=g.cooled&&!g.letter
+  tools[10].visible&&=!b
+  furnace.visible=p.s>118
+  const moving=g.belts
+  for(let {belt,arrows,d,s} of belts){
+   belt.visible=arrows.visible=abs(p.s-s)<29
+   arrows.position.z=-s-(moving.includes(d*6)?d*(t*2.1%1):0)
+  }
+  vapor.forEach((m,i)=>{m.visible=g.pressure;m.scale.y=1.32+sin(t*6+i)*.65})
+  let n=0
+  const bugs=g.foes.filter(f=>f.kind===4)
+  for(let slot of foes){
+   let f=n===2?g.foes.find(f=>f.kind===5):bugs[n];n++
+   slot.draw(f,t);slot.warn.visible=f?.mode==='warn'
+   if(slot.warn.visible){let a=f.kind===4?f.aim:f;slot.warn.position.set(a.x,.14,-a.s);slot.warn.rotation.y=-f.dir}
+  }
+  smith(b,t)
+  const danger=b&&(b.state==='wind'||b.state==='fire')
+  jet.visible=!!danger&&b.type==='steam';cone.visible=!!danger&&b.type==='breath'
+  circle.visible=!!danger&&!jet.visible&&!cone.visible
+  if(jet.visible)jet.position.x=b.lane
+  if(cone.visible){cone.position.set(b.x,.17,-b.s);cone.rotation.y=-b.dir}
+  if(circle.visible){circle.position.set(b.aim.x,.16,-b.aim.s);circle.scale.setScalar(b.type==='drop'?1:2.5/3.4);circle.children[0].material.opacity=.2+.48*(1-b.t/b.period)}
+ }}
 }

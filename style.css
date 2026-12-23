@@ -145,3 +145,14 @@ h1{margin:0;line-height:.92;text-transform:uppercase;letter-spacing:-.047em;font
  #hud:has(#act:not([hidden])) #guide{display:none}
 }
 @media(max-aspect-ratio:4/5){#drop{top:17%;font-size:13px}}
+
+#world:has(.forgeSky){background:radial-gradient(ellipse at 53% 36%,#f39045,#8b3424 43%,#28161f 76%)}
+#horizon.forgeSky{background:repeating-linear-gradient(90deg,transparent 0 8%,#471a174a 8.5% 9%,transparent 9.5% 15%),linear-gradient(#1d141f,transparent 65%)}
+.forgeMenu #cover{background:linear-gradient(90deg,#100b13ee,#3e191e66),radial-gradient(ellipse at 74% 47%,#f98c28,transparent 42%),url(porto.webp) center/cover;background-blend-mode:normal,color,normal}
+#choices:has(button:nth-child(6)){margin-top:2vh;gap:.2vh}
+#choices:has(button:nth-child(6)) .option{height:5.7vh}
+@media(max-height:510px) and (orientation:landscape){
+ #choices:has(button:nth-child(6)) .option{height:7.6vh;min-height:23px}
+ #home:has(button:nth-child(6)) .crest{display:none}
+}
+

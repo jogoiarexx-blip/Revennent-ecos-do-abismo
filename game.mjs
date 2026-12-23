@@ -219,7 +219,7 @@ export class Game{
  if(e.rec){
  if(e.frames.length<40&&e.frames.length<=e.age*20+.0001)e.frames.push({x:p.x,s:p.s,y:p.y,dir:p.dir,step:p.step,run:p.run,
    action:p.action?.record&&(!e.attack||e.attack.ref===p.action)?{...p.action}:null,
-   chain:p.chain,guard:p.guard,dodge:p.dodge,roll:p.roll,pull:p.pull})
+   hammer:p.hammer,chain:p.chain,guard:p.guard,dodge:p.dodge,roll:p.roll,pull:p.pull})
  e.age+=dt
  if(e.age>=2-1e-6){e.rec=false;e.ttl=15;this.emit('sound','ready')}
  }else if(e.ghost){
@@ -240,7 +240,7 @@ export class Game{
  if(f.hp<=0)return
  if(f===this.boss){
  if(['change','chain'].includes(f.state)){if(f.state==='chain')this.emit('say','Puxe a corrente com o Elo.');return}
- dmg*=f.tree?(f.open>0?1.55:.12):f.state==='weak'?1.45:.34
+ dmg*=f.smith?1:f.tree?(f.open>0?1.55:.12):f.state==='weak'?1.45:.34
  }else{
  let shield=f.kind===1&&f.mode==='walk'&&facing(f,src)>.25&&!bypass
  if(shield){dmg*=.16;this.pulse('guard',f);this.emit('shield')}
@@ -250,7 +250,7 @@ export class Game{
  if(src===this.p){if(!src.rage&&dmg>0)src.fury=min(100,src.fury+min(15,Math.ceil(dmg*.36))+(this.arsenal.charm==='ember'?5:0))
  this.p.n=this.p.combo>0?this.p.n+1:1;this.p.combo=2;this.p.mana=min(100,this.p.mana+4)}
  this.pulse('hit',f,dmg>23?1.5:1,{x:src.x,s:src.s,giant:!!f.phase})
- if(f.hp<=0){this.drop(f);this.pulse('fall',f);if(f===this.boss){if(f.tree)this.uproot();else{this.done='won';this.emit('finish',this.done)}}
+ if(f.hp<=0){this.drop(f);this.pulse('fall',f);if(f===this.boss){if(f.smith){this.boss=null;this.emit('say','O elevador está livre.')}else if(f.tree)this.uproot();else{this.done='won';this.emit('finish',this.done)}}
  else{this.kills++;this.p.hp=min(this.hpmax,this.p.hp+(this.arsenal.armor==='leaves'?15:7))}}
  }
  strike(a,type,damage,ghost=false){
@@ -283,7 +283,7 @@ export class Game{
   if(p.fury>=100){p.rage=this.arsenal.seconds;p.fury=0;this.pulse('rage',p);this.emit('say','Fúria do Eco   •   '+p.rage+' s')}
   else if(!p.rage)this.emit('say','Acerte golpes e finalize inimigos para carregar a Fúria.')
  }
- if(m.ash&&this.garden)this.cast()
+ if(m.ash&&(this.garden||this.forge))this.cast()
  if(m.echo)this.echo()
  if(m.act)this.act()
  if(p.action?.finish)return
@@ -304,6 +304,10 @@ export class Game{
  let f=this.nearest();if(f&&dist(p,f)<(f===this.boss?7:5.5))p.dir=angle(p,f);else if(l>.1)p.dir=atan2(x,s)
  p.chain=p.chainTime>0?(p.chain+1)%this.arsenal.chain:0;p.chainTime=.98
  p.action={record:!!this.e.rec,t:0,type:this.queue.type,impact:heavy?.32:.13,len:heavy?.72:.38,damage:(heavy?36*(this.arsenal.charm==='claw'?1.2:1):[18,18,30,34,46][p.chain])*this.arsenal.damage*(this.gift==='forca'?1.3:1)*(p.rage?1.35:1)}
+ if(heavy&&p.hammer){
+  p.action.hammer=true;p.action.impact=.48;p.action.len=.93
+  p.action.damage=88*(1+.12*(this.arsenal.hammer-1))*(this.arsenal.charm==='claw'?1.2:1)*(this.gift==='forca'?1.3:1)*(p.rage?1.35:1)
+ }
  this.queue={};this.emit('sound',heavy?'heavy':'light')
  }
  let a=p.action

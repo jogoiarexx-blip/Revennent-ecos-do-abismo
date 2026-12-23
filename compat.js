@@ -57,12 +57,13 @@ export class Compat {
  this.proj.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);this.fru.setFromProjectionMatrix(this.proj)
  this.moving.length=0;this.sprites.length=0;this.invisible.length=0
  this.fog=scene.fog.density**2
+ this.forge=!!scene.userData.forge
  // Reutiliza cor e profundidade dos elementos imóveis se a câmera parou.
  let redraw=!this.last||!this.proj.elements.every((v,i)=>abs(v-this.last.elements[i])<.0001)
  if(redraw){this.z.fill(0);this.pixels.fill(0)}
  scene.traverseVisible(obj=>{
  if(obj.isSprite)this.sprites.push(obj)
- if(!obj.isMesh||obj.material.isShaderMaterial||obj.frustumCulled&&!this.fru.intersectsObject(obj))return
+ if(!obj.isMesh||obj.userData.fixed&&!redraw||obj.material.isShaderMaterial||obj.frustumCulled&&!this.fru.intersectsObject(obj))return
  if(obj.userData.fixed){if(redraw)this.draw(obj)}
  else if(obj.material.transparent)this.invisible.push(obj)
  else this.moving.push(obj)
@@ -74,7 +75,7 @@ export class Compat {
   this.z.set(this.staticZ);this.pixels.set(this.back)
  }
  for(let obj of this.moving)this.draw(obj)
- if(!scene.userData.portrait)this.sea(cam,performance.now()/1000)
+ if(!scene.userData.portrait&&!scene.userData.forge)this.sea(cam,performance.now()/1000)
  for(let obj of this.invisible)this.draw(obj)
  this.ctx.putImageData(this.image,0,0)
  this.ctx.globalCompositeOperation='lighter'
@@ -124,7 +125,7 @@ export class Compat {
  let fog=1-exp(-this.fog*(3/(az+bz+cz))**2)
  let r=colored?shade[i]:base[0],g=colored?shade[i+1]:base[1],bl=colored?shade[i+2]:base[2]
  let red=r*brightness*(plain?1:.90+dot*.32),green=g*brightness,blue=bl*brightness*(plain?1:1.14-dot*.31)
- let col=pack(red*(1-fog)+fog*135,green*(1-fog)+fog*146,blue*(1-fog)+fog*152)
+ let col=pack(red*(1-fog)+fog*135,green*(1-fog)+fog*(this.forge?60:146),blue*(1-fog)+fog*(this.forge?42:152))
  let ux,uy,u0,vx,vy,v0,detail=tile&&fog<.74
  if(detail){
   let ta=a/3*2,tb=b/3*2,tc=c/3*2
