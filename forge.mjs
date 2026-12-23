@@ -1,7 +1,7 @@
 import {Game,areas,base,angle,dist,clamp,facing} from './game.mjs'
 import {Garden} from './garden.mjs'
 const {abs,min,max,sin,cos,PI}=Math
-areas.push('Doca de minério','Oficina dos juramentos','Prisão de bronze','Câmara de vapor','Esteiras cruzadas','Santuário da bigorna')
+;['Doca de minério','Oficina dos juramentos','Prisão de bronze','Câmara de vapor','Esteiras cruzadas','Santuário da bigorna'].forEach((name,i)=>{areas[12+i]=name})
 export const starts=[4,28,54,80,106,134],ends=[24,50,76,102,130,161]
 export const weights=[{x:-5,s:36},{x:5,s:36}],rack={x:0,s:44},seal={x:-11,s:44},plate={x:-5,s:89},valve={x:5,s:89},letter={x:13,s:96},lift={x:0,s:159}
 export const anvils=[{x:-6,s:146},{x:6,s:146},{x:0,s:140}]
@@ -91,7 +91,7 @@ export class Forge extends Game{
  cast(){Garden.prototype.cast.call(this)}
  get fireTarget(){return null}
  strike(a,type,damage,ghost=false){
-  if(type!=='heavy'||!this.hammer)return super.strike(a,type,damage,ghost)
+  if(type!=='heavy'||!this.hammer||a.action?.move==='sweep')return super.strike(a,type,damage,ghost)
   this.pulse(ghost?'eslash':'smash',a,a.dir)
   if(!ghost&&this.stage===13&&!this.vigor&&dist(a,seal)<2.6){
    this.vigor=true;this.p.hp=this.hpmax;this.reward('forge-seal',80,null,seal);this.check();this.emit('say','Selo partido • +15 de vida')
@@ -170,7 +170,7 @@ export class Forge extends Game{
    if(type==='drop'||type==='double'){
     this.pulse('smash',b.aim,0)
     if(dist(p,b.aim)<(type==='drop'?3.4:2.5)&&p.y<.8){
-     if(type==='double'&&p.guard&&p.block<=.17){this.pulse('parry',p);p.inv=.38}
+     if(type==='double'&&p.guard&&p.block<=.17){p.riposte=.75;this.pulse('parry',p);p.inv=.38}
      else this.hurt(b,type==='drop'?30:16,false)
     }
     if(type==='drop'&&anvils.some(v=>dist(v,b.aim)<2.25)){this.expose(b);return}

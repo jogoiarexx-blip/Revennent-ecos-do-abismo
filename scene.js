@@ -1,3 +1,4 @@
+import {createArchive} from './archive-view.js'
 import {caches,pad} from './arsenal.mjs'
 import * as F from './forge.mjs'
 import {swing,bodyPose,ease,unit} from './motion.mjs'
@@ -118,7 +119,7 @@ function water(scene){
  gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}`,
  fragmentShader:`varying vec3 p;uniform float clock;
  void main(){
- float d=length(cameraPosition-vec3(p.x,p.y-1.15,p.z-54.));
+ float d=length(cameraPosition-vec3(p.x,p.y-1.15,p.z-83.));
  if(d>56.)discard;
  float t=clock;
  float q=p.z*7.6+sin(p.x*2.3+t)+sin(p.z*2.9+p.x*1.8-t);
@@ -130,7 +131,7 @@ function water(scene){
  c+=mix(vec3(.48,.63,.65),vec3(1.,.65,.32),gold)*shine;
  c=mix(c,vec3(.46,.52,.53)+gold*vec3(.29,.175,.055),smoothstep(13.,62.,d));
  gl_FragColor=vec4(c,1.-smoothstep(23.,56.,d));}`,transparent:true,depthWrite:false})
- let geo=new T.PlaneGeometry(180,260,95,165);geo.rotateX(-PI/2);mesh(scene,geo,material,0,-1.15,-54).renderOrder=-10;return material
+ let geo=new T.PlaneGeometry(180,260,95,165);geo.rotateX(-PI/2);mesh(scene,geo,material,0,-1.15,-83).renderOrder=-10;return material
 }
 function staticWorld(view){
  let {scene}=view,stoneMat=surface(false,view),woodMat=surface(true,view),g=new T.Group(),deck=new T.Group(),lit=group(scene)
@@ -431,8 +432,12 @@ function iram(root,body,chest,bake,ghost){
   let recoil=o.stun?sin(o.stun/.23*PI):0,pose=bodyPose(a,o.chain),{drive,lift}=pose
   root.position.set(o.x,0,-o.s);root.rotation.y=rolling?-o.roll:-o.dir
   body.rotation.x=turn
+  body.rotation.y=a?.move==='sweep'?tau*ease(a.t/a.len):0
   body.position.set(0,y+.98*(1-cos(turn))-.36*tuck+.052*abs(w)-.106*run-.108*drive-(guard?.087:0)+.014*sin(t*3),-.98*sin(turn)-.31*drive)
   chest.rotation.set(-.136*run-(guard?.24:0)-tuck*.85+.29*recoil+pose.bend+.019*cos(t*2.67),pose.twist+w*.206,.052*w+recoil*.23,'YXZ')
+  if(a?.move==='sky')chest.rotation.x+=.38*lift-.47*drive
+  if(a?.move==='riposte')body.position.z-=.36*drive
+  if(a?.finish&&a.move==='sky')body.position.y+=.93*sin(PI*a.t/a.len)
   for(let j=0;j<2;j++){
    let i=j?1:-1,{arm,elbow}=arms[j],{thigh,knee}=legs[j],q=a?swing(a,o.chain,i):null
    let power=q?.power||0
@@ -742,7 +747,7 @@ export class View {
  let a=new V(x,1.34,-s),b=other.phase?this.boss.hammer.position.clone():new V(other.x,1,-other.s)
  obj.position.copy(a).lerp(b,.5);obj.scale.z=a.distanceTo(b);obj.lookAt(b)
  }else{
- obj.position.set(x,y+1,-s);obj.rotation.set(.15,-k,.22,'YXZ');obj.scale.setScalar(kind==='badslash'&&!this.garden&&s>100?2.76:1)
+ obj.position.set(x,y+1,-s);obj.rotation.set(.15,-k,.22,'YXZ');obj.scale.setScalar(kind==='badslash'&&!this.garden&&!this.archive&&s>100?2.76:1)
  obj.children[0].material.color.setHex(kind==='badslash'?0xff632c:kind==='smash'?0xffd788:0x76fff3)
  }}
  let hit=kind==='hit'||kind==='parry'||kind==='impact'
@@ -764,7 +769,7 @@ export class View {
  let pos=new V(f.x,off,-f.s).project(this.camera)
  return {x:50+pos.x*50,y:50-pos.y*50,visible:pos.z<1&&pos.z>0}
  }
- portrait(gear,now,yaw=0){
+ portrait(gear,now,yaw=0,hammer=false){
   if(!this.model){
    const scene=new T.Scene(),cam=new T.PerspectiveCamera(36,1,.05,40)
    scene.fog=new T.FogExp2(0x123c43,0)
@@ -785,24 +790,35 @@ export class View {
   cam.position.set(0,1.29,dist);cam.lookAt(0,1.065,0)
   cam.setViewOffset(w,h,vertical?0:w*.27,vertical?h*.311:0,w,h)
   const t=this.reduced?0:now/1000
-  hero.show({x:0,s:0,hammer:gear.claims.has('limiar'),dir:PI+.26+.13*sin(t*.66)+yaw,gear},t)
+  hero.show({x:0,s:0,hammer:hammer||gear.claims.has('limiar'),dir:PI+.26+.13*sin(t*.66)+yaw,gear},t)
   this.renderer.render(scene,cam)
  }
  frame(g,dt){
- let t=this.t+=dt,p=g.p,e=g.e,b=g.garden||g.forge?null:g.boss,cam=this.camera,cs=cam.aspect,tree=!!g.boss?.tree
+ let t=this.t+=dt,p=g.p,e=g.e,b=g.garden||g.forge||g.archive?null:g.boss,cam=this.camera,cs=cam.aspect,tree=!!g.boss?.tree
  this.vaults(g,t)
+ if(g.archive&&!this.stacks)this.stacks=createArchive(this,{T,V,group,box,ball,cyl,tor,rod,flat,batch,disc,emblem,flare,shadow,warning,arcMat,normalMat,glow,fire,hot,bright,light,bronze,iron,dark,leather,ease})
+ if(this.stacks)this.stacks.root.visible=!!g.archive
+ this.scene.userData.archive=!!g.archive
  if(g.forge&&!this.foundry)this.foundry=forgeWorld(this)
  if(this.foundry)this.foundry.root.visible=!!g.forge
  this.water.visible=!g.forge
  this.scene.userData.forge=!!g.forge
  if(g.garden&&!this.grove)this.grove=grove(this)
  if(this.grove)this.grove.root.visible=!!g.garden
- this.port.visible=this.portTools.visible=!g.garden&&!g.forge
- if(this.garden!==!!g.garden||this.forge!==!!g.forge){
+ this.port.visible=this.portTools.visible=!g.garden&&!g.forge&&!g.archive
+ if(this.garden!==!!g.garden||this.forge!==!!g.forge||this.archive!==!!g.archive){
+  // O Three percorre as matrizes até nos grupos ocultos. Mantenha só o capítulo atual na cena.
+  for(const part of [this.port,this.portTools,this.grove?.root,this.foundry?.root,this.stacks?.root]){
+   if(!part)continue
+   if(!part.visible)part.removeFromParent()
+   else if(!part.parent)this.scene.add(part)
+  }
+  if(this.renderer.software)this.renderer.last=null
+  this.archive=!!g.archive;this.sky.classList.toggle('archiveSky',this.archive)
   this.forge=!!g.forge;this.sky.classList.toggle('forgeSky',this.forge)
   this.garden=!!g.garden;this.sky.classList.toggle('grove',this.garden)
-  this.scene.fog.color.setHex(g.forge?0x843c2a:g.garden?0x526c65:0x879298)
-  this.sun.color.setHex(g.forge?0xffac67:g.garden?0xffd78c:0xffd298)
+  this.scene.fog.color.setHex(g.archive?0x67648e:g.forge?0x843c2a:g.garden?0x526c65:0x879298)
+  this.sun.color.setHex(g.archive?0xfadfff:g.forge?0xffac67:g.garden?0xffd78c:0xffd298)
  }
  this.burst=max(0,(this.burst||0)-dt);this.inferno.visible=this.burst>0
  if(this.burst){
@@ -823,6 +839,12 @@ export class View {
  if(tree){mid=p.s+clamp((145-p.s)*.43,-4,5.3);high=15.7;offset=14.7}
  if(g.pressure||g.stage===8){high=8.09;offset=8.25}
  if(g.garden&&g.foes.length){high=9.4;offset=9.06;mid=p.s+1.62}
+ if(g.archive){
+  high=g.boss?11.45:g.stage===23?6.1:battle?8.7:7.4
+  offset=g.boss?10.9:8.5
+  mid=p.s+(g.boss&&!g.crossing?clamp((g.boss.s-p.s)*.5,-2,3.1):g.stage===23?1.35:2.64)
+  if(g.stage===18&&p.s<10){let a=ease((10-p.s)/6);high-=4.4*a;intro=a}
+ }
  if(p.action?.finish&&!this.reduced&&!tree&&!b){
   let z=sin(PI*p.action.t/p.action.len)
   high-=z*2.85;offset-=z*1.56;mid-=1.26*z
@@ -832,7 +854,8 @@ export class View {
  let target=new V(p.x*(branch?1:tree?.57:b?.41:battle?.78:.86),high+far,-p.s+offset+far*.6)
  cam.position.lerp(target,a)
  if(!this.at)this.at=new V()
- this.at.lerp(new V(p.x*(branch?1:tree?.53:b?.46:.91),tree?2.05:b?3.14:.85+.97*intro,-mid),a)
+ if(g.archive&&g.boss&&!g.crossing)target.x=p.x*.76+g.boss.x*.24
+ this.at.lerp(new V(g.archive&&g.boss&&!g.crossing?target.x:p.x*(branch?1:tree?.53:b?.46:.91),tree?2.05:b?3.14:.85+.97*intro,-mid),a)
  this.shake*=Math.exp(-dt*12)
  cam.lookAt(this.at.x+this.shake*sin(t*110),this.at.y+this.shake*cos(t*89),this.at.z)
  cam.updateMatrixWorld();this.snap=false
@@ -865,6 +888,7 @@ export class View {
  if(g.stage===2&&e.frames&&!g.opened)dest={x:0,s:45.3}
  if(g.stage===3&&g.marketClear&&!g.east)dest=!g.west?west:e.frames?east:brake
  if(g.garden){this.grove.show(g,t,dt);dest=g.destination}
+ if(g.archive){this.stacks.show(g,t,dt);dest=null}
  if(g.forge){this.foundry.show(g,t);dest=null}
  if(g.visit)dest=null
  this.target.visible=!!dest&&g.stage!==0;if(dest)this.target.position.set(dest.x,(g.garden&&dest.x!==0?1.93:dest===weight?1.69:dest===altar?3.24:dest===west||dest===east?2.62:.43)+.17*sin(t*3.5),-dest.s)
@@ -919,7 +943,7 @@ export class View {
  e.obj.visible=e.life>0
  if(e.life>0&&e.obj!==e.link){e.obj.children[0].material.opacity=e.life/e.total*.85;e.obj.rotation.y-=dt*4.5}
  }
- if(!g.forge)for(let item of (g.garden?this.grove.root:this.port).children)if(item.children[0]?.userData.fixed){
+ if(!g.forge&&!g.archive)for(let item of (g.garden?this.grove.root:this.port).children)if(item.children[0]?.userData.fixed){
   let bounds=item.children[0].geometry.boundingSphere,ds=-bounds.center.z-p.s
   item.visible=ds-bounds.radius<30&&ds+bounds.radius>-12
   if(item.userData.treeLine&&item.userData.treeLine<p.s-1.14)item.visible=false
@@ -1370,7 +1394,7 @@ function expeditions(view){
   }
   batch(base)
   return (g,t)=>{
-   root.visible=!g.forge&&(c.stage>=6)===!!g.garden&&abs(g.p.s-c.s)<31
+   root.visible=!g.archive&&!g.forge&&(c.stage>=6)===!!g.garden&&abs(g.p.s-c.s)<31
    if(!root.visible)return
    let open=g.arsenal.owned.has(c.id)
    hinge.rotation.x=open?-1.86:0

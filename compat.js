@@ -2,6 +2,9 @@
 // Profundidade recíproca interpolada na tela. Reutiliza buffers em cada quadro.
 import {Matrix4,Matrix3,Frustum,Vector3,Color} from './three.module.js'
 const {min,max,sqrt,abs,sin,cos,exp,floor,ceil}=Math
+// Um período amostrado evita cinco chamadas trigonométricas por par de pixels.
+const waves=Float32Array.from({length:16384},(_,i)=>sin(i*Math.PI/8192))
+const wave=r=>waves[(r*(8192/Math.PI)|0)&16383]
 function pack(r,g,b){return 0xff000000|(min(255,b)<<16)|(min(255,g)<<8)|min(255,r)}
 function blend(a,b,k){
  let j=1-k
@@ -28,6 +31,7 @@ export class Compat {
  }
  setPixelRatio(r){this.ratio=r}
  setSize(w,h){let scale=min(this.ratio,sqrt((this.shadowMap.enabled?580000:315000)/(w*h))*(this.auto||1),1)
+ if(this.w===Math.round(w*scale)&&this.h===Math.round(h*scale))return
  this.w=this.domElement.width=Math.round(w*scale);this.h=this.domElement.height=Math.round(h*scale)
  this.image=this.ctx.createImageData(this.w,this.h);this.pixels=new Uint32Array(this.image.data.buffer);this.z=new Float32Array(this.w*this.h)
  this.staticZ=new Float32Array(this.w*this.h);this.back=new Uint32Array(this.w*this.h)
@@ -44,8 +48,8 @@ export class Compat {
  for(let x=0;x<w;x+=2,sx+=inc*2){
  let j=y*w+x
  if(z[j]>=depth&&z[j+1]>=depth)continue
- let f=sin(ph+sin(1.07*sx+t)*2.1+.47*sin(2.53*sx-t))+sin(sx*.68+ph2)*.72
- let l=12+9*f+4*sin(sz*24+sx*5+f+t),glint=max(0,f-1.16)*166,amber=max(0,1-abs(sx-px)*2.77/d)
+ let f=wave(ph+wave(1.07*sx+t)*2.1+.47*wave(2.53*sx-t))+wave(sx*.68+ph2)*.72
+ let l=12+9*f+4*wave(sz*24+sx*5+f+t),glint=max(0,f-1.16)*166,amber=max(0,1-abs(sx-px)*2.77/d)
  let col=pack(9+l+foam*(88+88*amber)+glint,44+l*1.32+foam*(68+43*amber)+glint*(1-amber*.29),56+l*1.29+foam*55+glint*(1-amber*.6))
  if(z[j]<depth)pixels[j]=z[j]?col:(col&0xffffff)|a255
  if(x+1<w&&z[j+1]<depth)pixels[j+1]=z[j+1]?col:(col&0xffffff)|a255

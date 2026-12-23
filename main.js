@@ -3,12 +3,15 @@ import {Garden,liveFires,plate,lens} from './garden.mjs'
 import {begin,volume,sound,music} from './audio.js'
 import {Arsenal,gear,forge,caches,pad as prismPlate} from './arsenal.mjs'
 import {Forge,signals} from './forge.mjs'
+import {Archive,calls,seal as archiveSeal,memory as lastBoat} from './archive.mjs'
 const $=id=>document.getElementById(id)
 const icon=id=>'<svg aria-hidden="true"><use href="#'+id+'"/></svg>'
 const key='revennent-namar-1'
 function get(name,fallback){try{return JSON.parse(localStorage.getItem(key+name))||fallback}catch{return fallback}}
 function set(name,data){try{localStorage.setItem(key+name,JSON.stringify(data));return true}catch{return false}}
 let config={fps:false,audio:true,easy:false,low:false,reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,touch:navigator.maxTouchPoints>0,...get('options',{})}
+let archiveSave=get('archive',null)
+if(!archiveSave?.archive||!Number.isInteger(archiveSave.cp)||archiveSave.cp<18||archiveSave.cp>24)archiveSave=null
 let forgeSave=get('forge',null)
 if(!forgeSave?.forge||!Number.isInteger(forgeSave.cp)||forgeSave.cp<12||forgeSave.cp>17)forgeSave=null
 let save=get('save',null),gardenSave=get('garden',null)
@@ -20,7 +23,7 @@ const arsenal=new Arsenal(get('arsenal',{}),data=>{arsenalFailed=!set('arsenal',
 arsenal.restorePortions(save,gardenSave)
 let held={},pressed={},pad={},lastPad={},joy=null,ignoreUntil=0,padSelect=0
 let arrows={x:0,s:0}
-const control=[['light','blade','Ataque leve'],['heavy','heavy','Ataque pesado'],['dodge','dash','Esquiva'],['guard','guard','Defesa'],['echo','sigil','Eco'],['jump','jump','Salto'],['pull','hook','Elo de Atração'],['ash','ashRune','Pulso de Cinzas'],['rage','rageRune','Fúria do Eco']]
+const control=[['light','blade','Ataque leve'],['heavy','heavy','Ataque pesado'],['dodge','dash','Esquiva'],['guard','guard','Defesa'],['echo','sigil','Eco'],['jump','jump','Salto'],['pull','hook','Elo de Atração'],['ash','ashRune','Pulso de Cinzas'],['rage','rageRune','Fúria do Eco'],['veil','eye','Véu de Ressonância']]
 $('abilities').innerHTML=control.map(([n,i,l])=>'<button class="'+n+'" data-skill="'+n+'" aria-label="'+l+'">'+icon(i)+'</button>').join('')
 $('motes').innerHTML=Array.from({length:46},()=>'<i style="left:'+Math.random()*98+'%;animation-duration:'+(5+Math.random()*10)+'s;animation-delay:-'+Math.random()*14+'s;opacity:'+Math.random()+'"></i>').join('')
 for(let i=0;i<8;i++)$('floaters').insertAdjacentHTML('beforeend','<div class="foe" hidden><b></b><em></em></div>')
@@ -30,7 +33,7 @@ function sync(){
  if(view){view.low=config.low;view.reduced=config.reduced;view.resize()}
  if(game)game.easy=config.easy
  $('hints').innerHTML=config.touch?'':'<kbd>↑ ↓</kbd> Navegar <kbd>Enter</kbd> Selecionar'
- $('helpLine').innerHTML='<kbd>WASD</kbd> Mover <kbd>J</kbd> Leve <kbd>K</kbd> Pesado <kbd>Q</kbd> Defender <kbd>Shift</kbd> Esquivar <kbd>Espaço</kbd> Saltar <kbd>F</kbd> Puxar <kbd>T</kbd> Eco <kbd>R</kbd> Pulso <kbd>C</kbd> Fúria <kbd>E</kbd> Ação <kbd>I</kbd> Arsenal <kbd>Esc</kbd> Pausa'
+ $('helpLine').innerHTML='<kbd>WASD</kbd> Mover <kbd>J</kbd> Leve <kbd>K</kbd> Pesado <kbd>Q</kbd> Defender <kbd>Shift</kbd> Esquivar <kbd>Espaço</kbd> Saltar <kbd>F</kbd> Puxar <kbd>T</kbd> Eco <kbd>R</kbd> Pulso <kbd>C</kbd> Fúria <kbd>E</kbd> Ação <kbd>V</kbd> Véu <kbd>I</kbd> Arsenal <kbd>Esc</kbd> Pausa'
  tools()
 }
 function tools(){
@@ -47,11 +50,13 @@ function select(i,play=true){
  let prev=active;active=(i+buttons.length)%buttons.length
  buttons.forEach((b,j)=>b.classList.toggle('selected',active===j))
  if(mode==='home'){
+  const archives=buttons[active]?.textContent.includes('Arquivo')
+  $('app').classList.toggle('archiveMenu',!!archives)
   let foundry=buttons[active]?.textContent.includes('Forjas')
   $('app').classList.toggle('forgeMenu',!!foundry)
   let garden=buttons[active]?.textContent.includes('Jardins')
   $('app').classList.toggle('groveMenu',!!garden)
-  $('chapter').lastElementChild.innerHTML=foundry?'<small>CAPÍTULO III</small>Forjas do Abismo':garden?'<small>CAPÍTULO II</small>Jardins Funerários':'<small>CAPÍTULO I</small>Porto de Namar'
+  $('chapter').lastElementChild.innerHTML=archives?'<small>CAPÍTULO IV</small>Arquivo Inferior':foundry?'<small>CAPÍTULO III</small>Forjas do Abismo':garden?'<small>CAPÍTULO II</small>Jardins Funerários':'<small>CAPÍTULO I</small>Porto de Namar'
  }
  if(play&&prev!==active)sound('select')
 }
@@ -66,8 +71,14 @@ function home(){
  mode='home';page='';game=null;$('app').classList.remove('gaming');$('overlay').hidden=true;$('hud').hidden=true;$('choices').replaceChildren()
  let items=[]
  if(save)items.push(['Continuar no porto',()=>start(save)])
- items.push([save?'Novo jogo':'Iniciar jornada',()=>save?confirmNew():start(null)],[gardenSave?'Continuar nos Jardins':'Jardins Funerários',()=>gardenMenu(home)],[forgeSave?'Continuar nas Forjas':'Forjas do Abismo',()=>forgeMenu(home)],['Controles',()=>controls(home)],['Opções',()=>options(home)])
+ items.push([save?'Novo jogo':'Iniciar jornada',()=>save?confirmNew():start(null)],[gardenSave?'Continuar nos Jardins':'Jardins Funerários',()=>gardenMenu(home)],[forgeSave?'Continuar nas Forjas':'Forjas do Abismo',()=>forgeMenu(home)],[archiveSave?'Continuar no Arquivo':'Arquivo Inferior',()=>archiveMenu(home)],['Controles',()=>controls(home)],['Opções',()=>options(home)])
  menu($('choices'),items);sync()
+}
+function archiveMenu(back,carry=null){
+ const fresh=()=>start({archive:true,cp:18,gift:carry?.gift||forgeSave?.gift||'forca',seal:!!(carry?.seal||forgeSave?.seal)},false,true)
+ const items=archiveSave?[['Retomar • '+areas[archiveSave.cp],()=>start(archiveSave)],['Recomeçar capítulo IV',()=>panel('ARQUIVO INFERIOR','Recomeçar o Arquivo?','<p>O capítulo IV voltará ao cais. Seu arsenal e os outros capítulos serão mantidos.</p>',[['Voltar',()=>archiveMenu(back,carry)],['Recomeçar',fresh]],()=>archiveMenu(back,carry))]]:[['Entrar no Arquivo',fresh]]
+ items.push(['Voltar',back])
+ panel('CAPÍTULO IV  ·  ARQUIVO INFERIOR','As memórias submersas','<p>Uma voz atravessa o vidro. Nara ainda está viva e precisa abrir a última comporta. Siga as lentes de memória até o dique.</p>',items,back)
 }
 function forgeMenu(back,carry=null){
  const fresh=()=>start({forge:true,cp:12,gift:carry?.gift||gardenSave?.gift||'forca',seal:!!(carry?.seal||gardenSave?.seal)},false,true)
@@ -96,35 +107,42 @@ function options(back,sel=0){
 }
 function controls(back,tab=config.touch?'touch':'pc'){
  let touch=tab==='touch',pad=tab==='pad'
- let labels=['Movimento','Ataque leve','Ataque pesado','Defesa e aparo','Esquiva','Salto','Elo de Atração','Gravar ou projetar Eco','Ação ou finalização','Pulso de Cinzas','Fúria do Eco','Arsenal','Pausa']
- let keys=touch?['Analógico esquerdo','Espada','Martelo','Escudo','Duas setas','Setas para cima','Gancho','Símbolo do Eco','Botão na tela','Chama','Raio','Couraça no alto','Canto superior']:pad?['Analógico esquerdo','X','Y','LB','B','A','RT','LT','RB','Direcional ←','Direcional →','Exibir','Menu']:['WASD ou setas','Clique esquerdo ou J','Clique direito ou K','Manter Q','Shift','Espaço','F','T','E','R','C','I','Esc']
+ let labels=['Movimento','Ataque leve','Ataque pesado','Defesa e aparo','Esquiva','Salto','Elo de Atração','Gravar ou projetar Eco','Ação ou finalização','Pulso de Cinzas','Fúria do Eco','Véu de Ressonância','Arsenal','Pausa']
+ let keys=touch?['Analógico esquerdo','Espada','Martelo','Escudo','Duas setas','Setas para cima','Gancho','Símbolo do Eco','Botão na tela','Chama','Raio','Olho','Couraça no alto','Canto superior']:pad?['Analógico esquerdo','X','Y','LB','B','A','RT','LT','RB','Direcional ←','Direcional →','R3','Exibir','Menu']:['WASD ou setas','Clique esquerdo ou J','Clique direito ou K','Manter Q','Shift','Espaço','F','T','E','R','C','V','I','Esc']
  let next=touch?'pad':pad?'pc':'touch'
- panel('COMO JOGAR',touch?'Tela de toque':pad?'Controle':'Teclado e mouse','<div class="list">'+labels.map((l,i)=>'<div class="row"><span>'+l+'</span><span>'+keys[i]+'</span></div>').join('')+'</div><p>Grave dois segundos e um golpe com o Eco. Repita o comando para projetá-lo. Finalize inimigos feridos de perto. Com a barra cheia, a Fúria dá 35% de dano extra por 8 s ou 10 s após a melhoria. O Pulso é aprendido nos jardins.</p>',[['Voltar',back],[touch?'Ver controle':pad?'Ver teclado':'Ver toque',()=>controls(back,next)]],back,'controls')
+ panel('COMO JOGAR',touch?'Tela de toque':pad?'Controle':'Teclado e mouse','<div class="list">'+labels.map((l,i)=>'<div class="row"><span>'+l+'</span><span>'+keys[i]+'</span></div>').join('')+'</div><p>Grave dois segundos e um golpe com o Eco. Repita o comando para projetá-lo. Finalize inimigos feridos de perto. Com a barra cheia, a Fúria dá 35% de dano extra por 8 s ou 10 s após a melhoria. Dois leves e um pesado fazem a Maré circular. Use um leve no salto para o Corte aéreo ou após aparar para a Resposta do Eco.</p>',[['Voltar',back],[touch?'Ver controle':pad?'Ver teclado':'Ver toque',()=>controls(back,next)]],back,'controls')
 }
 let journey=null
 function visit(c,back){
  if(journey)return
  journey={game,back}
- const Chapter=c.stage>=6?Garden:Game
- game=new Chapter({arsenal,visit:true,save:{cp:c.stage,ring:c.stage===10}},emit)
+ if(c.stage>=18){
+  game=new Archive({arsenal,save:{cp:c.stage,veil:true,revealed:true,solid:true,fixed:true}},emit)
+  game.visit=c;game.p.s=c.s;game.p.x=Math.sign(c.x)*(c.edge-1)
+ }else{
+  const Chapter=c.stage>=6?Garden:Game
+  game=new Chapter({arsenal,visit:true,save:{cp:c.stage,ring:c.stage===10}},emit)
+ }
  view.reset();resume();view.frame(game,0);draw(0)
 }
 function returnToJourney(){
  if(!journey)return
  const {game:original,back}=journey
  game=original;journey=null
+ if(game.archive&&arsenal.claims.has('a-seal'))game.mark=true
+ if(game.archive&&arsenal.claims.has('a-memory'))game.record=true
  view.reset();bannerTime=noticeTime=0;view.frame(game,0);draw(0)
  inventory(back,2)
 }
 function pause(){
  if(!game||game.done||loading)return
  if(game.visit)return panel('EXPLORAÇÃO',game.visit.name,'<p>A jornada está pausada. Tudo que encontrar aqui vai para o arsenal.</p>',[['Continuar explorando',resume],['Voltar à jornada',returnToJourney],['Controles',()=>controls(pause)]],resume,'pause')
- panel(game.forge?'FORJAS DO ABISMO':game.garden?'JARDINS FUNERÁRIOS':'PORTO DE NAMAR','Jogo pausado','',[['Retomar',resume],...(!game.stress?[['Arsenal',()=>inventory(pause)]]:[]),['Controles',()=>controls(pause)],['Opções',()=>options(pause)],['Reiniciar trecho',()=>retry()],['Menu principal',home]],resume,'pause')
+ panel(game.archive?'ARQUIVO INFERIOR':game.forge?'FORJAS DO ABISMO':game.garden?'JARDINS FUNERÁRIOS':'PORTO DE NAMAR','Jogo pausado','',[['Retomar',resume],...(!game.stress?[['Arsenal',()=>inventory(pause)]]:[]),['Controles',()=>controls(pause)],['Opções',()=>options(pause)],['Reiniciar trecho',()=>retry()],['Menu principal',home]],resume,'pause')
 }
 function resume(){
  $('app').classList.remove('armory');mode='game';page='';$('overlay').hidden=true;clearInput();buttons=[];tools();clock=performance.now();renderedAt=measureSince=clock;frames=0;acc=0;ignoreUntil=clock+100
 }
-function retry(){let data=game.stress?null:game.forge?forgeSave:game.garden?gardenSave:save,stress=game.stress;start(data,stress)}
+function retry(){let data=game.stress?null:game.archive?archiveSave:game.forge?forgeSave:game.garden?gardenSave:save,stress=game.stress;start(data,stress)}
 function choose(){
  panel('SANTUÁRIO DO FAROL','Escolha uma bênção','<p>O santuário restaura sua vida. Escolha o que levar para o confronto com o Vigia.</p>',[['+30% de dano',()=>gift('forca')],['+25 de vida',()=>gift('vida')],['Voltar',resume]],resume,'shrine')
 }
@@ -141,9 +159,13 @@ function finish(){
   if(dead)desc=game.boss?'Atraia a Queda para uma bigorna azul e role para fora do círculo.':'Esquive das marcas e use o golpe pesado de perto contra as placas.'
   else{title='O elevador celestial';desc='A máscara do Ferreiro se parte. Sob o bronze, Iram encontra o nome do primeiro guardião apagado à força. O elevador sobe ao som de uma voz que ele reconhece. Nara ainda vive.'}
  }
+ if(game.archive){
+  if(dead)desc=game.boss?'Esquive da mordida, salte a cauda e ataque durante a abertura. O Véu aumenta o dano.':'Puxe as Asas Fendidas com o Elo. Um golpe leve no salto também as alcança.'
+  else{title='A última barca';desc='Do alto do dique, Iram vê a barca atravessar os portões. Nara ficou junto às válvulas para manter o canal aberto. Agora ele precisa cortar a alimentação do Coração na fortaleza de Veyr.'}
+ }
  if(!game.stress&&game.lastDrop?.n===200&&!dead)desc+=' Você recebeu 200 Fragmentos de Eco.'
  let sec=Math.floor(game.time)
- panel(dead?'ECOS DO ABISMO':game.stress?'PORTO DE NAMAR':game.forge?'FIM DO CAPÍTULO III':game.garden?'FIM DO CAPÍTULO II':'FIM DO CAPÍTULO I',title,'<p>'+desc+'</p><p>'+Math.floor(sec/60)+' min '+sec%60+' s &nbsp; · &nbsp; '+game.kills+' derrotados &nbsp; · &nbsp; '+game.deaths+' quedas</p>',dead?[['Tentar novamente',retry],['Opções',()=>options(finish)],['Menu principal',home]]:game.forge||game.garden?[...(game.garden?[['Seguir para as Forjas',()=>forgeMenu(finish,game)]]:[]),['Menu principal',home],['Repetir o chefe',retry],['Arena de treino',()=>start(null,true)]]:[...(!game.stress?[['Seguir para os jardins',()=>gardenMenu(finish,game)]]:[]),['Menu principal',home],['Arena de treino',()=>start(null,true)]],home,'finish')
+ panel(dead?'ECOS DO ABISMO':game.stress?'PORTO DE NAMAR':game.archive?'FIM DO CAPÍTULO IV':game.forge?'FIM DO CAPÍTULO III':game.garden?'FIM DO CAPÍTULO II':'FIM DO CAPÍTULO I',title,'<p>'+desc+'</p><p>'+Math.floor(sec/60)+' min '+sec%60+' s &nbsp; · &nbsp; '+game.kills+' derrotados &nbsp; · &nbsp; '+game.deaths+' quedas</p>',dead?[['Tentar novamente',retry],['Opções',()=>options(finish)],['Menu principal',home]]:game.archive||game.forge||game.garden?[...(game.forge?[['Seguir para o Arquivo',()=>archiveMenu(finish,game)]]:[]),...(game.garden?[['Seguir para as Forjas',()=>forgeMenu(finish,game)]]:[]),['Menu principal',home],['Repetir o chefe',game.archive?()=>start({...archiveSave,beyond:false}):retry],['Arena de treino',()=>start(null,true)]]:[...(!game.stress?[['Seguir para os jardins',()=>gardenMenu(finish,game)]]:[]),['Menu principal',home],['Arena de treino',()=>start(null,true)]],home,'finish')
  if(!game.stress)menu($('pane'),[['Arsenal',()=>inventory(finish)]],0,buttons)
 }
 function notice(msg){$('notice').textContent=msg;noticeTime=2.85}
@@ -152,20 +174,30 @@ function emit(id,val){
  if(id==='sound')sound(val)
  if(id==='return'){mode='ending';queueMicrotask(returnToJourney)}
  if(id==='shield')shieldTime=2
- if(id==='stage'){sound('stage');bannerTime=val===0||val===5||val===6||val===11?0:1.15;$('banner').textContent=areas[val];noticeTime=0}
+ if(id==='stage'){sound('stage');bannerTime=val===0||val===5||val===6||val===11||val===24?0:1.15;$('banner').textContent=areas[val];noticeTime=0}
  if(id==='say')notice(val)
  if(id==='fx'){
   view.fx(val);sound(val.kind)
   if(!view.reduced&&(val.kind==='hit'||val.kind==='parry'))hitPause=Math.max(hitPause,val.kind==='parry'?.068:val.k>1?.056:.028)
  }
  if(id==='death'&&!game.stress){
-  let slot=game.forge?forgeSave:game.garden?gardenSave:save
-  if(slot){slot.deaths=val;slot.time=game.time;ramOnly=!set(game.forge?'forge':game.garden?'garden':'save',slot)}
+  let slot=game.archive?archiveSave:game.forge?forgeSave:game.garden?gardenSave:save
+  if(slot){slot.deaths=val;slot.time=game.time;ramOnly=!set(game.archive?'archive':game.forge?'forge':game.garden?'garden':'save',slot)}
  }
  if(id==='save'){
-  if(val.forge)forgeSave=val;else if(val.garden)gardenSave=val;else save=val
-  ramOnly=!set(val.forge?'forge':val.garden?'garden':'save',val)
+  if(val.archive)archiveSave=val;else if(val.forge)forgeSave=val;else if(val.garden)gardenSave=val;else save=val
+  ramOnly=!set(val.archive?'archive':val.forge?'forge':val.garden?'garden':'save',val)
  }
+ if(id==='move'){game.moveName=val;game.moveUntil=game.time+1.12}
+ if(id==='story'){
+  const [who,words]={
+   sira:['Sira, a arquivista','O Conselho guardava aqui a voz de cada pessoa que entregava ao Coração. Sua irmã encontrou a lista. Gire o prisma para a ponte, use o Véu e deixe um Eco sobre a placa.'],
+   memory:['A última barca','Uma criança conta os lugares vazios. Nara tira as ferramentas do banco e responde “Mais dois. A gente sempre encontra espaço para mais dois.”'],
+   nara:['Nara','Iram! A barca já está no canal. Eu seguro as válvulas, você limpa o dique. Quando abrir a comporta, corra. Não espere por mim.']
+  }[val]
+  panel('ARQUIVO INFERIOR',who,'<p>'+words+'</p>',[['Continuar',resume]],resume)
+ }
+ if(id==='evacuate')panel('COMPORTA DE NARA','Liberar a água?','<p>A corrente vai fechar o caminho de volta. Corra em frente até o santuário. Você poderá rever os segredos no arsenal.</p>',[['Abrir e correr',()=>{game.arrive(23);resume()}],['Voltar',resume]],resume)
  if(id==='forgeLetter')panel('GALERIA DOS MOLDES','A carta de Nara','<p>“Iram, cada máscara guarda o nome de alguém que jurou servir. Quando o Ferreiro erguer a arma branca, leve o golpe até uma das três bigornas. A armadura dele se abrirá. Estarei acima das nuvens.”</p>',[['Guardar a carta',resume]],resume)
  if(id==='memory')panel('POMAR PETRIFICADO','A voz de Nara','<p>“Iram, o Conselho mandou gravar meu nome numa pedra. Raspei as letras e escondi o mapa do outro lado da árvore. Siga o canal até as forjas.”</p>',[['Guardar a memória',resume]],resume)
  if(id==='shrine')choose()
@@ -174,7 +206,7 @@ function emit(id,val){
 async function start(data,stress=false,fresh=false){
  if(loading)return
  loading=true;begin();clearInput();$('overlay').hidden=true;$('shade').hidden=false
- $('shade').innerHTML='<div>'+icon('sigil')+(data?.forge?'Entrando nas Forjas do Abismo…':data?.garden?'Entrando nos Jardins Funerários…':'Entrando no Porto de Namar…')+'</div>'
+ $('shade').innerHTML='<div>'+icon('sigil')+(data?.archive?'Entrando no Arquivo Inferior…':data?.forge?'Entrando nas Forjas do Abismo…':data?.garden?'Entrando nos Jardins Funerários…':'Entrando no Porto de Namar…')+'</div>'
  await new Promise(r=>setTimeout(r,60))
  try{
  if(!view){
@@ -182,7 +214,7 @@ async function start(data,stress=false,fresh=false){
  view=new module.View($('world'));sync()
  }
  view.reset();hitPause=0;lastStep=0
- const Chapter=data?.forge?Forge:data?.garden?Garden:Game
+ const Chapter=data?.archive?Archive:data?.forge?Forge:data?.garden?Garden:Game
  game=new Chapter({save:data,stress,arsenal:stress?new Arsenal(arsenal.save()):arsenal,easy:config.easy},emit)
  if((!data||fresh)&&!stress)game.check()
  if(arsenalFailed||ramOnly)notice('Progresso disponível apenas nesta sessão.')
@@ -193,7 +225,7 @@ async function start(data,stress=false,fresh=false){
 function objective(g){
  const p=g.p,e=g.e,t=config.touch,m=(a,b)=>t?b:a
  const c=g.cache
- if(g.visit&&g.returnPrompt)return [c.name,'Recompensa guardada no arsenal.']
+ if(g.visit&&(g.returnPrompt||g.interact==='Voltar à jornada'))return [g.visit.name,'Recompensa guardada no arsenal.']
  if(c&&Math.abs(p.s-c.s)<2.35){
   let away=p.x*Math.sign(c.x)>c.edge-.7,done=g.arsenal.owned.has(c.id)
   if(away){
@@ -207,7 +239,7 @@ function objective(g){
   }
   if(!done)return [c.x>0?'Baú opcional à direita':'Baú opcional à esquerda',c.stage===0?m('Avance com W ou siga pela direita com D.','Use o analógico para avançar ou vire à direita.'):'Siga a trilha dourada ou continue em frente.']
  }
- if(g.forge)return g.guide(t)
+ if(g.forge||g.archive)return g.guide(t)
  if(g.garden)return gardenGuide(g,t)
  if(g.stress)return ['Arena de treino','Derrote os oito guardiões.']
  switch(g.stage){
@@ -262,42 +294,50 @@ function gardenGuide(g,touch){
  if(g.stage===9)return ['Atravesse a cisterna',g.letter?'Avance para o anel funerário.':'Procure a memória de Nara à direita.']
  return ['Entre no santuário da seiva','Acenda dois braseiros para expor o coração da árvore.']
 }
+const veilButton=document.querySelector('#abilities .veil')
 const rageButton=document.querySelector('#abilities .rage'),ashButton=document.querySelector('#abilities .ash')
 const floaters=[...$('floaters').children],mission=document.querySelector('.mission')
+function label(node,value){if(node.textContent!==value)node.textContent=value}
 function draw(dt){
  let g=game,p=g.p,b=g.boss,e=g.e;noticeTime-=dt;shieldTime-=dt;bannerTime-=dt
  $('life').style.transform='scaleX('+p.hp/g.hpmax+')';$('energy').style.transform='scaleX('+p.mana/100+')'
  $('pain').style.opacity=p.flash*2.67
  $('anger').style.transform='scaleX('+(p.rage?p.rage/g.arsenal.seconds:p.fury/100)+')'
- $('furyState').textContent=p.rage?'Fúria   '+Math.ceil(p.rage)+' s':p.fury>=100?'Fúria pronta':''
+ label($('furyState'),p.rage?'Fúria   '+Math.ceil(p.rage)+' s':p.fury>=100?'Fúria pronta':'')
  const rage=rageButton,ash=ashButton
+ veilButton.hidden=!g.veil
+ veilButton.classList.toggle('lit',g.slow>0)
+ label($('veilState'),g.slow?'Véu  '+g.slow.toFixed(1)+' s':'')
+ label($('moveName'),g.moveUntil>g.time?g.moveName:'')
  rage.hidden=p.fury<100&&!p.rage;ash.hidden=!g.torch
  ash.style.opacity=p.ash>0?.45:1
- $('bossName').textContent=b?.smith?'Ferreiro sem Rosto':b?.tree?'Mãe das Raízes':'Vigia das Marés'
- $('echoState').textContent=!g.counter?'':e.rec?'Gravando  '+(2-e.age).toFixed(1)+' s':e.ghost?'Eco ativo  '+Math.ceil(5-e.play)+' s':e.frames?'Projetar  '+Math.ceil(e.ttl)+' s':e.cd>0?'Eco em '+Math.ceil(e.cd)+' s':'Eco disponível'
+ label($('bossName'),b?.glass?'Leviatã de Vidro':b?.smith?'Ferreiro sem Rosto':b?.tree?'Mãe das Raízes':'Vigia das Marés')
+ label($('echoState'),!g.counter?'':e.rec?'Gravando  '+(2-e.age).toFixed(1)+' s':e.ghost?'Eco ativo  '+Math.ceil(5-e.play)+' s':e.frames?'Projetar  '+Math.ceil(e.ttl)+' s':e.cd>0?'Eco em '+Math.ceil(e.cd)+' s':'Eco disponível')
  $('banner').style.opacity=bannerTime>0?1:0;$('notice').hidden=noticeTime<=0
- $('hitCount').textContent=p.combo>.1&&p.n>1?p.n+' golpes':''
+ label($('hitCount'),p.combo>.1&&p.n>1?p.n+' golpes':'')
  let [task,tip]=objective(g)
- $('area').textContent=g.bridge?'Ponte das raízes':areas[g.stage];$('goal').textContent=task;$('guide').textContent=tip;$('bossInfo').hidden=!b;mission.hidden=!!b
- if(b){$('bossFill').style.transform='scaleX('+b.hp/b.max+')';$('warning').textContent=b.state==='wind'?{punho:'Punho • Esquive',braço:'Varredura • Defenda',onda:'Onda • Salte',sal:'Estilhaços • Saia das marcas'}[b.type]:b.state==='weak'?'Vulnerável  '+Math.ceil(b.t)+' s':b.state==='change'?'Fase II':''}
+ label($('area'),g.bridge?'Ponte das raízes':areas[g.stage]);label($('goal'),task);label($('guide'),tip);$('bossInfo').hidden=!b;mission.hidden=!!b
+ if(b)$('bossFill').style.transform='scaleX('+b.hp/b.max+')'
+ if(b&&!b.tree&&!b.glass&&!b.smith){label($('warning'),b.state==='wind'?{punho:'Punho • Esquive',braço:'Varredura • Defenda',onda:'Onda • Salte',sal:'Estilhaços • Saia das marcas'}[b.type]:b.state==='weak'?'Vulnerável  '+Math.ceil(b.t)+' s':b.state==='change'?'Fase II':'')}
  if(b?.tree){
   let call={lança:'Lança • Saia da linha',abraço:'Abraço • Fique no corredor',semeadura:'Cinzas • Saia dos círculos',chamado:'Mastins a caminho'}
-  $('warning').textContent=['','I','II','III'][b.phase]+'   ·   '+(b.open?'Vulnerável por '+Math.ceil(b.open)+' s':b.state==='wind'?call[b.type]:'Braseiros   '+liveFires(b)+' / 2')
+  label($('warning'),['','I','II','III'][b.phase]+'   ·   '+(b.open?'Vulnerável por '+Math.ceil(b.open)+' s':b.state==='wind'?call[b.type]:'Braseiros   '+liveFires(b)+' / 2'))
  }
- if(b?.smith)$('warning').textContent=['','I','II','III'][b.phase]+'  ·  '+(b.state==='wind'||b.state==='fire'?signals[b.type]:b.phase===3?'Núcleo aberto':b.open?'Vulnerável • '+Math.ceil(b.open)+' s':'Ruptura '+b.stagger+'/4')
+ if(b?.glass)label($('warning'),g.crossing?'Travessia • '+Math.ceil(g.crossing)+' s':['','I','II','III'][b.phase]+'  ·  '+(b.state==='wind'?calls[b.type]:b.state==='open'?'Vulnerável • '+Math.ceil(b.t)+' s':'Observe a cabeça'))
+ if(b?.smith)label($('warning'),['','I','II','III'][b.phase]+'  ·  '+(b.state==='wind'||b.state==='fire'?signals[b.type]:b.phase===3?'Núcleo aberto':b.open?'Vulnerável • '+Math.ceil(b.open)+' s':'Ruptura '+b.stagger+'/4'))
  let recent=g.lastDrop&&g.time-g.lastDrop.at<2.4
  $('drop').hidden=!recent
  if(recent&&$('drop').dataset.at!==g.lastDrop.at+'-'+g.arsenal.coins){
   $('drop').dataset.at=g.lastDrop.at+'-'+g.arsenal.coins;$('drop').innerHTML=icon('fragment')+'+'+g.lastDrop.n+'  ·  '+g.arsenal.coins
  }
- let what=g.interact;$('act').hidden=!what;$('act').textContent=(config.touch?'':'[E]  ')+what
+ let what=g.interact;$('act').hidden=!what;label($('act'),(config.touch?'':'[E]  ')+what)
  floaters.forEach((node,i)=>{
  let f=g.foes[i];node.hidden=!f;if(!f)return
- let pos=view.screen(f,f.kind===5?(f.prime?4.8:3.7):f.kind===4?2:f.kind===2?2.09+f.y:f.kind===3?3.49:f.kind?2.9:2.5);node.hidden=!pos.visible||pos.y<14
- node.style.left=pos.x+'%';node.style.top=pos.y+'%';node.firstElementChild.style.width=f.hp/f.max*100+'%';node.lastElementChild.textContent=f.mode==='warn'?['Defenda!','Esquive!','Salto!','Disparo!','Salto!','Esmagar!'][f.kind]:f.hp<=f.max*.42?'Finalizar':f.armor?'Placas '+f.armor:g.elapsed<4?['','Sentinela','Mastim de Sal','Cantor Vazio','Escaravelho','Carcereiro'][f.kind]:''
+ let pos=view.screen(f,f.kind===6?2.5+f.y:f.kind===5?(f.prime?4.8:3.7):f.kind===4?2:f.kind===2?2.09+f.y:f.kind===3?3.49:f.kind?2.9:2.5);node.hidden=!pos.visible||pos.y<14
+ node.style.left=pos.x+'%';node.style.top=pos.y+'%';node.firstElementChild.style.width=f.hp/f.max*100+'%';label(node.lastElementChild,f.mode==='warn'?['Defenda!','Esquive!','Salto!','Disparo!','Salto!','Esmagar!','Mergulho!'][f.kind]:f.hp<=f.max*.42?'Finalizar':f.armor?'Placas '+f.armor:g.elapsed<4?['','Sentinela','Mastim de Sal','Cantor Vazio','Escaravelho','Carcereiro','Asa Fendida'][f.kind]:'')
  })
 }
-const map={KeyR:'ash',KeyC:'rage',KeyJ:'light',KeyK:'heavy',KeyF:'pull',KeyE:'act',KeyQ:'guard',Space:'jump',KeyT:'echo',ShiftLeft:'dodge',ShiftRight:'dodge',KeyW:'up',KeyS:'down',KeyD:'right',KeyA:'left',ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right'}
+const map={KeyV:'veil',KeyR:'ash',KeyC:'rage',KeyJ:'light',KeyK:'heavy',KeyF:'pull',KeyE:'act',KeyQ:'guard',Space:'jump',KeyT:'echo',ShiftLeft:'dodge',ShiftRight:'dodge',KeyW:'up',KeyS:'down',KeyD:'right',KeyA:'left',ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right'}
 function trigger(k,v){
  if(!k)return
  if(v&&!held[k])pressed[k]=true
@@ -352,7 +392,7 @@ function readPad(){
  if(!gp){lastPad={};return}
  let a=gp.axes,buttons=gp.buttons,pressedAt=i=>buttons[i]?.pressed
  pad.x=Math.abs(a[0])>.2?a[0]:0;pad.s=Math.abs(a[1])>.2?-a[1]:0
- let names=['jump','dodge','light','heavy','guard','act','echo','pull','inventory','pause','','','up','down','ash','rage','left','right']
+ let names=['jump','dodge','light','heavy','guard','act','echo','pull','inventory','pause','','veil','up','down','ash','rage','left','right']
  names.forEach((n,i)=>{if(n)pad[n]=pressedAt(i)})
  if(mode==='game'){
  for(let n of names)if(n&&pad[n]&&!lastPad[n]){if(n==='pause')pause();else if(n==='inventory'&&!game.stress)inventory(resume);else pressed[n]=true}
@@ -403,7 +443,7 @@ function frame(){
  const now=performance.now()
  simulate(now)
  if(page==='arsenal'&&mode==='overlay'&&now-portraitAt>(config.reduced?500:42)){
-  view.portrait(arsenal,now,portraitYaw);portraitAt=now
+  view.portrait(arsenal,now,portraitYaw,game.hammer);portraitAt=now
  }
  if(!view?.renderer.software||now-renderedAt>12)paint(now)
  requestAnimationFrame(frame)
@@ -445,7 +485,7 @@ function inventory(back,tab=0,sel=0,msg=''){
  let list='',hint=''
  const icons={hammer:'heavy',elos:'sigil',rage:'rageRune',ash:'ashRune'}
  if(tab===0){
-  hint='Escolha uma melhoria para gastar fragmentos. O arsenal vale para os três capítulos.'
+  hint='Escolha uma melhoria para gastar fragmentos. O arsenal vale para os quatro capítulos.'
   for(let f of forge){
    if(f.id==='hammer'&&!a.claims.has('limiar')&&!game.hammer)continue
    const lv=a[f.id],price=f.cost[lv-1],active=price&&price<=a.coins
@@ -483,12 +523,18 @@ function inventory(back,tab=0,sel=0,msg=''){
    if(canVisit)list+=button('gearRow compact ready',row('chest',c.name,c.hint,'Visitar'),()=>visit(c,back))
    else list+='<div class="gearRow compact '+(found?'worn':'')+'">'+row('chest',c.name,found?gear[c.id].name:c.hint,found?'Aberto':icon('fragment')+c.reward)+'</div>'
   }
+  list+='<div class="groupLabel">Memórias do Arquivo</div>'
+  for(const c of [{...archiveSeal,stage:19,id:'a-seal',edge:9,name:'Sala sem nome',hint:'Use o Véu nas lentes e siga à esquerda.'},{...lastBoat,stage:21,id:'a-memory',edge:11,name:'Observatório do Arquivo',hint:'Trave o contrapeso e siga à direita.'}]){
+   const found=a.claims.has(c.id)
+   if(!journey&&!found&&archiveSave?.cp>c.stage)list+=button('gearRow compact ready',row('eye',c.name,c.hint,'Visitar'),()=>visit(c,back))
+   else list+='<div class="gearRow compact">'+row('eye',c.name,c.hint,found?'Obtida':'—')+'</div>'
+  }
   list+='<div class="groupLabel">Troféus de combate</div>'
   for(let [k,v] of [['scales','Derrote a Sentinela no Mercado afogado.'],['ember','Derrote o Cantor no Jardim dos Mastins.']])
    list+='<div class="gearRow compact">'+row('blade',gear[k].name,v,a.owned.has(k)?'Obtido':'—')+'</div>'
  }
  const stats='<div class="armStats"><span>'+icon('blade')+'Dano '+Math.round(a.damage*100)+'%</span><span>'+icon('hook')+a.chain+' golpes</span><span>'+icon('rageRune')+a.seconds+' s de Fúria</span></div>'
- const title='<div class="armTitle"><div><small>ECOS DO ABISMO &nbsp; · &nbsp; V0.5</small><h2>Arsenal</h2></div><div class="wallet">'+icon('fragment')+'<div>'+a.coins+'<em>Fragmentos de Eco</em></div></div></div>'
+ const title='<div class="armTitle"><div><small>ECOS DO ABISMO &nbsp; · &nbsp; V0.6</small><h2>Arsenal</h2></div><div class="wallet">'+icon('fragment')+'<div>'+a.coins+'<em>Fragmentos de Eco</em></div></div></div>'
  const body='<div class="portraitControls">'+exit+rotate+'</div><div class="armSheet">'+title+stats+'<div class="armTabs">'+tabs+'</div><div class="armBody">'+list+'</div><div role="status" class="armHint '+(msg?'response':'')+'">'+(arsenalFailed?'O navegador bloqueou a gravação. Progresso apenas nesta sessão.':msg||hint)+'</div></div>'
  app.classList.add('armory')
  panel('','','',[],close,'arsenal')
@@ -497,5 +543,5 @@ function inventory(back,tab=0,sel=0,msg=''){
  all.forEach((b,i)=>b.onclick=()=>{begin();sound('select');actions[i]()})
  menu(pane,[],sel||tab+2,all)
  if(sel>=5)pane.querySelector('.armBody').scrollTop=prev
- portraitAt=0;view.portrait(a,performance.now(),portraitYaw)
+ portraitAt=0;view.portrait(a,performance.now(),portraitYaw,game.hammer)
 }

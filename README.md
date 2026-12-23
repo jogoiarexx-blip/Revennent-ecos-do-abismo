@@ -1,8 +1,8 @@
 # Revennent • Ecos do Abismo
 
-Jogo de ação 3D em Three.js. A versão 0.5 inclui o Porto de Namar, os Jardins Funerários e as Forjas do Abismo. Iram pode gravar dois segundos de movimento e um golpe para projetar um Eco, ativar mecanismos e atacar junto com ele.
+Jogo de ação 3D em Three.js. A versão 0.6 inclui o Porto de Namar, os Jardins Funerários, as Forjas do Abismo e o Arquivo Inferior. Iram pode gravar dois segundos de movimento e um golpe para projetar um Eco, ativar mecanismos e atacar junto com ele.
 
-[Leia o GDD completo, versão 1.2](docs/GDD-Ecos-do-Abismo.md). O documento descreve a campanha planejada. A versão jogável tem três capítulos e custos de evolução ajustados para esse percurso.
+[Leia o GDD completo, versão 1.2](docs/GDD-Ecos-do-Abismo.md). O documento descreve a campanha planejada. O protótipo condensa os quatro primeiros capítulos em percursos curtos. Os tempos de campanha do GDD são metas de produção.
 
 ## Jogar localmente
 
@@ -20,11 +20,33 @@ Na raiz do projeto, execute `python -m http.server 8000` e abra [localhost:8000]
 | Puxar com o Elo | F |
 | Gravar ou projetar o Eco | T |
 | Pulso de Cinzas ou Fúria | R ou C |
+| Véu de Ressonância | V, botão do olho ou R3 no controle |
 | Arsenal ou pausa | I ou Esc |
 
 No celular, use o analógico e os botões na tela. Abra o arsenal pelo ícone da couraça. No cais inicial, siga a passarela à direita para encontrar o primeiro baú.
 
-O navegador salva o progresso por endereço. Os três capítulos compartilham o arsenal e mantêm pontos de controle separados.
+O navegador salva o progresso por endereço. Os quatro capítulos compartilham o arsenal e mantêm pontos de controle separados.
+
+## Capítulo IV · As memórias submersas
+
+Escolha **Arquivo Inferior** no menu ou siga pelo elevador no fim das Forjas. O capítulo tem sete pontos de controle. Quem entra direto começa com o Martelo do Limiar. Os arquivos salvos das versões anteriores continuam em seus próprios capítulos.
+
+- **Vestíbulo** — Ao ver a marca do mergulho da Asa Fendida, saia do círculo e puxe a criatura com o Elo. O primeiro combate começa ao avançar pela ponte.
+- **Lentes** — Recolha o Véu no pedestal, revele as duas lentes e alinhe cada uma. Uma ponte à esquerda leva ao selo de memória, que dá mais 15 de vida neste capítulo.
+- **Prisma** — Ouça Sira. Gire o prisma em direção à passarela e use o Véu. Grave dois segundos sobre a placa esquerda. Ao lado do peso direito, projete o Eco e puxe com o Elo. Volte ao prisma e aponte a luz para a porta. A galeria à direita guarda a memória da última barca.
+- **Dique** — Ajude Nara, elimine os guardiões e confirme a abertura da comporta. Corra em frente. Se a onda alcançar Iram, a fuga recomeça. Os segredos perdidos ficam disponíveis na aba de exploração do arsenal.
+- **Leviatã de Vidro** — Desvie da mordida e das três linhas. Use o Véu para revelar o dorso e atravesse em até 20 segundos. Na segunda ilha, salte a cauda quando a faixa mudar de cor. Na última fase, espere a mira do olhar parar de seguir Iram e saia do cone. Aproveite as aberturas para atingir a cabeça. A vitória rende 200 fragmentos na primeira vez. O capítulo termina no círculo de saída.
+
+O Véu custa 35 de essência em combate, dura três segundos e desacelera os inimigos próximos. Contra o Leviatã, também aumenta o dano causado. Usar o Véu nas passagens é gratuito.
+
+### Combate em todos os capítulos
+
+| Movimento | Como executar |
+|---|---|
+| Maré circular | Dois ataques leves e um pesado (J, J, K) para afastar quem estiver ao redor. |
+| Corte aéreo | Salte e use o ataque leve no ar. |
+| Resposta do Eco | Defenda no instante do impacto, solte a defesa e use o leve em até 0,75 s. |
+| Finalizações | Aproxime-se de um inimigo com até 42% de vida e pressione E. Asas Fendidas recebem a Queda prismática. Com o martelo equipado, sentinelas e carcereiros recebem a Sentença do Limiar. |
 
 ## Capítulo III · Forjas do Abismo
 
@@ -37,7 +59,7 @@ Entre pelo menu principal ou prossiga após os Jardins. O capítulo tem seis pon
 
 ## Testes
 
-Com Node.js 22 ou superior, execute `node --test tests/*.test.mjs` na raiz. Os testes cobrem os percursos, os chefes, o combate, os baús e a evolução dos equipamentos.
+Com Node.js 22 ou superior, execute `node --test tests/*.test.mjs` na raiz. Os testes cobrem os percursos, os chefes, o combate, os baús e a evolução dos equipamentos. A simulação do Leviatã usa comandos a 60 Hz. Para conferir a taxa de renderização no seu aparelho, ative **Opções → Mostrar FPS** e experimente **Gráficos → Leves**.
 
 ## Licenças de terceiros
 

@@ -97,10 +97,19 @@ export class Game{
   for(let f of this.foes)if(f.hp>0&&f.hp<=f.max*.42&&dist(this.p,f)<d){best=f;d=dist(this.p,f)}
   return best
  }
+ finisherName(f){
+  return f.kind===6?'Queda prismática':this.p.hammer&&(f.kind===5||f.kind===1)?'Sentença do Limiar':f.kind===1||f.kind===2?'Ruptura':'Corte duplo'
+ }
  execute(f){
   let p=this.p,crush=f.kind===1||f.kind===2
   p.dir=angle(p,f);p.chain=2;p.inv=.85;p.guard=false;p.stun=0;p.run=0
   p.action={finish:f,type:crush?'heavy':'light',impact:crush?.4:.29,len:crush?.84:.71,t:0}
+  p.action.name=this.finisherName(f)
+  if(p.action.name==='Sentença do Limiar'){
+   Object.assign(p.action,{hammer:true,type:'heavy',impact:.48,len:.91})
+   f.armor=0
+  }
+  if(f.kind===6)Object.assign(p.action,{move:'sky',impact:.36,len:.82})
   f.mode='stun';f.t=1;f.knock=0;f.y=0;this.queue={}
   this.pulse('link',p,1,f);this.emit('sound',p.action.type)
  }
@@ -117,7 +126,7 @@ export class Game{
      this.pulse(a.type==='heavy'?'crush':'sever',f,p.dir)
      p.mana=min(100,p.mana+18)
      if(!p.rage)p.fury=min(100,p.fury+19)
-     this.emit('say',a.type==='heavy'?'Ruptura de bronze   +18 de essência':'Corte duplo   +18 de essência')
+     this.emit('say',a.name+'   +18 de essência')
     }
    }
   }
@@ -163,7 +172,7 @@ export class Game{
  get interact(){
  if(this.visit)return this.sideAction||this.returnPrompt
  if(this.sideAction)return this.sideAction
- if(this.finisher)return this.finisher.kind===1||this.finisher.kind===2?'Finalizar • Ruptura':'Finalizar • Corte duplo'
+ if(this.finisher)return 'Finalizar • '+this.finisherName(this.finisher)
  if(this.stage===3&&this.marketClear&&!this.west&&dist(this.p,west)<3)return 'Fechar comporta oeste'
  if(this.brakeOn&&dist(this.p,east)<3.75)return 'Soltar a roda leste'
  if(this.stage===4&&this.patio&&!this.gift&&dist(this.p,altar)<3.3)return 'Escolher bênção'
@@ -231,7 +240,7 @@ export class Game{
   e.ghost.action=null;e.ghost.dodge=e.ghost.run=e.ghost.pull=0;e.ghost.guard=false
  }
  if(e.attack&&e.play>=e.attack.time&&!e.fired){
- e.fired=true;Object.assign(e.ghost,e.attack.pos);this.strike(e.ghost,e.attack.type,e.attack.damage*this.arsenal.echo,true)
+ e.fired=true;Object.assign(e.ghost,e.attack.pos);e.ghost.action={...e.attack.ref,t:e.attack.ref.impact,hit:true};this.strike(e.ghost,e.attack.type,e.attack.damage*this.arsenal.echo,true)
  }
  if(e.play>=5){this.e={cd:e.cd};this.pulse('echo',e.ghost)}
  }else if(e.frames&&(e.ttl-=dt)<=0)this.e={cd:0}
@@ -240,7 +249,7 @@ export class Game{
  if(f.hp<=0)return
  if(f===this.boss){
  if(['change','chain'].includes(f.state)){if(f.state==='chain')this.emit('say','Puxe a corrente com o Elo.');return}
- dmg*=f.smith?1:f.tree?(f.open>0?1.55:.12):f.state==='weak'?1.45:.34
+ dmg*=f.smith||f.glass?1:f.tree?(f.open>0?1.55:.12):f.state==='weak'?1.45:.34
  }else{
  let shield=f.kind===1&&f.mode==='walk'&&facing(f,src)>.25&&!bypass
  if(shield){dmg*=.16;this.pulse('guard',f);this.emit('shield')}
@@ -250,25 +259,27 @@ export class Game{
  if(src===this.p){if(!src.rage&&dmg>0)src.fury=min(100,src.fury+min(15,Math.ceil(dmg*.36))+(this.arsenal.charm==='ember'?5:0))
  this.p.n=this.p.combo>0?this.p.n+1:1;this.p.combo=2;this.p.mana=min(100,this.p.mana+4)}
  this.pulse('hit',f,dmg>23?1.5:1,{x:src.x,s:src.s,giant:!!f.phase})
- if(f.hp<=0){this.drop(f);this.pulse('fall',f);if(f===this.boss){if(f.smith){this.boss=null;this.emit('say','O elevador está livre.')}else if(f.tree)this.uproot();else{this.done='won';this.emit('finish',this.done)}}
+ if(f.hp<=0){this.drop(f);this.pulse('fall',f);if(f===this.boss){if(f.glass){this.shatter=1.35;this.boss=null;this.emit('say','O espelho se partiu. O caminho da fortaleza está livre.')}else if(f.smith){this.boss=null;this.emit('say','O elevador está livre.')}else if(f.tree)this.uproot();else{this.done='won';this.emit('finish',this.done)}}
  else{this.kills++;this.p.hp=min(this.hpmax,this.p.hp+(this.arsenal.armor==='leaves'?15:7))}}
  }
  strike(a,type,damage,ghost=false){
- let heavy=type==='heavy',reach=heavy?3.9:3.35
+ const move=a.action?.move,sweep=move==='sweep',riposte=move==='riposte'
+ let heavy=type==='heavy',reach=sweep?4.3:move==='sky'?4.5:a.action?.hammer?1.8:heavy?3.9:3.35
  if(heavy&&this.cache?.id==='claw'&&!this.cracked&&!this.arsenal.owned.has('claw')&&dist(a,this.cache)<reach){
   this.cracked=true;this.pulse('fall',this.cache);this.emit('say','O lacre se partiu.')
  }
  this.pulse(ghost?'eslash':heavy?'smash':'slash',a,a.dir)
  for(let f of [...this.foes,this.boss]){
  if(!f||f.hp<=0)continue
- if(dist(a,f)<reach+(f===this.boss?1.9:.35)&&(facing(a,f)>(heavy?-.5:-.12)||dist(a,f)<1)){
- this.wound(f,damage,a,heavy,heavy?.64:.31)
+ if(dist(a,f)<reach+(f===this.boss?1.9:.35)&&(sweep||facing(a,f)>(heavy?-.5:-.12)||dist(a,f)<1)){
+ this.wound(f,damage,a,heavy||riposte,heavy||riposte?.64:.31)
+ if(sweep&&f.hp>0&&f!==this.boss&&f.kind!==5){const u=angle(a,f);f.dx=sin(u)*10;f.dz=cos(u)*10;f.knock=.28}
  }}
  }
  hurt(src,dmg,parry=true){
  let p=this.p;if(this.done||p.inv>0||p.dodge>.16&&p.dodge<.52)return
  if(p.guard&&parry){
- if(p.block<=.17){this.pulse('parry',p);p.inv=.38;if(src!==this.boss)this.wound(src,22,p,true,1.6);else{src.state='weak';src.t=3.3}return}
+ if(p.block<=.17){p.riposte=.75;this.pulse('parry',p);p.inv=.38;if(src!==this.boss)this.wound(src,22,p,true,1.6);else{src.state='weak';src.t=3.3}return}
  this.pulse('guard',p);dmg*=.2
  }else{if(!p.rage){p.stun=.23;p.action=null}this.pulse('hurt',p)}
  p.hp=max(0,p.hp-dmg*(this.easy?.58:1)*(this.arsenal.armor==='shell'?.82:1));p.inv=.67;p.flash=.31;p.combo=0
@@ -283,7 +294,8 @@ export class Game{
   if(p.fury>=100){p.rage=this.arsenal.seconds;p.fury=0;this.pulse('rage',p);this.emit('say','Fúria do Eco   •   '+p.rage+' s')}
   else if(!p.rage)this.emit('say','Acerte golpes e finalize inimigos para carregar a Fúria.')
  }
- if(m.ash&&(this.garden||this.forge))this.cast()
+ p.riposte=max(0,(p.riposte||0)-dt)
+ if(m.ash&&(this.garden||this.forge||this.archive))this.cast()
  if(m.echo)this.echo()
  if(m.act)this.act()
  if(p.action?.finish)return
@@ -302,9 +314,18 @@ export class Game{
  if(this.queue.ttl>0&&movable&&!p.action&&!p.guard){
  let heavy=this.queue.type==='heavy'
  let f=this.nearest();if(f&&dist(p,f)<(f===this.boss?7:5.5))p.dir=angle(p,f);else if(l>.1)p.dir=atan2(x,s)
+ const sweep=heavy&&p.chainTime>0&&p.lights===2
+ p.lights=heavy?0:p.chainTime>0?(p.lights||0)+1:1
  p.chain=p.chainTime>0?(p.chain+1)%this.arsenal.chain:0;p.chainTime=.98
  p.action={record:!!this.e.rec,t:0,type:this.queue.type,impact:heavy?.32:.13,len:heavy?.72:.38,damage:(heavy?36*(this.arsenal.charm==='claw'?1.2:1):[18,18,30,34,46][p.chain])*this.arsenal.damage*(this.gift==='forca'?1.3:1)*(p.rage?1.35:1)}
- if(heavy&&p.hammer){
+ if(sweep){
+  Object.assign(p.action,{move:'sweep',impact:.31,len:.82})
+  p.action.damage*=1.46
+ }else if(!heavy&&p.riposte){
+  p.riposte=0;p.action.move='riposte';p.action.damage*=2.15
+ }else if(!heavy&&p.y>.05){
+  p.action.move='sky';p.action.damage*=1.6
+ }else if(heavy&&p.hammer){
   p.action.hammer=true;p.action.impact=.48;p.action.len=.93
   p.action.damage=88*(1+.12*(this.arsenal.hammer-1))*(this.arsenal.charm==='claw'?1.2:1)*(this.gift==='forca'?1.3:1)*(p.rage?1.35:1)
  }
@@ -313,7 +334,8 @@ export class Game{
  let a=p.action
  if(a){a.t+=dt;if(!a.hit&&a.t>=a.impact){
  a.hit=true;this.strike(p,a.type,a.damage)
- if(this.e.rec&&a.record&&!this.e.attack)this.e.attack={ref:a,time:this.e.age,type:a.type,damage:a.damage,pos:{x:p.x,s:p.s,dir:p.dir}}
+ if(a.move)this.emit('move',{sweep:'Maré circular',sky:'Corte aéreo',riposte:'Resposta do Eco'}[a.move])
+ if(this.e.rec&&a.record&&!this.e.attack)this.e.attack={ref:a,move:a.move,hammer:a.hammer,time:this.e.age,type:a.type,damage:a.damage,pos:{x:p.x,s:p.s,dir:p.dir}}
  }if(a.t>=a.len)p.action=null}
  if(p.dodge>.2){p.x+=sin(p.roll)*dt*9.7;p.s+=cos(p.roll)*dt*9.7}
  else if(movable&&l>.08){let speed=(p.guard?2:p.action?2.1:5.8)*dt/max(1,l)
