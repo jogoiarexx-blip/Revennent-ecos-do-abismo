@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#09171c"><title>Revennent • Ecos do Abismo | V0.4</title>
+<link rel="stylesheet" href="style.css">
+<link rel="preload" href="porto.webp" as="image" fetchpriority="high">
+<link rel="preload" href="CormorantGaramond_700Bold.ttf" as="font" type="font/ttf" crossorigin>
+</head>
+<body>
+<svg style="width:0;height:0;position:absolute" xmlns="http://www.w3.org/2000/svg"><defs>
+<symbol id="ashRune" viewBox="0 0 24 24"><path d="M11 2c1 5-3 7-4 10l-2-2C1 17 7 22 12 22c7 0 11-8 5-14l-1 4c0-5-2-7-5-10Z"/><path d="M12 13c1 3 5 5 0 9-5-3-1-6 0-9Z"/></symbol>
+<symbol id="rageRune" viewBox="0 0 24 24"><path d="m14 1-11 13h8l-1 9 11-14h-8z"/></symbol>
+<symbol id="sigil" viewBox="0 0 100 100">
+ <path d="M44 10A40 40 0 0 0 21 78L27 71A33 33 0 0 1 44 10M56 90A40 40 0 0 0 79 22L73 29A33 33 0 0 1 56 90" fill="currentColor" stroke="none"/>
+ <path d="M28 77A36 36 0 0 0 50 86M72 23A36 36 0 0 0 50 14M15 78A45 45 0 0 1 44 5M85 22A45 45 0 0 1 56 95M24 50L50 24 76 50 50 76Z" stroke-width="1.6"/>
+ <path d="M50 0L56 42 67 50 56 58 50 100 44 58 33 50 44 42Z" fill="currentColor" stroke="none"/><path d="M50 39L55 50 50 61 45 50Z" fill="#122833" stroke="none"/>
+</symbol>
+<symbol id="sound" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 8q4 4 0 8M19 5q7 7 0 14"/></symbol>
+<symbol id="mute" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 9l6 6m0-6-6 6"/></symbol>
+<symbol id="expand" viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></symbol>
+<symbol id="shrink" viewBox="0 0 24 24"><path d="M10 4v6H4m10-6v6h6m-6 10v-6h6m-10 6v-6H4"/></symbol>
+<symbol id="pause" viewBox="0 0 24 24"><path stroke-width="3" d="M8 5v14M16 5v14"/></symbol>
+<symbol id="play" viewBox="0 0 24 24"><path d="M6 4l13 8-13 8Z"/></symbol>
+<symbol id="blade" viewBox="0 0 24 24"><path d="M7 14L17 4l5-2-2 5-10 10M4 12l8 8M2 22l6-6M3 19l2 2"/></symbol>
+<symbol id="guard" viewBox="0 0 24 24"><path d="M3 5l9-3 9 3c0 10-3 14-9 17C6 19 3 15 3 5ZM12 5v13"/></symbol>
+<symbol id="heavy" viewBox="0 0 24 24"><path d="M3 21l12-12M13 4l8 8 2-4-6-6-4 2Zm0 0-4 2 10 10 2-4M4 14l6 6"/></symbol>
+<symbol id="dash" viewBox="0 0 24 24"><path d="M3 5h7l6 7-6 7H3l6-7ZM15 5l6 7-6 7"/></symbol>
+<symbol id="jump" viewBox="0 0 24 24"><path d="M3 13l9-9 9 9M7 18l5-5 5 5M5 22h14"/></symbol>
+<symbol id="hook" viewBox="0 0 24 24"><path d="M12 8V4a2 2 0 1 1 .01 0M12 6v9c0 9 11 7 9-1l-3 3M3 4v9c0 3 1 4 4 5"/></symbol>
+<symbol id="lighthouse" viewBox="0 0 36 42"><path d="M8 39h20m-16 0 3-22h6l3 22m-12-22h12m-10-2V9h8v6m-10-6 6-5 6 5M18 4V1m-5 30 9-5m-8-1 7-4M2 9l9 2-9 3m32-5-9 2 9 3"/></symbol>
+<symbol id="fragment" viewBox="0 0 24 24"><path d="M12 1 4 10l8 13 8-13zM4 10h16M12 1 9 10l3 13 3-13z"/></symbol>
+<symbol id="outfit" viewBox="0 0 24 24"><path d="M8 2 2 5l1 6 3-1 1 10 5 2 5-2 1-10 3 1 1-6-6-3c0 5-8 5-8 0ZM6 10l6 4 6-4M12 14v8"/></symbol>
+<symbol id="chest" viewBox="0 0 24 24"><path d="M2 10v10h20V9q0-5-5-5H7q-5 0-5 5zm0 0h8v4h4v-4h8M6 4v16M18 4v16"/></symbol>
+<symbol id="forge" viewBox="0 0 24 24"><path d="m4 3 6-1 7 6-4 5-3-3-7 10-2-2 7-10zM10 16h13l-4 3h-3l2 3h-8l2-3z"/></symbol>
+<symbol id="turn" viewBox="0 0 24 24"><path d="M16 16c4-.5 7-2 7-4 0-2.5-5-4-11-4S1 9.5 1 12s5 4 11 4m-4-4 4 4-4 4"/></symbol>
+</defs></svg>
+<main id="app">
+<div id="world"></div>
+<div id="hud" hidden>
+ <div class="vignette"></div><output id="meter" hidden></output><div id="pain"></div>
+ <div class="stats"><svg class="rune"><use href="#sigil"/></svg><div class="bars"><div class="health bar"><i id="life"></i></div><div class="mana bar"><i id="energy"></i></div><div class="fury bar"><i id="anger"></i></div><div id="echoState"></div><div id="furyState"></div></div></div>
+ <div class="mission"><div id="area"></div><div id="goal"></div></div>
+ <div id="bossInfo" hidden><span id="bossName">Vigia das Marés</span><div class="bar"><i id="bossFill"></i></div><strong id="warning"></strong></div>
+ <div id="floaters"></div><div id="banner" aria-hidden="true"></div><div id="notice"></div><div id="guide"></div>
+ <div id="drop" hidden></div><div id="helpLine"></div><div id="hitCount"></div>
+ <button id="act" hidden></button>
+ <div id="touch"><div id="move"><div id="stick"><div></div></div></div><div id="abilities"></div></div>
+</div>
+<div id="cover"></div><div id="mist"></div><div id="motes"></div>
+<section id="home">
+ <div id="front">
+ <div class="crest"><svg><use href="#sigil"/></svg></div>
+ <h1>Revennent</h1><div class="sub">Ecos do Abismo</div>
+ <div id="choices"></div>
+ </div>
+ <div id="chapter"><svg><use href="#lighthouse"/></svg><div><small>CAPÍTULO I</small>Porto de Namar</div></div>
+ <div id="hints"></div>
+</section>
+<div id="tools"></div>
+<section id="overlay" hidden><div id="pane"></div></section>
+<div id="shade" hidden></div>
+</main>
+<script type="module" src="main.js"></script>
+</body></html>

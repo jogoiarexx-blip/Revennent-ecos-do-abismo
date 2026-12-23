@@ -1,0 +1,161 @@
+// Renderização da mesma cena Three.js em navegadores sem WebGL 2.
+// Profundidade recíproca interpolada na tela. Reutiliza buffers em cada quadro.
+import {Matrix4,Matrix3,Frustum,Vector3,Color} from './three.module.js'
+const {min,max,sqrt,abs,sin,cos,exp,floor,ceil}=Math
+function pack(r,g,b){return 0xff000000|(min(255,b)<<16)|(min(255,g)<<8)|min(255,r)}
+function blend(a,b,k){
+ let j=1-k
+ return 0xff000000|((a&255)*j+(b&255)*k)|(((a>>8&255)*j+(b>>8&255)*k)<<8)|(((a>>16&255)*j+(b>>16&255)*k)<<16)
+}
+const palette=new Map()
+function rgb(c){let col=palette.get(c);if(!col){let v=c.clone().convertLinearToSRGB();col=[v.r*255,v.g*255,v.b*255];palette.set(c,col)}return col}
+function meshData(geo){
+ let p=geo.attributes.position,c=geo.attributes.color,idx=geo.index?.array
+ let length=idx?idx.length:p.count
+ let indices=new Uint32Array(length),projected=new Float32Array(p.count*3),shade=c?new Uint8Array(length):null
+ for(let i=0;i<length;i++){indices[i]=(idx?idx[i]:i)*3}
+ if(shade)for(let i=0;i<length;i+=3){
+ let n=indices[i];let col=new Color(c.array[n],c.array[n+1],c.array[n+2]).convertLinearToSRGB()
+ shade[i]=col.r*255;shade[i+1]=col.g*255;shade[i+2]=col.b*255
+ }
+ return {pos:p.array,indices,projected,shade,norm:geo.attributes.normal.array}
+}
+export class Compat {
+ constructor(){
+ this.domElement=document.createElement('canvas');this.ctx=this.domElement.getContext('2d',{alpha:true})
+ this.shadowMap={};this.ratio=1;this.proj=new Matrix4();this.local=new Matrix4();this.normal=new Matrix3();this.fru=new Frustum();this.invisible=[];this.sprites=[];this.cache=new WeakMap()
+ this.software=true
+ }
+ setPixelRatio(r){this.ratio=r}
+ setSize(w,h){let scale=min(this.ratio,sqrt((this.shadowMap.enabled?580000:315000)/(w*h))*(this.auto||1),1)
+ this.w=this.domElement.width=Math.round(w*scale);this.h=this.domElement.height=Math.round(h*scale)
+ this.image=this.ctx.createImageData(this.w,this.h);this.pixels=new Uint32Array(this.image.data.buffer);this.z=new Float32Array(this.w*this.h)
+ this.staticZ=new Float32Array(this.w*this.h);this.back=new Uint32Array(this.w*this.h)
+ this.last=null;this.moving=[]
+ }
+ sea(cam,t){
+ const {w,h,pixels,z}=this,e=cam.matrixWorld.elements,m=cam.projectionMatrix.elements,px=cam.position.x,pz=cam.position.z
+ for(let y=0;y<h;y++){
+ let b=(1-2*y/h)/m[5],rayY=b*e[5]-e[9],d=rayY<-.001?-(cam.position.y+1.15)/rayY:1e4
+ if(d>48)continue
+ let depth=1/d,blendAlpha=min(1,(48-d)/25),a255=255*blendAlpha*blendAlpha*(3-2*blendAlpha)<<24
+ let sz=pz+d*(b*e[6]-e[10]),sx=px+d*(b*e[4]-e[8]-e[0]/m[0]),inc=2*d/w/m[0],foam=max(0,(d-12)/36)
+ let ph=sz*3.8+sin(t*.78+sz*2.3)*2,ph2=sz*1.27-t
+ for(let x=0;x<w;x+=2,sx+=inc*2){
+ let j=y*w+x
+ if(z[j]>=depth&&z[j+1]>=depth)continue
+ let f=sin(ph+sin(1.07*sx+t)*2.1+.47*sin(2.53*sx-t))+sin(sx*.68+ph2)*.72
+ let l=12+9*f+4*sin(sz*24+sx*5+f+t),glint=max(0,f-1.16)*166,amber=max(0,1-abs(sx-px)*2.77/d)
+ let col=pack(9+l+foam*(88+88*amber)+glint,44+l*1.32+foam*(68+43*amber)+glint*(1-amber*.29),56+l*1.29+foam*55+glint*(1-amber*.6))
+ if(z[j]<depth)pixels[j]=z[j]?col:(col&0xffffff)|a255
+ if(x+1<w&&z[j+1]<depth)pixels[j+1]=z[j+1]?col:(col&0xffffff)|a255
+ }}
+ }
+ render(scene,cam){
+ const mark0=performance.now()
+ scene.updateMatrixWorld();cam.updateMatrixWorld()
+ this.proj.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);this.fru.setFromProjectionMatrix(this.proj)
+ this.moving.length=0;this.sprites.length=0;this.invisible.length=0
+ this.fog=scene.fog.density**2
+ // Reutiliza cor e profundidade dos elementos imóveis se a câmera parou.
+ let redraw=!this.last||!this.proj.elements.every((v,i)=>abs(v-this.last.elements[i])<.0001)
+ if(redraw){this.z.fill(0);this.pixels.fill(0)}
+ scene.traverseVisible(obj=>{
+ if(obj.isSprite)this.sprites.push(obj)
+ if(!obj.isMesh||obj.material.isShaderMaterial||obj.frustumCulled&&!this.fru.intersectsObject(obj))return
+ if(obj.userData.fixed){if(redraw)this.draw(obj)}
+ else if(obj.material.transparent)this.invisible.push(obj)
+ else this.moving.push(obj)
+ })
+ if(redraw){
+  this.staticZ.set(this.z);this.back.set(this.pixels)
+  this.last=this.proj.clone()
+ }else{
+  this.z.set(this.staticZ);this.pixels.set(this.back)
+ }
+ for(let obj of this.moving)this.draw(obj)
+ if(!scene.userData.portrait)this.sea(cam,performance.now()/1000)
+ for(let obj of this.invisible)this.draw(obj)
+ this.ctx.putImageData(this.image,0,0)
+ this.ctx.globalCompositeOperation='lighter'
+ for(let spr of this.sprites){
+ const p=new Vector3().setFromMatrixPosition(spr.matrixWorld),d=p.distanceTo(cam.position)
+ if(d>45)continue
+ p.project(cam)
+ if(p.z>1||p.z<0||abs(p.x)>1.2||abs(p.y)>1.2)continue
+ let x=(p.x+1)*this.w*.5,y=(1-p.y)*this.h*.5,r=spr.scale.x*this.h*.53/d
+ if(this.z[floor(y)*this.w+floor(x)]>1/(d*.68))continue
+ let grad=this.ctx.createRadialGradient(x,y,0,x,y,r)
+ grad.addColorStop(0,'#'+spr.material.color.getHexString()+'ad');grad.addColorStop(.45,'#'+spr.material.color.getHexString()+'30');grad.addColorStop(1,'#00000000')
+ this.ctx.fillStyle=grad;this.ctx.fillRect(x-r,y-r,r*2,r*2)
+ }
+ this.ctx.globalCompositeOperation='source-over'
+ this.slow=performance.now()-mark0>31
+ }
+ draw(obj){
+ let geo=obj.geometry,attr=this.cache.get(geo)
+ if(!attr){attr=meshData(geo);this.cache.set(geo,attr)}
+ let {pos,indices:I,projected:v,shade,norm}=attr
+ let M=this.local.multiplyMatrices(this.proj,obj.matrixWorld).elements,N=this.normal.getNormalMatrix(obj.matrixWorld).elements
+ let {w,h,pixels,z}=this,mat=obj.material,plain=mat.isMeshBasicMaterial,base=rgb(mat.color),colored=mat.vertexColors&&shade,alpha=mat.opacity,texture=!!mat.map,shadow=texture&&mat.transparent,tile=mat.userData.tile,uv=geo.attributes.uv?.array
+ for(let i=0;i<pos.length;i+=3){
+ let x=pos[i],y=pos[i+1],u=pos[i+2],d=M[3]*x+M[7]*y+M[11]*u+M[15]
+ v[i+2]=1/d
+ v[i]=(.5+.5*(M[0]*x+M[4]*y+M[8]*u+M[12])/d)*w
+ v[i+1]=(.5-.5*(M[1]*x+M[5]*y+M[9]*u+M[13])/d)*h
+ }
+ if(shadow){
+ let left=max(0,floor(min(v[0],v[6]))),right=min(w,ceil(max(v[3],v[9]))),top=max(0,floor(min(v[1],v[7]))),bottom=min(h,ceil(max(v[4],v[10])))
+ for(let y=top;y<bottom;y++)for(let x=left;x<right;x++){
+ let q=1-((x-left)*2/(right-left)-1)**2-((y-top)*2/(bottom-top)-1)**2
+ if(q>0){let j=y*w+x;if(z[j]<max(v[2],v[8])*1.02)pixels[j]=blend(pixels[j],0xff141109,q*.67)}
+ }return
+ }
+ for(let i=0;i<I.length;i+=3){
+ let a=I[i],b=I[i+1],c=I[i+2],az=v[a+2],bz=v[b+2],cz=v[c+2]
+ if(az<=0||bz<=0||cz<=0||max(az,bz,cz)<.026)continue
+ let ax=v[a],ay=v[a+1],bx=v[b],by=v[b+1],cx=v[c],cy=v[c+1]
+ if(min(ax,bx,cx)>w||max(ax,bx,cx)<0||min(ay,by,cy)>h||max(ay,by,cy)<0)continue
+ let area=(bx-ax)*(cy-ay)-(cx-ax)*(by-ay)
+ if(abs(area)<.085||area>0&&mat.side===0)continue
+ let nx=norm[a],ny=norm[a+1],nz=norm[a+2],dx=N[0]*nx+N[3]*ny+N[6]*nz,dy=N[1]*nx+N[4]*ny+N[7]*nz,dz=N[2]*nx+N[5]*ny+N[8]*nz
+ let len=1/sqrt(dx*dx+dy*dy+dz*dz),dot=max(0,(-dx*.42+dy*.69-dz*.59)*len)
+ let brightness=plain?1:.64+dy*len*.096+.62*dot
+ let fog=1-exp(-this.fog*(3/(az+bz+cz))**2)
+ let r=colored?shade[i]:base[0],g=colored?shade[i+1]:base[1],bl=colored?shade[i+2]:base[2]
+ let red=r*brightness*(plain?1:.90+dot*.32),green=g*brightness,blue=bl*brightness*(plain?1:1.14-dot*.31)
+ let col=pack(red*(1-fog)+fog*135,green*(1-fog)+fog*146,blue*(1-fog)+fog*152)
+ let ux,uy,u0,vx,vy,v0,detail=tile&&fog<.74
+ if(detail){
+  let ta=a/3*2,tb=b/3*2,tc=c/3*2
+  let u=uv[ta]*az*256,vv=uv[ta+1]*az*256
+  let du=uv[tb]*bz*256-u,eu=uv[tc]*cz*256-u,dv=uv[tb+1]*bz*256-vv,ev=uv[tc+1]*cz*256-vv
+  ux=(du*(cy-ay)-eu*(by-ay))/area;uy=(eu*(bx-ax)-du*(cx-ax))/area;u0=u-ux*ax-uy*ay
+  vx=(dv*(cy-ay)-ev*(by-ay))/area;vy=(ev*(bx-ax)-dv*(cx-ax))/area;v0=vv-vx*ax-vy*ay
+ }
+ let gradient=((bz-az)*(cy-ay)-(cz-az)*(by-ay))/area,slope=((cz-az)*(bx-ax)-(bz-az)*(cx-ax))/area
+ if(ay>by){let tx=ax,ty=ay;ax=bx;ay=by;bx=tx;by=ty;az=bz}
+ if(ay>cy){let tx=ax,ty=ay;ax=cx;ay=cy;cx=tx;cy=ty;az=cz}
+ if(by>cy){let tx=bx,ty=by;bx=cx;by=cy;cx=tx;cy=ty}
+ const long=(cx-ax)/(cy-ay),short=(bx-ax)/(by-ay),end=(cx-bx)/(cy-by)
+ let maxY=min(h,ceil(cy))
+ for(let y=max(0,ceil(ay));y<maxY;y++){
+ let L=ax+(y-ay)*long,R=y<by?ax+(y-ay)*short:bx+(y-by)*end
+ if(L>R){let temp=R;R=L;L=temp}
+ let x=max(0,ceil(L)),xr=min(w,ceil(R)),d=az+(x-ax)*gradient+(y-ay)*slope
+ for(let j=y*w+x,jr=y*w+xr;j<jr;j++,d+=gradient){
+ if(d<z[j])continue
+ if(alpha<1){pixels[j]=blend(pixels[j],col,alpha);if(mat.depthWrite)z[j]=d}
+ else{z[j]=d
+ if(detail){
+  let u=j-y*w,q=1/d,index=(((ux*u+uy*y+u0)*q)&255)|((((vx*u+vy*y+v0)*q)&255)<<8)
+  let k=(tile[index]/255)*(1-fog)
+  pixels[j]=pack(red*k+135*fog,green*k+146*fog,blue*k+152*fog)
+ }
+ else pixels[j]=col
+ }
+ }
+ }
+ }
+ }
+}

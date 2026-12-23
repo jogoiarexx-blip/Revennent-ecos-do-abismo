@@ -1,0 +1,384 @@
+import {Arsenal,caches,gear,pad,bounty} from './arsenal.mjs'
+export const {sin,cos,atan2,abs,max,min,hypot,PI}=Math
+export const clamp=(n,a,b)=>max(a,min(b,n)), dist=(a,b)=>hypot(a.x-b.x,a.s-b.s),angle=(a,b)=>atan2(b.x-a.x,b.s-a.s)
+export const areas=['Cais de chegada','Praça inundada','Depósito de sal','Mercado afogado','Santuário do farol','Cais do Vigia','Portão das Lápides','Alameda dos Nomes','Capela das Cinzas','Jardim dos Mastins','Anel Funerário','Mãe das Raízes']
+export const cuts=[4,14,30,53,77,95]
+export const west={x:-5.8,s:65.6},east={x:5.8,s:65.6},brake={x:-3.9,s:61.6}
+export const stone={x:-2.8,s:40},seal={x:11.9,s:59},altar={x:0,s:82},weight={x:2.8,s:34}
+export function width(s){
+ if(s<9)return 3.5
+ if(s<24)return 8.5
+ if(s<31)return 3.4
+ if(s<46)return 7.4
+ if(s<51)return 3.3
+ if(s<70)return 9
+ if(s<77)return 3.5
+ if(s<87)return 6.5
+ if(s<93)return 3.4
+ return 10
+}
+export const facing=(a,b)=>cos(angle(a,b)-a.dir)
+export function base(x,s){return {x,s,y:0,dir:0,flash:0,step:0,run:0,knock:0,dx:0,dz:0}}
+export class Game{
+ constructor(opt={},emit=()=>{}){
+ this.arsenal=opt.arsenal||new Arsenal();this.emit=emit; this.easy=opt.easy; this.stress=opt.stress;this.reset(opt.save||{})
+ if(opt.visit){
+  let c=this.visit=this.cache
+  this.p.s=c.s;this.p.x=Math.sign(c.x)*(c.edge-1.4)
+  this.p.dir=Math.sign(c.x)*PI/2
+  this.counter=true;this.opened=true
+ }
+ }
+ reset(data){
+ let c=this.stress?3:clamp(data.cp||0,0,5)
+ this.seal=!!data.seal;this.gift=data.gift||'';this.deaths=data.deaths||0;this.kills=data.kills||0;this.time=data.time||0;this.elapsed=0
+ this.marketClear=!!data.marketClear||c>3;this.west=!!data.west||c>3;this.east=!!data.east||c>3;this.patio=!!data.patio||c>4
+ this.cracked=false;this.lastDrop=null;this.stage=c;this.cp=c;this.done='';this.foes=[];this.loot=[];this.boss=null;this.fx=[];this.counter=c>=3;this.opened=c>=3;this.ready=false
+ this.p={...base(0,cuts[c]),gear:this.arsenal,hp:this.hpmax,mana:100,fury:0,rage:0,ash:0,vy:0,guard:false,block:-1,dodge:0,inv:0,stun:0,action:null,chain:0,chainTime:0,pull:0,n:0,combo:0}
+ this.e={cd:0};this.queue={};this.hintTimer=0;this.cross=0;this.enter(c,false)
+ }
+ get hpmax(){return 100+(this.seal?10:0)+(this.gift==='vida'?25:0)}
+ save(){return {cp:this.cp,marketClear:this.marketClear,west:this.west,east:this.east,patio:this.patio,seal:this.seal,gift:this.gift,kills:this.kills,time:this.time,deaths:this.deaths}}
+ check(){if(!this.stress&&!this.visit)this.emit('save',this.save())}
+ enter(c,save=true){
+ this.stage=c;this.cp=c;this.ready=false;this.e={cd:0};this.elapsed=0;this.loot=[];this.cross=0;this.p.mana=100
+ if(save)this.p.hp=min(this.hpmax,this.p.hp+25)
+ if(c===1){this.spawn(0,-2,19);this.spawn(0,2.5,21)}
+ if(c===3&&!this.marketClear){this.spawn(0,-4,59);this.spawn(0,3,57);this.spawn(0,2,65);this.spawn(1,-2,63)
+ if(this.stress){for(let i=0;i<4;i++)this.spawn(i%2,-6+4*i,67)}}
+ if(c===4){
+ this.p.hp=this.hpmax
+ if(!this.patio){this.spawn(1,-3.9,83.8);this.spawn(1,3.9,83.8);this.spawn(0,0,86)}
+ }
+ if(c===5){this.p.hp=this.hpmax;this.boss={...base(0,108),hp:880,max:880,phase:1,state:'rest',t:2.3,n:0,type:'',dir:PI,shots:[],weak:0,exposed:false,stagger:0}}
+ this.emit('stage',c);if(save)this.check()
+ }
+ spawn(kind,x,s){let hp=[66,124,84,76][kind];this.foes.push({...base(x,s),hp,max:hp,kind,dir:PI,mode:'walk',t:0,wait:this.foes.length*.39+.45,ix:this.foes.length})}
+ pulse(kind,a,k=1,other){this.emit('fx',{kind,x:a.x,s:a.s,y:a.y||0,k,other})}
+ visitStep(dt,input){
+  this.time+=dt;this.elapsed+=dt
+  this.hero(dt,input)
+  const c=this.visit,d=Math.sign(c.x)
+  this.p.s=clamp(this.p.s,c.s-1.64,c.s+1.64)
+  this.p.x=d*clamp(d*this.p.x,c.edge-1.95,abs(c.x)-.85)
+ }
+ get returnPrompt(){
+  return this.visit&&this.arsenal.owned.has(this.visit.id)?'Voltar à jornada':''
+ }
+ limit(a){
+ let lo=[1,10,26,51.6,72,93.8][this.stage],hi=[15,24,45,70,87,107][this.stage]
+ if(this.ready)hi=[15,31,54,78,96,107][this.stage]
+ else if(this.stage===1||this.stage===3||this.stage===4)hi-=.9
+ if(this.stage===2&&this.plateOpen)hi=53
+ if(this.stage===5&&this.boss.phase===2)lo=95
+ a.s=clamp(a.s,lo,hi)
+ let w=width(a.s)-.48
+ if(this.stage===3&&a.s>57&&a.s<61&&this.marketClear&&a===this.p)w=12.7
+ if(this.stage===5&&this.boss.phase===2)w=7.35
+ if(a.s>43.2&&a.s<47.6)w=2.7
+ if(a.s>=67.5&&a.s<71.5||a.s>=85.2&&a.s<88.6)w=3
+ if(a.s>21.6&&a.s<25.6)w=3
+ if(!this.branch(a))a.x=clamp(a.x,-min(w,9.5),w)
+ if(this.stage===4&&this.patio&&!this.gift&&dist(a,altar)<1.4){let dir=angle(altar,a);a.x=1.4*sin(dir);a.s=altar.s+1.4*cos(dir)}
+ if(this.stage===5)a.s=min(a.s,104.9)
+ if(a===this.p){
+  const stop=(o,r)=>{let d=dist(a,o);if(d<r){let dir=d>.0001?angle(o,a):PI;a.x=o.x+sin(dir)*r;a.s=o.s+cos(dir)*r}}
+  if(this.stage===3&&this.marketClear){stop(west,1.31);stop(east,1.31)}
+  if(this.stage===2&&!this.counter)stop(weight,1.15)
+ }
+ }
+ get pressure(){return this.stage===3&&this.marketClear&&this.west&&!this.east}
+ get brakeOn(){return this.pressure&&this.e.ghost&&dist(this.e.ghost,brake)<1.6}
+ get onStone(){return this.stage===2&&this.counter&&dist(this.p,stone)<1.55&&this.p.y<.2}
+ get plateOpen(){return this.opened||!!(this.e.ghost&&dist(this.e.ghost,stone)<1.55)}
+ get finisher(){
+  if(this.p.action?.finish||this.p.dodge||this.p.stun||this.p.y>.3)return null
+  let best=null,d=3.65
+  for(let f of this.foes)if(f.hp>0&&f.hp<=f.max*.42&&dist(this.p,f)<d){best=f;d=dist(this.p,f)}
+  return best
+ }
+ execute(f){
+  let p=this.p,crush=f.kind===1||f.kind===2
+  p.dir=angle(p,f);p.chain=2;p.inv=.85;p.guard=false;p.stun=0;p.run=0
+  p.action={finish:f,type:crush?'heavy':'light',impact:crush?.4:.29,len:crush?.84:.71,t:0}
+  f.mode='stun';f.t=1;f.knock=0;f.y=0;this.queue={}
+  this.pulse('link',p,1,f);this.emit('sound',p.action.type)
+ }
+ execution(dt){
+  let p=this.p,a=p.action,f=a.finish
+  a.t+=dt
+  if(!a.hit){
+   let gap=dist(p,f),d=max(0,gap-2.15)*min(1,dt*13)
+   f.x-=sin(p.dir)*d;f.s-=cos(p.dir)*d
+   if(a.t>=a.impact){
+    a.hit=true
+    if(f.hp>0){
+     this.wound(f,f.hp+1,p,true)
+     this.pulse(a.type==='heavy'?'crush':'sever',f,p.dir)
+     p.mana=min(100,p.mana+18)
+     if(!p.rage)p.fury=min(100,p.fury+19)
+     this.emit('say',a.type==='heavy'?'Ruptura de bronze   +18 de essência':'Corte duplo   +18 de essência')
+    }
+   }
+  }
+  if(a.t>=a.len)p.action=null
+  this.stepEcho(dt)
+ }
+ get cache(){return caches.find(c=>c.stage===this.stage&&(c.stage!==10||this.ring))}
+ branch(a){
+  if(a!==this.p)return false
+  const c=this.cache
+  if(!c||Math.sign(c.x)*a.x<c.edge-.6)return false
+  const entrance=c.s===6&&a.s>=4&&a.s<4.36&&abs(a.x)>c.edge-.49
+  if((a.s<c.s-1.64||a.s>c.s+1.64)&&abs(a.x)<c.edge-.15&&!entrance)return false
+  if(abs(a.s-c.s)>2.05)return false
+  a.s=clamp(a.s,c.s-1.64,c.s+1.64)
+  a.x=Math.sign(c.x)*min(abs(a.x),abs(c.x)-.85)
+  return true
+ }
+ get onPad(){return !!this.e.ghost&&dist(this.e.ghost,pad)<1.42}
+ get sideAction(){
+  const c=this.cache
+  if(!c||this.arsenal.owned.has(c.id)||dist(c,this.p)>2.65)return ''
+  if(c.id==='claw'&&!this.cracked||c.id==='prism'&&!this.onPad)return ''
+  return 'Abrir baú • '+c.reward+' fragmentos'
+ }
+ useSide(){
+  if(!this.sideAction)return false
+  const c=this.cache
+  this.reward('chest-'+c.id,c.reward,c.id,c)
+  return true
+ }
+ reward(key,n,id,place){
+  if(this.stress||!this.arsenal.credit(key,n,id))return
+  this.lastDrop={at:this.time,n,id};this.pulse('gold',place)
+  if(id)this.emit('say',gear[id].name+(this.arsenal[gear[id].slot]===id?' • Em uso':' no arsenal'))
+ }
+ drop(f){
+  if(f===this.boss)this.reward('boss-'+this.stage,200,null,f)
+  else if(!this.boss){
+   this.reward(...bounty(this.stage,f.ix,f.kind),f)
+  }
+ }
+ get interact(){
+ if(this.visit)return this.sideAction||this.returnPrompt
+ if(this.sideAction)return this.sideAction
+ if(this.finisher)return this.finisher.kind===1||this.finisher.kind===2?'Finalizar • Ruptura':'Finalizar • Corte duplo'
+ if(this.stage===3&&this.marketClear&&!this.west&&dist(this.p,west)<3)return 'Fechar comporta oeste'
+ if(this.brakeOn&&dist(this.p,east)<3.75)return 'Soltar a roda leste'
+ if(this.stage===4&&this.patio&&!this.gift&&dist(this.p,altar)<3.3)return 'Escolher bênção'
+ if(this.stage===3&&this.marketClear&&!this.seal&&dist(this.p,seal)<2)return 'Pegar selo de vigor'
+ if(this.stage===2&&!this.counter&&dist(this.p,weight)<6)return 'Puxar contrapeso'
+ if(this.boss?.state==='chain'&&dist(this.p,this.boss)<16.7)return 'Puxar corrente'
+ return ''
+ }
+ act(){
+ if(this.useSide())return
+ if(this.visit){if(this.returnPrompt)this.emit('return');return}
+ if(this.finisher){this.execute(this.finisher);return}
+ const what=this.interact
+ if(what==='Fechar comporta oeste'||what==='Soltar a roda leste'){this.pull();return}
+ if(what==='Escolher bênção')this.emit('shrine')
+ if(what==='Pegar selo de vigor'){this.seal=true;this.p.hp=this.hpmax;this.emit('say','Selo de vigor   +10 de vida');this.pulse('gold',this.p);this.check()}
+ if(what==='Puxar contrapeso'||what==='Puxar corrente')this.pull()
+ }
+ bless(t){this.gift=t;this.p.hp=this.hpmax;this.check();this.pulse('gold',this.p);this.emit('say',t==='vida'?'Vigor do mar   +25 de vida':'Força do mar   +30% de dano')}
+ nearest(a=this.p){let best=null,d=1e3
+ for(let f of [...this.foes,this.boss])if(f&&f.hp>0&&dist(a,f)<d){d=dist(a,f);best=f}
+ return best}
+ pull(){
+ let p=this.p,b=this.boss
+ if(p.pull>0||p.stun>0||p.dodge>0)return
+ let tgt
+ if(this.stage===3&&this.marketClear&&!this.west&&dist(p,west)<3){this.west=true;tgt=west;this.e={cd:0};this.check();this.emit('say','A corrente parou. A placa da trava está livre.')}
+ else if(this.brakeOn&&dist(p,east)<3.75){tgt=east;this.east=true;this.check();this.emit('say','As comportas estão alinhadas. O farol está perto.')}
+ else if(this.stage===2&&!this.counter&&dist(p,weight)<6){this.counter=true;tgt=weight;this.emit('say','O Retorno do Eco despertou')}
+ else if(b?.state==='chain'&&dist(b,p)<16.7){tgt=b;b.state='weak';b.t=5;b.exposed=true;this.emit('say','Núcleo exposto! Aproxime-se e ataque.')}
+ else{
+ let f=this.nearest()
+ if(!f||dist(f,p)>10||f===b){this.emit('say',b?'Puxe quando o punho ficar preso.':'Aproxime-se de um alvo.');return}
+ if(p.mana<20){this.emit('say','Aguarde a recuperação da essência.');return}
+ p.mana-=20;tgt={x:f.x,s:f.s}
+ if(f.kind!==1){let a=angle(p,f);f.x=p.x+sin(a)*1.5;f.s=p.s+cos(a)*1.5;this.limit(f)}
+ this.wound(f,14,p,true,.9)
+ }
+ p.dir=angle(p,tgt);p.pull=.48;this.pulse('link',p,1,tgt)
+ }
+ echo(){
+ let e=this.e,p=this.p
+ if(!this.counter){this.emit('say','Desperte o Eco no depósito de sal.');return}
+ const puzzle=this.stage===2||this.pressure||this.stage===10&&this.ring
+ if(e.ghost&&puzzle){this.e={cd:0};return}
+ if(e.rec||e.cd>0||e.ghost)return
+ if(e.frames){
+ e.play=0;e.ghost={...base(0,0)};Object.assign(e.ghost,e.frames[0]);e.cd=puzzle?0:12;this.pulse('echo',e.ghost);return}
+ this.e={rec:true,cd:0,frames:[],age:0,attack:null};this.pulse('echo',p)
+ }
+ stepEcho(dt){
+ let e=this.e,p=this.p;e.cd=max(0,e.cd-dt)
+ if(e.rec){
+ if(e.frames.length<40&&e.frames.length<=e.age*20+.0001)e.frames.push({x:p.x,s:p.s,y:p.y,dir:p.dir,step:p.step,run:p.run,
+   action:p.action?.record&&(!e.attack||e.attack.ref===p.action)?{...p.action}:null,
+   chain:p.chain,guard:p.guard,dodge:p.dodge,roll:p.roll,pull:p.pull})
+ e.age+=dt
+ if(e.age>=2-1e-6){e.rec=false;e.ttl=15;this.emit('sound','ready')}
+ }else if(e.ghost){
+ e.play+=dt;let v=e.play*20,i=min(Math.floor(v),e.frames.length-1),a=e.frames[i],b=e.frames[min(i+1,e.frames.length-1)]
+ Object.assign(e.ghost,a)
+ for(let k of ['x','s','y','step','dodge','pull'])e.ghost[k]+=(b[k]-a[k])*(v-i)
+ if(a.action&&b.action)e.ghost.action={...a.action,t:a.action.t+(b.action.t-a.action.t)*(v-i)}
+ if(e.play>2){
+  e.ghost.action=null;e.ghost.dodge=e.ghost.run=e.ghost.pull=0;e.ghost.guard=false
+ }
+ if(e.attack&&e.play>=e.attack.time&&!e.fired){
+ e.fired=true;Object.assign(e.ghost,e.attack.pos);this.strike(e.ghost,e.attack.type,e.attack.damage*this.arsenal.echo,true)
+ }
+ if(e.play>=5){this.e={cd:e.cd};this.pulse('echo',e.ghost)}
+ }else if(e.frames&&(e.ttl-=dt)<=0)this.e={cd:0}
+ }
+ wound(f,dmg,src,bypass=false,stun=.34){
+ if(f.hp<=0)return
+ if(f===this.boss){
+ if(['change','chain'].includes(f.state)){if(f.state==='chain')this.emit('say','Puxe a corrente com o Elo.');return}
+ dmg*=f.tree?(f.open>0?1.55:.12):f.state==='weak'?1.45:.34
+ }else{
+ let shield=f.kind===1&&f.mode==='walk'&&facing(f,src)>.25&&!bypass
+ if(shield){dmg*=.16;this.pulse('guard',f);this.emit('shield')}
+ else if(f.kind!==1||bypass||f.mode==='recover'){f.mode='stun';f.y=0;f.t=stun;f.wait=stun+.21;let a=angle(src,f);f.dx=sin(a)*3;f.dz=cos(a)*3;f.knock=.14}
+ }
+ f.hp=max(0,f.hp-dmg);f.flash=.14
+ if(src===this.p){if(!src.rage&&dmg>0)src.fury=min(100,src.fury+min(15,Math.ceil(dmg*.36))+(this.arsenal.charm==='ember'?5:0))
+ this.p.n=this.p.combo>0?this.p.n+1:1;this.p.combo=2;this.p.mana=min(100,this.p.mana+4)}
+ this.pulse('hit',f,dmg>23?1.5:1,{x:src.x,s:src.s,giant:!!f.phase})
+ if(f.hp<=0){this.drop(f);this.pulse('fall',f);if(f===this.boss){if(f.tree)this.uproot();else{this.done='won';this.emit('finish',this.done)}}
+ else{this.kills++;this.p.hp=min(this.hpmax,this.p.hp+(this.arsenal.armor==='leaves'?15:7))}}
+ }
+ strike(a,type,damage,ghost=false){
+ let heavy=type==='heavy',reach=heavy?3.9:3.35
+ if(heavy&&this.cache?.id==='claw'&&!this.cracked&&!this.arsenal.owned.has('claw')&&dist(a,this.cache)<reach){
+  this.cracked=true;this.pulse('fall',this.cache);this.emit('say','O lacre se partiu.')
+ }
+ this.pulse(ghost?'eslash':heavy?'smash':'slash',a,a.dir)
+ for(let f of [...this.foes,this.boss]){
+ if(!f||f.hp<=0)continue
+ if(dist(a,f)<reach+(f===this.boss?1.9:.35)&&(facing(a,f)>(heavy?-.5:-.12)||dist(a,f)<1)){
+ this.wound(f,damage,a,heavy,heavy?.64:.31)
+ }}
+ }
+ hurt(src,dmg,parry=true){
+ let p=this.p;if(this.done||p.inv>0||p.dodge>.16&&p.dodge<.52)return
+ if(p.guard&&parry){
+ if(p.block<=.17){this.pulse('parry',p);p.inv=.38;if(src!==this.boss)this.wound(src,22,p,true,1.6);else{src.state='weak';src.t=3.3}return}
+ this.pulse('guard',p);dmg*=.2
+ }else{if(!p.rage){p.stun=.23;p.action=null}this.pulse('hurt',p)}
+ p.hp=max(0,p.hp-dmg*(this.easy?.58:1)*(this.arsenal.armor==='shell'?.82:1));p.inv=.67;p.flash=.31;p.combo=0
+ if(p.hp<=0){this.done='dead';this.deaths++;this.emit('death',this.deaths);this.emit('finish','dead')}
+ }
+ hero(dt,input){
+ let p=this.p,m=input.press||{},x=input.x||0,s=input.s||0,l=hypot(x,s)
+ for(let k of ['dodge','inv','flash','pull','stun','chainTime','combo','ash','rage'])p[k]=max(0,p[k]-dt)
+ p.mana=min(100,p.mana+dt*(this.arsenal.armor==='scales'?7:3.5))
+ if(p.action?.finish){this.execution(dt);return}
+ if(m.rage){
+  if(p.fury>=100){p.rage=this.arsenal.seconds;p.fury=0;this.pulse('rage',p);this.emit('say','Fúria do Eco   •   '+p.rage+' s')}
+  else if(!p.rage)this.emit('say','Acerte golpes e finalize inimigos para carregar a Fúria.')
+ }
+ if(m.ash&&this.garden)this.cast()
+ if(m.echo)this.echo()
+ if(m.act)this.act()
+ if(p.action?.finish)return
+ if(m.pull&&!m.act)this.pull()
+ if(m.light||m.heavy)this.queue={type:m.heavy?'heavy':'light',ttl:.21}
+ this.queue.ttl-=dt
+ if(m.dodge&&p.dodge<=0&&!p.stun&&(!p.action||p.action.t>p.action.impact)){
+ p.dodge=.55;p.action=null;p.roll=l>.1?atan2(x,s):p.dir+PI;this.pulse('dash',p)
+ }
+ let movable=!p.stun&&!p.dodge
+ if(m.jump&&p.y<=0&&movable){p.vy=8.4;this.emit('sound','jump')}
+ p.vy-=dt*20;p.y=max(0,p.y+p.vy*dt);if(p.y===0)p.vy=0
+ p.guard=!!input.guard&&movable&&(!p.action||p.action.t>p.action.impact+.04)
+ p.block=p.guard?p.block+dt:0
+ if(p.guard)p.action=null
+ if(this.queue.ttl>0&&movable&&!p.action&&!p.guard){
+ let heavy=this.queue.type==='heavy'
+ let f=this.nearest();if(f&&dist(p,f)<(f===this.boss?7:5.5))p.dir=angle(p,f);else if(l>.1)p.dir=atan2(x,s)
+ p.chain=p.chainTime>0?(p.chain+1)%this.arsenal.chain:0;p.chainTime=.98
+ p.action={record:!!this.e.rec,t:0,type:this.queue.type,impact:heavy?.32:.13,len:heavy?.72:.38,damage:(heavy?36*(this.arsenal.charm==='claw'?1.2:1):[18,18,30,34,46][p.chain])*this.arsenal.damage*(this.gift==='forca'?1.3:1)*(p.rage?1.35:1)}
+ this.queue={};this.emit('sound',heavy?'heavy':'light')
+ }
+ let a=p.action
+ if(a){a.t+=dt;if(!a.hit&&a.t>=a.impact){
+ a.hit=true;this.strike(p,a.type,a.damage)
+ if(this.e.rec&&a.record&&!this.e.attack)this.e.attack={ref:a,time:this.e.age,type:a.type,damage:a.damage,pos:{x:p.x,s:p.s,dir:p.dir}}
+ }if(a.t>=a.len)p.action=null}
+ if(p.dodge>.2){p.x+=sin(p.roll)*dt*9.7;p.s+=cos(p.roll)*dt*9.7}
+ else if(movable&&l>.08){let speed=(p.guard?2:p.action?2.1:5.8)*dt/max(1,l)
+ p.x+=x*speed;p.s+=s*speed
+ if(!p.action&&!p.guard)p.dir=atan2(x,s)
+ }
+ p.run=movable&&l>.08?min(1,l):0;p.step+=p.run*dt*11
+ if(p.guard&&this.nearest())p.dir=angle(p,this.nearest())
+ this.limit(p);this.stepEcho(dt)
+ }
+ enemy(f,dt){
+ let p=this.p,d=dist(p,f),t=angle(f,p);f.wait-=dt;f.t-=dt;f.flash-=dt;f.run=0
+ if(f.knock>0){f.x+=f.dx*dt;f.s+=f.dz*dt;f.knock-=dt}
+ let shield=f.kind,r=shield?3:2.35
+ if(f.mode==='walk'){
+ let diff=t-f.dir;f.dir+=clamp(atan2(sin(diff),cos(diff)),-dt*4,dt*4)
+ if(d<r-.27&&f.wait<=0&&this.foes.filter(o=>o.mode==='warn').length<2){f.mode='warn';f.t=f.period=shield?1.14:.84;f.dir=t;this.emit('sound','warn')}
+ else if(d>r-.67){let vel=dt*(shield?1.55:2.16);f.x+=sin(t)*vel;f.s+=cos(t)*vel;f.run=1;f.step+=dt*6.4}
+ }else if(f.mode==='warn'&&f.t<=0){
+ f.mode='recover';f.t=shield?1.3:.92;this.pulse('badslash',f,f.dir)
+ if(d<r&&facing(f,p)>.06&&p.y<1.35)this.hurt(f,shield?21:13,!shield)
+ }else if(f.t<=0){f.mode='walk';f.wait=.32}
+ for(let o of [p,...this.foes])if(o!==f&&o.hp>0){let a=angle(o,f),m=(o===p?1.16:1.44)-dist(f,o)
+ if(m>0){f.x+=sin(a)*m*.65;f.s+=cos(a)*m*.65}}
+ this.limit(f)
+ }
+ bossStep(dt){
+ const b=this.boss,p=this.p;if(!b||b.hp<=0)return
+ b.flash-=dt;b.t-=dt
+ if(b.hp<=440&&b.phase===1){
+ b.phase=2;b.n=0;b.state='change';b.t=2.3;b.shots=[];this.limit(p);this.emit('say','A maré subiu! Fique no cais central.');this.pulse('fall',b);return
+ }
+ if(b.t>0)return
+ if(b.state==='wind'){
+ if(b.type==='punho'){
+ if(dist(b.aim,p)<3.45&&p.y<1.45)this.hurt(b,25,false)
+ this.pulse('impact',b.aim);b.state='chain';b.t=3.7
+ }else if(b.type==='sal'){
+ for(let o of b.shots){if(dist(o,p)<2.05)this.hurt(b,15,false);this.pulse('impact',o)}
+ b.state='rest';b.t=1.2;b.shots=[]
+ }else if(b.type==='onda'){
+ if(p.y<.65)this.hurt(b,18,false);this.pulse('wave',b);b.state='rest';b.t=1.6
+ }else{
+ this.pulse('badslash',b,PI)
+ b.state='rest';b.t=1.65;if(dist(p,b)<7&&p.y<1.15)this.hurt(b,18,true)
+ }
+ }else if(['weak','chain','change'].includes(b.state)){b.state='rest';b.t=1.2}
+ else{
+ let set=b.phase===1?['punho','braço','punho','braço']:['sal','punho','onda','braço','punho']
+ b.type=set[b.n++%set.length];b.state='wind';b.t=b.period={punho:1.48,braço:1.25,sal:1.55,onda:1.8}[b.type]
+ b.aim={x:p.x,s:p.s};b.shots=[b.aim,{x:p.x-4,s:p.s-1},{x:p.x+4,s:p.s+1}];this.emit('sound','boss')
+ }}
+ step(dt,input){
+ if(this.visit)return this.visitStep(dt,input)
+ if(this.done)return
+ this.time+=dt;this.elapsed+=dt;this.hero(dt,input)
+ if(this.done)return
+ this.foes=this.foes.filter(f=>f.hp>0)
+ for(let f of this.foes)if(f.hp>0&&!this.done)this.enemy(f,dt)
+ this.bossStep(dt);if(this.done)return
+ let p=this.p,c=this.stage
+ if(c===0)this.ready=true
+ if(c===3&&!this.foes.length&&!this.marketClear&&!this.stress){
+ this.marketClear=true;this.e={cd:0};this.check();this.emit('say','Mercado livre. Encontre as rodas das comportas.');this.pulse('gold',p)}
+ if(c===3&&this.east)this.ready=true
+ if((c===1||this.stress)&&!this.foes.length&&!this.ready){this.ready=true;this.emit('say',c===1?'Caminho livre até o depósito.':this.stress?'Arena de treino concluída':'O portão se abriu. Há um selo à direita.');this.pulse('gold',p);if(this.stress){this.done='won';this.emit('finish','won')}}
+ if(c===2&&p.s>45.85){this.opened=true;this.ready=true}
+ if(c===4&&!this.foes.length&&!this.patio){this.patio=true;this.check();this.pulse('gold',p);this.emit('say','O último guardião caiu. O santuário despertou.')}
+ if(c===4)this.ready=!!this.gift
+ if(c<5&&this.ready&&p.s>=[12,28,51.9,76,94][c])this.enter(c+1)
+ }
+}
