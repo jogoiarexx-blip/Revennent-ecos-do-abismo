@@ -3,7 +3,7 @@ import {Resolution} from './render/resolution.js'
 import {Game,width,areas,dist,weight,stone,altar,brake,west,east} from './game/game.js'
 import {Garden,liveFires,plate,lens} from './game/garden.js'
 import {begin,volume,sound,music} from './audio.js'
-import {Arsenal,gear,forge,caches,pad as prismPlate} from './game/arsenal.js'
+import {Arsenal,gear,forge,upgradePreview,caches,pad as prismPlate} from './game/arsenal.js'
 import {Forge} from './game/forge.js'
 import {Archive,seal as archiveSeal,memory as lastBoat} from './game/archive.js'
 const $=id=>document.getElementById(id)
@@ -142,10 +142,21 @@ function returnToJourney(){
  view.reset();bannerTime=noticeTime=0;view.frame(game,0);draw(0)
  inventory(back,2)
 }
+function pauseSummary(g){
+ const a=g.arsenal
+ const place=g.bridge?'Ponte das raízes':areas[g.stage]
+ const goal=g.boss?bossStatus(g).name:objective(g)[0]
+ return '<section class="brief"><div><b>'+place+'</b><span>'+goal+'</span></div>'+
+  '<div class="resources"><span>Vida '+Math.ceil(g.p.hp)+' / '+g.hpmax+'</span><span>Essência '+Math.floor(g.p.mana)+'</span><span>'+icon('fragment')+a.coins+'</span></div>'+
+  '<div class="loadout"><span>'+icon('outfit')+(gear[a.armor]?.name||'Sem proteção')+'</span><span>'+icon('fragment')+(gear[a.charm]?.name||'Sem amuleto')+'</span></div></section>'
+}
+function confirmRetry(){
+ panel('PONTO DE CONTROLE','Reiniciar trecho?','<p>Você voltará ao último ponto de controle. Os itens e as melhorias do arsenal serão mantidos.</p>',[['Cancelar',pause],['Reiniciar',retry]],pause)
+}
 function pause(){
  if(!game||game.done||loading)return
  if(game.visit)return panel('EXPLORAÇÃO',game.visit.name,'<p>A jornada está pausada. Tudo que encontrar aqui vai para o arsenal.</p>',[['Continuar explorando',resume],['Voltar à jornada',returnToJourney],['Controles',()=>controls(pause)]],resume,'pause')
- panel(game.archive?'ARQUIVO INFERIOR':game.forge?'FORJAS DO ABISMO':game.garden?'JARDINS FUNERÁRIOS':'PORTO DE NAMAR','Jogo pausado','',[['Retomar',resume],...(!game.stress?[['Arsenal',()=>inventory(pause)]]:[]),['Controles',()=>controls(pause)],['Opções',()=>options(pause)],['Reiniciar trecho',()=>retry()],['Menu principal',home]],resume,'pause')
+ panel(game.archive?'ARQUIVO INFERIOR':game.forge?'FORJAS DO ABISMO':game.garden?'JARDINS FUNERÁRIOS':'PORTO DE NAMAR','Jogo pausado',pauseSummary(game),[['Retomar',resume],...(!game.stress?[['Arsenal',()=>inventory(pause)]]:[]),['Controles',()=>controls(pause)],['Opções',()=>options(pause)],['Reiniciar trecho',confirmRetry],['Menu principal',home]],resume,'pause')
 }
 function resume(){
  $('app').classList.remove('armory');mode='game';page='';$('overlay').hidden=true;clearInput();buttons=[];tools();clock=performance.now();renderedAt=measureSince=clock;frames=0;resolution.streak=0;acc=0;ignoreUntil=clock+100
@@ -386,7 +397,7 @@ window.addEventListener('keydown',e=>{
  else trigger(map[e.code],true)
  }else if(['home','overlay'].includes(mode)&&!e.repeat){
  if(e.code==='Tab')return
- if(page==='arsenal'&&e.code==='KeyI'){after();return}
+ if((page==='arsenal'||page==='review')&&e.code==='KeyI'){after();return}
  let k={ArrowDown:'down',KeyS:'down',ArrowUp:'up',KeyW:'up',Enter:'select',Space:'select',Escape:'back'}[e.code]
  if(k){e.preventDefault();choice(k)}
  }
@@ -494,10 +505,10 @@ home();requestAnimationFrame(frame)
 
 let portraitAt=0,portraitYaw=0
 const numerals=['','I','II','III','IV']
-function inventory(back,tab=0,sel=0,msg=''){
+function inventory(back,tab=0,sel=0,msg='',ownedOnly=false){
  if(!game||game.stress||loading)return
  const a=arsenal,app=$('app'),pane=$('pane'),prev=page==='arsenal'?pane.querySelector('.armBody')?.scrollTop||0:0
- if(page!=='arsenal')portraitYaw=0
+ if(page!=='arsenal'&&page!=='review')portraitYaw=0
  function close(){
   app.classList.remove('armory')
   view.frame(game,0);draw(0);back()
@@ -510,35 +521,57 @@ function inventory(back,tab=0,sel=0,msg=''){
  const row=(ico,title,text,cost)=>'<i>'+icon(ico)+'</i><span><b>'+title+'</b><em>'+text+'</em></span><strong>'+cost+'</strong>'
  const exit=button('leave','‹ &nbsp; Voltar',close)
  const rotate=button('turn',icon('turn')+' Girar Iram',()=>{portraitYaw+=Math.PI*.5;portraitAt=0})
- const tabs=['Forja','Equipamento','Exploração'].map((name,i)=>button('tab',name,index=>inventory(back,i,index),'aria-pressed="'+(i===tab)+'"')).join('')
+ const tabs=['Forja','Inventário','Exploração'].map((name,i)=>button('tab',name,index=>inventory(back,i,index),'aria-pressed="'+(i===tab)+'"')).join('')
  let list='',hint=''
  const icons={hammer:'heavy',elos:'sigil',rage:'rageRune',ash:'ashRune'}
  if(tab===0){
-  hint='Escolha uma melhoria para gastar fragmentos. O arsenal vale para os quatro capítulos.'
-  for(let f of forge){
-   if(f.id==='hammer'&&!a.claims.has('limiar')&&!game.hammer)continue
-   const lv=a[f.id],price=f.cost[lv-1],active=price&&price<=a.coins
-   const locked=f.id==='ash'&&lv===1&&!game.torch&&!gardenSave?.torch&&!(gardenSave?.cp>8)
-   const name=f.name+'  ·  '+numerals[lv]
-   const extra=locked?'Encontre a chama na Capela das Cinzas.':f.tips[lv-1]
-   const cost=locked?'Fechado':price?icon('fragment')+price:'Máximo'
-   list+=button('gearRow '+(active&&!locked?'ready':''),row(icons[f.id],name,extra,cost),idx=>{
-    let note=locked?extra:!price?'Esta melhoria já está no nível máximo.':'Faltam '+(price-a.coins)+' fragmentos para esta melhoria.'
-    if(!locked&&a.upgrade(f.id)){note=f.name+(f.id==='elos'?' chegaram ao nível ':' chegou ao nível ')+numerals[lv+1]+'.';sound('gold')}
-    inventory(back,tab,idx,note)
+  hint='Escolha uma melhoria para comparar os atributos antes de gastar fragmentos.'
+  function review(f,idx){
+   const plan=upgradePreview(a,f.id)
+   const cancel=()=>{inventory(back,tab,idx);pane.querySelector('.armBody').scrollTop=prevScroll}
+   const prevScroll=pane.querySelector('.armBody').scrollTop
+   const confirm=()=>{
+    if(a[f.id]!==plan.level||!a.upgrade(f.id))return cancel()
+    sound('gold')
+    inventory(back,tab,idx,f.name+' · Nível '+numerals[a[f.id]]+' alcançado.')
+    pane.querySelector('.armBody').scrollTop=prevScroll
+   }
+   panel('FORJA  ·  '+numerals[plan.level]+' → '+numerals[plan.level+1],f.name,
+    '<div class="compare">'+plan.rows.map(([label,from,to])=>'<div><span>'+label+'</span><span class="before">'+from+'</span><b>→ '+to+'</b></div>').join('')+
+    '<div><span>Fragmentos</span><span class="before">'+a.coins+'</span><b>→ '+plan.balance+'</b></div></div>',
+    [['Cancelar',cancel],['Forjar por '+plan.cost,confirm]],cancel,'review')
+  }
+  for(const f of forge){
+   const lv=a[f.id],plan=upgradePreview(a,f.id)
+   const lock=f.id==='ash'&&!game.torch&&!gardenSave?.torch&&!(gardenSave?.cp>8)?'Encontre a chama na Capela das Cinzas.':
+    f.id==='hammer'&&!a.claims.has('limiar')&&!game.hammer?'Encontre o martelo nas Forjas do Abismo.':''
+   const ready=!lock&&plan&&plan.balance>=0
+   const name=f.name+' <small class="rank">'+numerals[lv]+' / '+numerals[f.cost.length+1]+'</small>'
+   const cost=lock?'Fechado':plan?icon('fragment')+plan.cost:'Máximo'
+   const detail=lock||f.tips[lv-1]+(plan?.balance<0?' · Faltam '+(-plan.balance):'')
+   list+=button('gearRow '+(ready?'ready':''),row(icons[f.id],name,detail,cost),idx=>{
+    if(ready)return review(f,idx)
+    inventory(back,tab,idx,lock||(!plan?'Nível máximo alcançado.':'Faltam '+(-plan.balance)+' fragmentos.'))
    })
   }
  }else if(tab===1){
   hint='Use uma proteção e um amuleto. Escolha um item em uso para removê-lo.'
+  list+=button('filterGear','Obtidos · '+a.owned.size+' / '+Object.keys(gear).length+' <b>'+(ownedOnly?'Mostrar todos':'Só obtidos')+'</b>',idx=>inventory(back,tab,idx,'',!ownedOnly),'aria-pressed="'+ownedOnly+'"')
   for(let slot of ['armor','charm']){
+   if(ownedOnly&&!Object.keys(gear).some(k=>gear[k].slot===slot&&a.owned.has(k))){
+    list+='<div class="groupLabel">'+(slot==='armor'?'Nenhuma proteção obtida':'Nenhum amuleto obtido')+'</div>'
+    continue
+   }
    list+='<div class="groupLabel">'+(slot==='armor'?'Proteção':'Amuleto')+'</div>'
    for(let id in gear){
     let item=gear[id]
     if(item.slot!==slot)continue
     const has=a.owned.has(id),using=a[slot]===id
-    list+=button('gearRow compact '+(using?'worn':''),row(slot==='armor'?'outfit':'fragment',item.name,has?item.effect:item.where,using?'Em uso':has?'Usar':'Buscar'),idx=>{
+    if(ownedOnly&&!has)continue
+    const detail=has?item.effect+(!using&&a[slot]?' Substitui '+gear[a[slot]].name+'.':''):item.where
+    list+=button('gearRow compact '+(using?'worn':''),row(slot==='armor'?'outfit':'fragment',item.name,detail,using?'Em uso':has?'Usar':'Buscar'),idx=>{
      if(!has){inventory(back,2,4,item.name+'  ·  '+item.where);return}
-     a.wear(id);sound('open');inventory(back,tab,idx,item.name+(using?' saiu do conjunto.':' agora está em uso.'))
+     a.wear(id);sound('open');inventory(back,tab,idx,item.name+(using?' saiu do conjunto.':' agora está em uso.'),ownedOnly)
     })
    }
   }
@@ -562,8 +595,8 @@ function inventory(back,tab=0,sel=0,msg=''){
   for(let [k,v] of [['scales','Derrote a Sentinela no Mercado afogado.'],['ember','Derrote o Cantor no Jardim dos Mastins.']])
    list+='<div class="gearRow compact">'+row('blade',gear[k].name,v,a.owned.has(k)?'Obtido':'—')+'</div>'
  }
- const stats='<div class="armStats"><span>'+icon('blade')+'Dano '+Math.round(a.damage*100)+'%</span><span>'+icon('hook')+a.chain+' golpes</span><span>'+icon('rageRune')+a.seconds+' s de Fúria</span></div>'
- const title='<div class="armTitle"><div><small>ECOS DO ABISMO &nbsp; · &nbsp; V0.6.6</small><h2>Arsenal</h2></div><div class="wallet">'+icon('fragment')+'<div>'+a.coins+'<em>Fragmentos de Eco</em></div></div></div>'
+ const stats='<div class="armStats"><span>'+icon('blade')+'Elos '+Math.round(a.damage*100)+'%</span><span>'+icon('hook')+a.chain+' golpes</span><span>'+icon('rageRune')+a.seconds+' s de Fúria</span></div>'
+ const title='<div class="armTitle"><div><small>ECOS DO ABISMO &nbsp; · &nbsp; V0.6.7</small><h2>Arsenal</h2></div><div class="wallet">'+icon('fragment')+'<div>'+a.coins+'<em>Fragmentos de Eco</em></div></div></div>'
  const body='<div class="portraitControls">'+exit+rotate+'</div><div class="armSheet">'+title+stats+'<div class="armTabs">'+tabs+'</div><div class="armBody">'+list+'</div><div role="status" class="armHint '+(msg?'response':'')+'">'+(arsenalFailed?'O navegador bloqueou a gravação. Progresso apenas nesta sessão.':msg||hint)+'</div></div>'
  app.classList.add('armory')
  panel('','','',[],close,'arsenal')

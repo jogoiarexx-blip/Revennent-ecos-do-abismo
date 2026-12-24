@@ -1,0 +1,55 @@
+/* As telas de pausa e de confirmação compartilham a moldura do arsenal. */
+#pane:has(.brief),#app.armory #pane:has(.compare),.armSheet{
+ background:linear-gradient(125deg,#102e34f2,#05141cf7 75%);
+ border:1px solid #d8b57459;
+ box-shadow:inset 0 2px #ebc68a80,0 16px 52px #0005;
+ padding:clamp(14px,2.6vh,28px) clamp(12px,2vw,32px)
+}
+#app.armory #pane:has(.compare){
+ position:relative;inset:auto;max-width:min(92%,570px);height:auto;
+ max-height:96dvh;text-align:center;overflow-y:auto
+}
+#app.armory #overlay:has(.compare){background:#021116bc}
+#pane:has(.brief) h2,#pane:has(.compare) h2{font-size:clamp(30px,5vh,48px)}
+.brief,.compare{margin:0 auto 1.7vh;max-width:480px;color:#cbdcd9}
+.brief b{display:block;color:var(--gold);font:700 25px Corm,Georgia}
+.brief svg{width:17px;height:17px;color:var(--gold)}
+.resources,.loadout,.brief span:has(svg){display:flex;justify-content:center;align-items:center;gap:.4em}
+.resources,.loadout{flex-wrap:wrap;gap:.3em 1.3em;font-size:clamp(14px,1.2vw,18px);padding:.45em 0}
+.resources{color:#99e3dc;border-block:1px solid #a8dfdb33;margin-top:.7em}
+.compare>div{display:grid;grid-template-columns:1.4fr 1fr 1fr;text-align:left;align-items:center;padding:1em .3em;border-bottom:1px solid #ddbc8244}
+.compare .before{text-decoration:none;color:#b4c9c8;text-align:right}
+.compare b{text-align:right;color:var(--teal)}
+.compare>div:last-child b{color:var(--gold)}
+.armSheet{max-height:94%;right:3%}
+.armSheet .armTabs{margin-top:1.6vh}
+.armStats{gap:.45em 1.2em}
+.armBody{min-height:0}
+.armBody .gearRow{padding-block:.8em}
+.armBody .compact{padding-block:.57em}
+.gearRow.worn{background:linear-gradient(90deg,#66e5ce14,transparent);box-shadow:inset 2px 0 #79d6c6}
+#pane .rank{display:inline-block;white-space:nowrap;font:500 .57em Jost,sans-serif;color:var(--gold);letter-spacing:.06em}
+.filterGear{display:flex;justify-content:space-between;width:100%;color:#d3e3df;padding:.6em .8em;background:#87e3cc0c}
+.filterGear b{color:var(--gold);font-weight:500}
+.armHint{margin-top:1vh}
+@media(max-aspect-ratio:91/100){
+ .armSheet{right:4%;max-height:62%;padding:10px}
+ .armSheet .armTabs{margin-top:.6vh}
+ .armSheet .armStats{font-size:.84em;gap:.45em}
+ .armBody .gearRow{gap:.45em;padding-inline:.32em}
+}
+@media(max-height:550px){
+ .armSheet{padding:8px 12px}
+ .armSheet .armTitle small,.armSheet .armStats{display:none}
+ .armSheet .armHint{font-size:12px;min-height:0}
+ .armSheet .armTabs{margin-top:0}
+ #pane:has(.brief){display:grid;grid-template-columns:1fr 1fr;align-items:center;max-width:min(92%,850px);column-gap:12px}
+ #pane:has(.brief)>:is(small,h2,.brief){grid-column:1}
+ #pane:has(.brief) .option{grid-column:2;width:100%;font-size:14px}
+ #pane:has(.brief) small{grid-row:1}
+ #pane:has(.brief) h2{grid-row:2;margin:0}
+ #pane:has(.brief) .brief{grid-row:3/7;margin:0}
+ #pane:has(.brief) .option:first-of-type{grid-row:1}
+ #pane:has(.brief){grid-auto-flow:dense}
+ .compare>div{padding:.4em}
+}

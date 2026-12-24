@@ -331,7 +331,7 @@ export class Game{
   p.action.move='sky';p.action.damage*=1.6
  }else if(heavy&&p.hammer){
   p.action.hammer=true;p.action.impact=.48;p.action.len=.93
-  p.action.damage=88*(1+.12*(this.arsenal.hammer-1))*(this.arsenal.charm==='claw'?1.2:1)*(this.gift==='forca'?1.3:1)*(p.rage?1.35:1)
+  p.action.damage=88*this.arsenal.hammerDamage*(this.arsenal.charm==='claw'?1.2:1)*(this.gift==='forca'?1.3:1)*(p.rage?1.35:1)
  }
  this.queue={};this.emit('sound',heavy?'heavy':'light')
  }

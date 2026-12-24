@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {Arsenal,caches,pad} from '../js/game/arsenal.js'
+import {Arsenal,caches,pad,upgradePreview,forge} from '../js/game/arsenal.js'
 import {Game,dist} from '../js/game/game.js'
 import {Garden} from '../js/game/garden.js'
 const step=(g,n,input={})=>{for(let i=0;i<n;i++)g.step(1/60,input)}
@@ -122,4 +122,32 @@ test('Troca de armaduras e amuletos altera vida, essência, Fúria e dano do Eco
  g.counter=true;press(g,'echo');press(g,'light');step(g,125);g.spawn(0,0,6)
  press(g,'echo');step(g,11);assert.equal(round(g.foes[0].hp),51.6)
  a.wear('prism');assert.equal(a.echo,.35)
+})
+
+for(const f of forge)test('Prévia sem débito e compra persistente • '+f.name,()=>{
+ let writes=0,saved
+ const a=new Arsenal({coins:1000,owned:['claw'],charm:'claw'},data=>{writes++;saved=data})
+ for(const cost of f.cost){
+  const old=a.save(),preview=upgradePreview(a,f.id)
+  assert.deepEqual(a.save(),old)
+  assert.equal(writes,old[f.id]-1)
+  assert.equal(preview.cost,cost)
+  assert.equal(preview.balance,old.coins-cost)
+  assert.ok(a.upgrade(f.id))
+  const loaded=new Arsenal(saved)
+  assert.equal(loaded.coins,preview.balance)
+  assert.equal(loaded.charm,'claw')
+  assert.equal(loaded[f.id],preview.level+1)
+  const expected={hammer:[Math.round(loaded.hammerDamage*100)+'%',loaded.hammer===3?'Dupla':'Simples'],elos:[Math.round(loaded.damage*100)+'%',loaded.chain+' golpes'],rage:[loaded.seconds+' s'],ash:[loaded.reach+' m']}
+  assert.deepEqual(preview.rows.map(row=>row[2]),expected[f.id])
+ }
+ assert.equal(upgradePreview(a,f.id),null)
+ assert.equal(writes,f.cost.length)
+})
+test('Saldo insuficiente não altera o arsenal',()=>{
+ const a=new Arsenal({coins:59})
+ assert.equal(upgradePreview(a,'elos').balance,-1)
+ assert.equal(a.upgrade('elos'),false)
+ assert.equal(a.coins,59)
+ assert.equal(a.elos,1)
 })

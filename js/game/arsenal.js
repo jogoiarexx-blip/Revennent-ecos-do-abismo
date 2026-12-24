@@ -48,6 +48,7 @@ export class Arsenal{
   for(let [ok,stage,foes] of cleared)if(ok)foes.forEach((kind,i)=>this.credit(...bounty(stage,i,kind)))
  }
  get damage(){return 1+(this.elos-1)*.1}
+ get hammerDamage(){return 1+.12*(this.hammer-1)}
  get chain(){return this.elos===4?5:this.elos>=2?4:3}
  get seconds(){return this.rage===2?10:8}
  get reach(){return this.ash===2?10:7}
@@ -76,4 +77,24 @@ export class Arsenal{
   const slot=gear[id].slot
   this[slot]=this[slot]===id?'':id;this.write(this.save());return true
  }
+}
+
+// Simula a melhoria sem chamar o gravador da partida.
+export function upgradePreview(a,id){
+ const item=forge.find(f=>f.id===id)
+ if(!item)return null
+ const level=a[id],cost=item.cost[level-1]
+ if(!cost)return null
+ const next=new Arsenal(a.save())
+ next[id]++
+ const stats=x=>({
+  elos:['Dano dos Elos',Math.round(x.damage*100)+'%','Sequência',x.chain+' golpes'],
+  hammer:['Dano do martelo',Math.round(x.hammerDamage*100)+'%','Ruptura',x.hammer===3?'Dupla':'Simples'],
+  ash:['Alcance',x.reach+' m'],
+  rage:['Duração',x.seconds+' s']
+ })[id]
+ const before=stats(a),after=stats(next)
+ const rows=[]
+ for(let i=0;i<before.length;i+=2)rows.push([before[i],before[i+1],after[i+1]])
+ return {level,cost,balance:a.coins-cost,rows}
 }
