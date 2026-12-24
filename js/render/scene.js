@@ -1,3 +1,4 @@
+import {makeTide} from './tides.js'
 import {sparkBatch} from './sparks.js'
 import {contact,trailStrength,cameraPulse} from './combat.js'
 import {prepareSurface,lightChapter,followSun} from './finish.js'
@@ -25,9 +26,8 @@ function mesh(p,g,c,x,y,z){return add(p,new T.Mesh(g,mat(c)),x,y,z)}
 function box(p,c,x,y,z,w,h,d){let a=mesh(p,geom('b',()=>new T.BoxGeometry()),c,x,y,z);a.scale.set(w,h,d);return a}
 function ball(p,c,x,y,z,w,h=w,d=w,detail=0){let a=mesh(p,geom('s'+detail,()=>new T.IcosahedronGeometry(1,detail)),c,x,y,z);a.scale.set(w,h,d);return a}
 function cyl(p,c,x,y,z,a,b,h,n=10){const r=a/b;let m=mesh(p,geom('c'+n+'_'+r,()=>new T.CylinderGeometry(r,1,1,n)),c,x,y,z);m.scale.set(b,h,b);return m}
-function tor(p,c,x,y,z,r,w=.06,arc=tau){
- const segments=r<.25?Math.max(9,Math.ceil(18*arc/tau)):32
- let m=mesh(p,geom('t'+w+'_'+arc+'_'+segments,()=>new T.TorusGeometry(1,w,5,segments,arc)),c,x,y,z)
+function tor(p,c,x,y,z,r,w=.06,arc=tau,segments=r<.25?Math.max(9,Math.ceil(18*arc/tau)):32){
+ let m=mesh(p,geom('t'+w+'_'+arc+'_'+segments,()=>new T.TorusGeometry(1,w,segments===10?4:5,segments,arc)),c,x,y,z)
  m.scale.setScalar(r);return m
 }
 function rod(p,c,a,b,r){let h=a.distanceTo(b),m=cyl(p,c,(a.x+b.x)/2,(a.y+b.y)/2,(a.z+b.z)/2,r,r,h,6);m.quaternion.setFromUnitVectors(up,b.clone().sub(a).normalize());return m}
@@ -120,28 +120,6 @@ function banner(g,x,z,h){
  emblem(g,x,h-1.45,z+.07,.4,light)
  box(g,bronze,x,h,z,2.05,.09,.11)
 }
-function water(scene){
- let material=new T.ShaderMaterial({uniforms:{clock:{value:0}},vertexShader:`
- uniform float clock;varying vec3 p;
- void main(){p=position;float t=clock;
- p.y+=0.18*sin(p.x*.69+p.z*.32+t)+0.1*sin(p.z*1.52-t*1.3)+0.05*sin(2.1*p.x+t*2.);
- gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}`,
- fragmentShader:`varying vec3 p;uniform float clock;
- void main(){
- float d=length(cameraPosition-vec3(p.x,p.y-1.15,p.z-83.));
- if(d>56.)discard;
- float t=clock;
- float q=p.z*7.6+sin(p.x*2.3+t)+sin(p.z*2.9+p.x*1.8-t);
- float rip=sin(q+t*1.5)*.37+sin(p.x*.9+p.z*.84+t*.65)*.42+sin(q*2.17+t)*.23;
- float w=sin(p.z*35.8+sin(p.x*6.+t)*2.5+t*2.);
- float shine=smoothstep(.64,1.02,rip+p.y*.64+w*.18);
- vec3 c=mix(vec3(.018,.092,.123),vec3(.101,.32,.36),clamp(.41+p.y*1.17+rip*.17+.046*w,0.,1.));
- float gold=1.-smoothstep(.05,.47,abs(p.x-cameraPosition.x)/d);
- c+=mix(vec3(.48,.63,.65),vec3(1.,.65,.32),gold)*shine;
- c=mix(c,vec3(.46,.52,.53)+gold*vec3(.29,.175,.055),smoothstep(13.,62.,d));
- gl_FragColor=vec4(c,1.-smoothstep(23.,56.,d));}`,transparent:true,depthWrite:false})
- let geo=new T.PlaneGeometry(180,260,95,165);geo.rotateX(-PI/2);mesh(scene,geo,material,0,-1.15,-83).renderOrder=-10;return material
-}
 function staticWorld(view){
  let {scene}=view,stoneMat=surface(false,view),woodMat=surface(true,view),g=new T.Group(),deck=new T.Group(),lit=group(scene)
  view.stoneMat=stoneMat;view.woodMat=woodMat
@@ -156,6 +134,18 @@ function staticWorld(view){
  for(let s=-3;s<112;s++){
  let w=width(s),wood=w<4
  if(s%16===0&&s>0)section()
+ // Rochas de basalto fora das passarelas. O topo claro acompanha o corte da pedra.
+ if([7,29,49,74,90].includes(s))for(const side of [-1,1]){
+  if(s===7&&side===1)continue
+  for(let j=0;j<6;j++){
+   const x=side*(w+2.6+j*.74),z=-s+.87*cos(j*2.2),h=1.44+.77*sin(j*1.47+s)
+   const base=group(g,x,-2.05,z)
+   base.rotation.z=side*.13
+   cyl(base,0x35565a,0,h/2,0,.73,1.06,h,6)
+   cyl(base,0x718381,0,h+.11,0,.66,.74,.22,6)
+   cyl(base,0xa9ab91,0,h+.237,0,.62,.66,.034,6)
+  }
+ }
  box(g,wood?0x463128:0x464c4b,0,-1.07,-s-.5,w*2,1.91,1)
  if(wood){
  for(let j=0;j<3;j++){let m=box(deck,[0xac8768,0x926f59,0xa37d61][Math.floor(rng()*3)],rng()*.1,-.076,-s-j/3-.16,w*2-.08,.15,.316);m.rotation.z=(rng()-.5)*.006}
@@ -168,6 +158,13 @@ function staticWorld(view){
  let x=a*(w-.18)
  if(a>0&&s>=4&&s<8||a<0&&s>=34&&s<38)continue
  if(!wood&&!(s>=57&&s<61&&a>0))box(g,0xb3a185,x,.07,-s-.5,.38,.22,.984)
+ // Blocos de contenção com a linha úmida da maré na base dos cais.
+ if(!wood&&s%3===0&&width(s+1)===w){
+  const bank=x+a*.42
+  box(g,0x3d6662,bank,-.95,-s-.5,.89,.65,1.83)
+  box(g,0x777769,bank,-.43,-s-.5,.74,.38,1.74)
+  box(g,0xb39768,bank,-.18,-s-.5,.84,.12,1.88)
+ }
  if(wood&&s%2===0){
  cyl(deck,0x674532,x,.06,-s,.13,.19,1.95,9)
  for(let h of [.48,.54,.60])cyl(g,0xb59d7a,x,h,-s,.17,.166,.05,9)
@@ -205,6 +202,11 @@ function staticWorld(view){
  for(let s of [24,46,70,87]){
  for(let a of [-1,1]){
  let x=a*3.68
+ // Mísulas e vergas sobre os estandartes.
+ box(g,0xb89b71,x+a*1.24,3.65,-s,3.46,.33,.94)
+ box(g,bronze,x+a*1.24,3.9,-s,3.57,.14,.99)
+ box(g,limestone,x+a*2.32,2.82,-s,.39,1.9,.69)
+ box(g,0xb49772,x+a*1.54,3.04,-s,1.62,.26,.56).rotation.z=-a*.62
  column(g,x,-s,5,.78);banner(g,x,-s+1,4.68);box(g,0x585955,x+a*2.4,.95,-s,4,2,1.32)
  box(g,0xa58d66,x+a*2.4,2,-s,4,.18,1.5)
  }
@@ -246,7 +248,7 @@ function staticWorld(view){
  }
  view.port=group(scene)
  for(let obj of [...scene.children])if(obj!==view.port)view.port.add(obj)
- view.water=water(scene)
+ view.water=makeTide(scene)
  let sun=new T.DirectionalLight(0xffd298,3.08)
  sun.position.set(-9,15,-10);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024)
  Object.assign(sun.shadow.camera,{left:-16,right:16,top:16,bottom:-16,near:.5,far:56});sun.shadow.camera.updateProjectionMatrix();sun.shadow.bias=-.0006;sun.shadow.normalBias=.035
@@ -781,7 +783,7 @@ export class View {
  }
  this.pt=0;this.et=0;this.spray=new V()
  let geo=new T.BufferGeometry(),dust=[]
- for(let i=0;i<650;i++)dust.push(rng()*35-17,rng()*6,rng()*-130)
+ for(let i=0;i<650;i++)dust.push(rng()*35-17,rng()*6,rng()*-206)
  geo.setAttribute('position',new T.Float32BufferAttribute(dust,3));this.dust=new T.Points(geo,new T.PointsMaterial({color:0xffdea3,size:.065,opacity:.76,transparent:true}));scene.add(this.dust)
  this.resize();this.reset()
  }
@@ -876,7 +878,6 @@ export class View {
  this.scene.userData.archive=!!g.archive
  if(g.forge&&!this.foundry)this.foundry=forgeWorld(this)
  if(this.foundry)this.foundry.root.visible=!!g.forge
- this.water.visible=!g.forge
  this.scene.userData.forge=!!g.forge
  if(g.garden&&!this.grove)this.grove=grove(this)
  if(this.grove)this.grove.root.visible=!!g.garden
@@ -893,6 +894,8 @@ export class View {
   this.forge=!!g.forge;this.sky.classList.toggle('forgeSky',this.forge)
   this.garden=!!g.garden;this.sky.classList.toggle('grove',this.garden)
   lightChapter(this,g)
+  this.dust.material.color.setHex(g.forge?0xff964b:g.archive?0xa1f3ff:g.garden?0xffec8a:0xffdea3)
+  this.dust.material.size=g.forge?.096:g.garden?.085:.061
  }
  this.burst=max(0,(this.burst||0)-dt);this.inferno.visible=this.burst>0
  if(this.burst){
@@ -945,7 +948,10 @@ export class View {
  this.aurora.color.setHex(p.rage?0xff8833:0x55fff4)
  this.aurora.intensity=p.rage?5:e.rec?3.7+sin(t*8):p.action?1+3.8*sin(PI*p.action.t/p.action.len):.36
  followSun(this.sun,p.x,p.s)
- this.water.uniforms.clock.value=t;this.dust.position.set(sin(t*.2)*1.7,.6*sin(t),cos(t*.4))
+ this.water.update(g,cam,this.reduced?t*.24:t)
+ const drift=this.reduced?0:t
+ this.dust.geometry.setDrawRange(0,this.low?240:650)
+ this.dust.position.set(sin(drift*.2)*1.7,(g.forge?1.4:.6)*sin(drift*(g.forge?.85:.47)),cos(drift*.4))
  let gates=[g.stage>1||g.stage===1&&g.ready,g.plateOpen,g.stage>3||g.stage===3&&g.ready,!!g.gift]
  this.gates.forEach((m,i)=>{m.position.y+=(gates[i]?-4.3-m.position.y:-m.position.y)*min(1,dt*8);m.visible=m.position.y>-4&&abs(m.position.z+p.s)<34})
  this.scene.fog.density=b?.022:.025;this.player.show(p,t);if(e.ghost)e.ghost.gear=g.arsenal;this.echo.show(e.ghost,t);this.boss.show(b,t)
@@ -1081,6 +1087,13 @@ function grove(view){
     if(w<4)box(g,0xba9858,x*.86,.004,z,.052,.025,.98)
     if(s%4===0&&s<130)memorial(g,x+i*.15,z,1.4+rng()*1.73)
     if(s%3===1){
+     // Folhas afiladas com o caule preso à borda de pedra.
+     for(let j=-2;j<=2;j++){
+      const h=.46+.24*cos(j+s)
+      const leaf=cyl(g,[0x527936,0x80a449,0xaeb94c,0x668339,0x2d633f][j+2],
+       x+i*.17,.16+h*.41,z+j*.112,.008,.114,h,4)
+      leaf.rotation.set(j*.39,.24*s,-i*.44)
+     }
      for(let j=0;j<4;j++){
       let size=.16+rng()*.33
       ball(g,j%2?sage:moss,x-i*rng()*.27,.21,z+rng(),size,.23+size*.5,size)
@@ -1101,7 +1114,14 @@ function grove(view){
    for(let n=0;n<3;n++){
     const b=new V(x+i*(n-1)*1.61,4.18+rng()*2,z+(n-1)*1.2)
     bough(g,joint,b,.32)
-    for(let j=0;j<5;j++)ball(g,[moss,sage,0x728037,0xb79b36,0x997739][j],b.x+rng()*2-1,b.y+j*.22,b.z+rng()*2-1,1.22+rng(),.76,1.66,0)
+    for(let j=0;j<5;j++){
+     const crown=ball(g,[moss,sage,0x728037,0xb79b36,0x997739][j],b.x+rng()*2-1,b.y+j*.22,b.z+rng()*2-1,1.22+rng(),.76,1.66,0)
+     if(j>=2)continue
+     // Cada ramo nasce dentro de uma copa e acompanha o mesmo setor.
+     const {x:u,y:h,z:v}=crown.position,l=1.72+.54*cos(s+j*1.41+n)
+     cyl(g,j?0x46733e:0x77913a,u,h-l/2,v,.124,.027,l,4)
+     ball(g,j?0x9eaf50:0xe6b85d,u,h-l,v,.081,.149,.083)
+    }
    }
    for(let j=0;j<4;j++)bough(g,new V(x,.71,z),new V(x-i*(1.3+j*.47),-.64,z+j*.68),.34)
    for(let j=0;j<3;j++){
@@ -1606,9 +1626,7 @@ function furnaceActor(root,beetle,boss){
 function forgeWorld(view){
  const root=group(view.scene),chunks=[],tools=[],gates=[],belts=[]
  const furnaceLight=new T.MeshBasicMaterial({vertexColors:true})
- const lava=flat(0xe44814),coal=0x33252b,copper=0xa8532c
- const abyss=box(root,lava,0,-4.2,0,110,.16,115)
- abyss.visible=!view.renderer.software
+ const coal=0x33252b,copper=0xa8532c
  const block=(o,build)=>{
   const m=group(root,o.x,0,-o.s);build(m);return m
  }
@@ -1627,6 +1645,12 @@ function forgeWorld(view){
     box(heat,fire,x*.94,.026,-s-.5,.061,.024,.836)
     if(s%6===2){
      const xx=x+d*.51
+     // Tubos de descarga e grelhas quentes compartilhando as malhas da passarela.
+     const duct=xx+d*.73
+     cyl(frame,copper,duct,-1.92,-s,.38,.38,3.73,8)
+     for(const y of [-3.26,-1.29,-.32])cyl(frame,iron,duct,y,-s,.47,.47,.16,8)
+     box(frame,iron,xx,-.23,-s,1.86,.29,.73)
+     for(let j=-1;j<=1;j++)box(heat,fire,duct+j*.15,-.071,-s,.066,.038,.47)
      cyl(frame,iron,xx,.27,-s,.31,.51,2.8,8)
      cyl(frame,bronze,xx,1.52,-s,.43,.43,.25,8)
      cyl(heat,fire,xx,1.83,-s,.21,.32,.51,7)
@@ -1636,8 +1660,12 @@ function forgeWorld(view){
      cyl(frame,dark,xx,1,-s,1.67,2.5,14,9)
      for(let j=0;j<4;j++)cyl(frame,bronze,xx,j*2,-s,2.47-j*.13,2.5-j*.13,.35,9)
      cyl(heat,fire,xx,8,-s,1.37,1.49,.97,9)
-     for(let j=0;j<12;j++)tor(frame,iron,xx-d*3,j*.98-3,-s,.64,.25).rotation.y=j*PI/2
+     for(let j=0;j<12;j++)tor(frame,iron,xx-d*3,j*.98-3,-s,.64,.25,tau,10).rotation.y=j*PI/2
      box(heat,fire,xx-d*2,1,-s,.22,9,.32)
+     for(let j=-1;j<=1;j++){
+      box(heat,0xff9637,xx+j*.73,3.04,-s+2.15,.31,4.62,.28)
+      box(frame,copper,xx+j*.73+.26,3.04,-s+2.15,.14,4.77,.34)
+     }
     }
    }
   }
@@ -1702,7 +1730,6 @@ function forgeWorld(view){
  const vapor=Array.from({length:6},(_,i)=>cyl(root,arcMat(0xffdebd,.32),-2.5+i,.7,-100,.54,.27,1.46,6))
  return {root,show(g,t){
   const p=g.p,b=g.boss
-  abyss.position.z=-p.s;lava.color.setHex(0xe6430b).multiplyScalar(.82+.15*sin(t*2))
   for(let z of chunks)z.frame.visible=z.floor.visible=z.heat.visible=z.start>p.s-22&&z.start<p.s+34
   gates.forEach((m,i)=>{m.visible=g.stage===12+i&&!g.readyToLeave})
   tools.forEach((m,i)=>m.visible=abs(-m.position.z-p.s)<28)

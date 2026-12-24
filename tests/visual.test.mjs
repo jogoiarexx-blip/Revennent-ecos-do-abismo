@@ -153,3 +153,71 @@ test('Até 120 faíscas ocupam uma malha e reutilizam os buffers de cor e posiç
  sync()
  assert.equal(mesh.visible,false)
 })
+
+test('Água e lava reutilizam a superfície ao trocar de capítulo e voltar ao Porto',async()=>{
+ const View=await loadView(),view=new View({replaceChildren(){}})
+ const {plane}=view.water,{geometry,material}=plane
+ const {uniforms}=material
+ assert.equal(geometry.index.count/3,12800)
+ const profiles=new Set()
+ for(const Chapter of [Game,Garden,Forge,Archive,Game]){
+  view.reset()
+  view.frame(new Chapter({}),1/60)
+  const {sea,seaTime}=view.scene.userData
+  profiles.add(sea)
+  assert.equal(view.water.plane,plane)
+  assert.equal(plane.geometry,geometry)
+  assert.equal(plane.material,material)
+  assert.equal(plane.position.y,Chapter===Forge?-4.12:-1.15)
+  assert.equal(uniforms.lava.value,Number(Chapter===Forge))
+  assert.equal(uniforms.clock.value,seaTime)
+  assert.deepEqual(uniforms.deep.value.toArray().map(v=>Math.round(v*255)),sea.deep)
+ }
+ assert.equal(profiles.size,4)
+})
+
+test('O plano cobre o horizonte e avança por células inteiras até o fim do Arquivo',async()=>{
+ const {makeTide}=await import('../js/render/tides.js')
+ const {Scene,PerspectiveCamera}=await import('../vendor/three/three.module.js')
+ const scene=new Scene(),camera=new PerspectiveCamera(),water=makeTide(scene)
+ const {width,widthSegments}=water.plane.geometry.parameters,step=width/widthSegments
+ for(const z of [10,0,-.84,-85.67,-185.5,-206]){
+  camera.position.set(z/10,7,z)
+  water.update({archive:true},camera,5)
+  for(const axis of ['x','z']){
+   const value=water.plane.position[axis]
+   assert.ok(Number.isInteger(value/step))
+   assert.ok(width/2-Math.abs(value-camera.position[axis])>56)
+  }
+ }
+})
+
+test('O modo leve limita os pontos de luz e o movimento reduzido desacelera a maré',async()=>{
+ const View=await loadView(),view=new View({replaceChildren(){}}),game=new Game()
+ view.frame(game,0)
+ assert.equal(view.dust.geometry.drawRange.count,650)
+ view.low=true;view.reduced=true
+ view.frame(game,.1)
+ const first=view.dust.position.clone()
+ const start=view.scene.userData.seaTime
+ view.frame(game,.1)
+ assert.equal(view.dust.geometry.drawRange.count,240)
+ assert.ok(first.equals(view.dust.position))
+ assert.ok(Math.abs(view.scene.userData.seaTime-start-.024)<1e-6)
+})
+
+test('A lava e as águas têm cores distintas em tela de largura ímpar no modo compatível',async()=>{
+ const View=await loadView(),view=new View({replaceChildren(){}}),{renderer,camera}=view
+ const {tideFor}=await import('../js/render/tides.js')
+ renderer.setSize(159,91)
+ camera.position.set(0,6,0);camera.lookAt(0,0,-6);camera.updateMatrixWorld()
+ const samples=new Set()
+ for(const g of [{},{garden:true},{archive:true},{forge:true}]){
+  renderer.pixels.fill(0);renderer.z.fill(0)
+  renderer.sea(camera,1,tideFor(g))
+  const pixel=renderer.pixels[70*159+158]
+  assert.ok(pixel)
+  samples.add(pixel)
+ }
+ assert.equal(samples.size,4)
+})

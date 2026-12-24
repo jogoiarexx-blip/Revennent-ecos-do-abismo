@@ -35,6 +35,17 @@ export function createArchive(view,kit){
      for(let h of [.2,1,5.8,6.28])cyl(metal,bronze,x,h,z,.875,.89,.24,8)
      cyl(mesh,pearl,x,7.52,z,.021,1.12,2.43,6)
      box(spark,amethyst,x-k*.74,3.32,z,.09,4.36,.11);count++
+     // Arcadas laterais com aduelas e fecho de cristal.
+     for(const side of [-1,1]){
+      for(let j=0;j<5;j++){
+       const angle=(j+.5)*PI/10
+       const height=3.44+2.62*sin(angle),depth=z+side*(3.1-3.1*cos(angle))
+       const block=box(mesh,j%2?0x706889:0x9686a5,x,height,depth,.66,.96,.49)
+       block.rotation.x=side*angle
+      }
+      box(metal,bronze,x,6.08,z+side*3.49,.79,.45,.93)
+      ball(spark,0x98efff,x-k*.42,6.04,z+side*3.49,.154,.38,.23)
+     }
     }
    }
   }

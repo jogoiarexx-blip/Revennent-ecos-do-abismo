@@ -37,23 +37,53 @@ export class Compat {
  this.staticZ=new Float32Array(this.w*this.h);this.back=new Uint32Array(this.w*this.h)
  this.last=null;this.moving=[]
  }
- sea(cam,t){
+ sea(cam,t,{deep,crest,glint,mist,lava}){
+ const level=lava?4.12:1.15
  const {w,h,pixels,z}=this,e=cam.matrixWorld.elements,m=cam.projectionMatrix.elements,px=cam.position.x,pz=cam.position.z
  for(let y=0;y<h;y++){
- let b=(1-2*y/h)/m[5],rayY=b*e[5]-e[9],d=rayY<-.001?-(cam.position.y+1.15)/rayY:1e4
+ let b=(1-2*y/h)/m[5],rayY=b*e[5]-e[9],d=rayY<-.001?-(cam.position.y+level)/rayY:1e4
  if(d>48)continue
  let depth=1/d,blendAlpha=min(1,(48-d)/25),a255=255*blendAlpha*blendAlpha*(3-2*blendAlpha)<<24
  let sz=pz+d*(b*e[6]-e[10]),sx=px+d*(b*e[4]-e[8]-e[0]/m[0]),inc=2*d/w/m[0],foam=max(0,(d-12)/36)
  let ph=sz*3.8+sin(t*.78+sz*2.3)*2,ph2=sz*1.27-t
  for(let x=0;x<w;x+=2,sx+=inc*2){
  let j=y*w+x
- if(z[j]>=depth&&z[j+1]>=depth)continue
+ if(z[j]>=depth&&(x+1>=w||z[j+1]>=depth))continue
  let f=wave(ph+wave(1.07*sx+t)*2.1+.47*wave(2.53*sx-t))+wave(sx*.68+ph2)*.72
- let l=12+9*f+4*wave(sz*24+sx*5+f+t),glint=max(0,f-1.16)*166,amber=max(0,1-abs(sx-px)*2.77/d)
- let col=pack(9+l+foam*(88+88*amber)+glint,44+l*1.32+foam*(68+43*amber)+glint*(1-amber*.29),56+l*1.29+foam*55+glint*(1-amber*.6))
+ let tone,shine
+ if(lava){
+  const flow=abs(f*.58+.12*wave(sz*4.7+sx*3.1+t))
+  tone=min(1,flow*1.25)
+  shine=max(0,1-flow*6.4)
+ }else{
+  const crestLine=f+.24*wave(sz*24+sx*5+f+t)*(1-foam)
+  tone=min(1,max(0,.43+crestLine*.31))
+  shine=min(1,max(0,crestLine-1.12))*(.57+.43*max(0,1-abs(sx-px)*2.77/d))
+ }
+ const a=(1-foam)*(1-shine),b0=a*(1-tone),b1=a*tone,b2=shine*(1-foam)
+ let col=pack(deep[0]*b0+crest[0]*b1+glint[0]*b2+mist[0]*foam,
+              deep[1]*b0+crest[1]*b1+glint[1]*b2+mist[1]*foam,
+              deep[2]*b0+crest[2]*b1+glint[2]*b2+mist[2]*foam)
  if(z[j]<depth)pixels[j]=z[j]?col:(col&0xffffff)|a255
  if(x+1<w&&z[j+1]<depth)pixels[j+1]=z[j+1]?col:(col&0xffffff)|a255
  }}
+ }
+ // Pontos de luz distantes usam o mesmo buffer de profundidade da cena.
+ motes(obj){
+  const m=this.local.multiplyMatrices(this.proj,obj.matrixWorld).elements
+  const {w,h,pixels,z}=this,geo=obj.geometry,a=geo.attributes.position.array
+  const color=0xff000000|obj.material.color.getHex()
+  const tint=(color&0xff00ff00)|((color>>16)&255)|((color&255)<<16)
+  const end=min(geo.drawRange.count,geo.attributes.position.count)*3
+  for(let i=0;i<end;i+=3){
+   const x=a[i],y=a[i+1],v=a[i+2],d=m[3]*x+m[7]*y+m[11]*v+m[15]
+   if(d<2||d>28)continue
+   const u=floor((.5+.5*(m[0]*x+m[4]*y+m[8]*v+m[12])/d)*w)
+   const r=floor((.5-.5*(m[1]*x+m[5]*y+m[9]*v+m[13])/d)*h)
+   const index=r*w+u
+   if(u<0||u>=w||r<0||r>=h||z[index]>1/d||!pixels[index])continue
+   pixels[index]=blend(pixels[index],tint,.69*(1-d/28))
+  }
  }
  render(scene,cam){
  const mark0=performance.now()
@@ -66,7 +96,9 @@ export class Compat {
  // Reutiliza cor e profundidade dos elementos imóveis se a câmera parou.
  let redraw=!this.last||!this.proj.elements.every((v,i)=>abs(v-this.last.elements[i])<.0001)
  if(redraw){this.z.fill(0);this.pixels.fill(0)}
+ let dust
  scene.traverseVisible(obj=>{
+ if(obj.isPoints)dust=obj
  if(obj.isSprite)this.sprites.push(obj)
  if(!obj.isMesh||obj.userData.fixed&&!redraw||obj.material.isShaderMaterial||obj.frustumCulled&&!this.fru.intersectsObject(obj))return
  if(obj.userData.fixed){if(redraw)this.draw(obj)}
@@ -80,8 +112,9 @@ export class Compat {
   this.z.set(this.staticZ);this.pixels.set(this.back)
  }
  for(let obj of this.moving)this.draw(obj)
- if(!scene.userData.portrait&&!scene.userData.forge)this.sea(cam,performance.now()/1000)
+ if(scene.userData.sea)this.sea(cam,scene.userData.seaTime,scene.userData.sea)
  for(let obj of this.invisible)this.draw(obj)
+ if(dust)this.motes(dust)
  this.ctx.putImageData(this.image,0,0)
  this.ctx.globalCompositeOperation='lighter'
  for(let spr of this.sprites){
