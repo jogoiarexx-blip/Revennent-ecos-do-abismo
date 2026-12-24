@@ -1,3 +1,4 @@
+import {createFortress} from './fortress-view.js'
 import {makeTide} from './tides.js'
 import {sparkBatch} from './sparks.js'
 import {contact,trailStrength,cameraPulse} from './combat.js'
@@ -871,8 +872,10 @@ export class View {
   this.renderer.render(scene,cam)
  }
  frame(g,dt){
- let t=this.t+=dt,p=g.p,e=g.e,b=g.garden||g.forge||g.archive?null:g.boss,cam=this.camera,cs=cam.aspect,tree=!!g.boss?.tree
+ let t=this.t+=dt,p=g.p,e=g.e,b=g.fortress||g.garden||g.forge||g.archive?null:g.boss,cam=this.camera,cs=cam.aspect,tree=!!g.boss?.tree
  this.vaults(g,t)
+ if(g.fortress&&!this.citadel)this.citadel=createFortress(this,{group,box,ball,cyl,tor,batch,disc,emblem,flare,shadow,warning,arcMat,glow,fire,hot,bright,angry})
+ if(this.citadel)this.citadel.root.visible=!!g.fortress
  if(g.archive&&!this.stacks)this.stacks=createArchive(this,{T,V,group,box,ball,cyl,tor,rod,flat,batch,disc,emblem,flare,shadow,warning,arcMat,normalMat,glow,fire,hot,bright,light,bronze,iron,dark,leather,ease})
  if(this.stacks)this.stacks.root.visible=!!g.archive
  this.scene.userData.archive=!!g.archive
@@ -881,15 +884,16 @@ export class View {
  this.scene.userData.forge=!!g.forge
  if(g.garden&&!this.grove)this.grove=grove(this)
  if(this.grove)this.grove.root.visible=!!g.garden
- this.port.visible=this.portTools.visible=!g.garden&&!g.forge&&!g.archive
- if(this.garden!==!!g.garden||this.forge!==!!g.forge||this.archive!==!!g.archive){
+ this.port.visible=this.portTools.visible=!g.fortress&&!g.garden&&!g.forge&&!g.archive
+ if(this.fortress!==!!g.fortress||this.garden!==!!g.garden||this.forge!==!!g.forge||this.archive!==!!g.archive){
   // O Three percorre as matrizes até nos grupos ocultos. Mantenha só o capítulo atual na cena.
-  for(const part of [this.port,this.portTools,this.grove?.root,this.foundry?.root,this.stacks?.root]){
+  for(const part of [this.port,this.portTools,this.grove?.root,this.foundry?.root,this.stacks?.root,this.citadel?.root]){
    if(!part)continue
    if(!part.visible)part.removeFromParent()
    else if(!part.parent)this.scene.add(part)
   }
   if(this.renderer.software)this.renderer.last=null
+  this.fortress=!!g.fortress;this.sky.classList.toggle('fortressSky',this.fortress)
   this.archive=!!g.archive;this.sky.classList.toggle('archiveSky',this.archive)
   this.forge=!!g.forge;this.sky.classList.toggle('forgeSky',this.forge)
   this.garden=!!g.garden;this.sky.classList.toggle('grove',this.garden)
@@ -921,6 +925,11 @@ export class View {
   offset=g.boss?10.9:8.5
   mid=p.s+(g.boss&&!g.crossing?clamp((g.boss.s-p.s)*.5,-2,3.1):g.stage===23?1.35:2.64)
   if(g.stage===18&&p.s<10){let a=ease((10-p.s)/6);high-=4.4*a;intro=a}
+ }
+ if(g.fortress){
+  high=g.boss?12:g.stage===26?10.2:6.3;offset=g.boss?11:8.3
+  mid=p.s+(g.boss?clamp((g.boss.s-p.s)*.46,-3,3):3.4)
+  if(g.stage===25&&p.s<9){intro=ease((9-p.s)/6);high-=2.7*intro}
  }
  if(p.action?.finish&&!this.reduced&&!tree&&!b){
   let z=sin(PI*p.action.t/p.action.len)
@@ -973,6 +982,7 @@ export class View {
  if(g.stage===3&&g.marketClear&&!g.east)dest=!g.west?west:e.frames?east:brake
  if(g.garden){this.grove.show(g,t,dt);dest=g.destination}
  if(g.archive){this.stacks.show(g,t,dt);dest=null}
+ if(g.fortress){this.citadel.show(g,t);dest=null}
  if(g.forge){this.foundry.show(g,t);dest=null}
  if(g.visit)dest=null
  this.target.visible=!!dest&&g.stage!==0;if(dest)this.target.position.set(dest.x,(g.garden&&dest.x!==0?1.93:dest===weight?1.69:dest===altar?3.24:dest===west||dest===east?2.62:.43)+.17*sin(t*3.5),-dest.s)
@@ -1035,7 +1045,7 @@ export class View {
   e.ring.children[0].material.opacity=.82*(1-u)**2
  }else if(e.life>0&&e.obj!==e.link){e.obj.children[0].material.opacity=e.life/e.total*.85;e.obj.rotation.y-=dt*4.5}
  }
- if(!g.forge&&!g.archive)for(let item of (g.garden?this.grove.root:this.port).children)if(item.children[0]?.userData.fixed){
+ if(!g.fortress&&!g.forge&&!g.archive)for(let item of (g.garden?this.grove.root:this.port).children)if(item.children[0]?.userData.fixed){
   let bounds=item.children[0].geometry.boundingSphere,ds=-bounds.center.z-p.s
   item.visible=ds-bounds.radius<30&&ds+bounds.radius>-12
   if(item.userData.treeLine&&item.userData.treeLine<p.s-1.14)item.visible=false
@@ -1502,7 +1512,7 @@ function expeditions(view){
   }
   batch(base)
   return (g,t)=>{
-   root.visible=!g.archive&&!g.forge&&(c.stage>=6)===!!g.garden&&abs(g.p.s-c.s)<31
+   root.visible=!g.fortress&&!g.archive&&!g.forge&&(c.stage>=6)===!!g.garden&&abs(g.p.s-c.s)<31
    if(!root.visible)return
    let open=g.arsenal.owned.has(c.id)
    hinge.rotation.x=open?-1.86:0

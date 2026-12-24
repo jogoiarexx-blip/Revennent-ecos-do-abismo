@@ -221,3 +221,27 @@ test('A lava e as águas têm cores distintas em tela de largura ímpar no modo 
  }
  assert.equal(samples.size,4)
 })
+
+test('Fortaleza • reutiliza pedra, sinais de ataque e cena ao voltar do Arquivo',async()=>{
+ const {Fortress}=await import('../js/game/fortress.js')
+ const View=await loadView(),view=new View({replaceChildren(){}})
+ const g=new Fortress()
+ view.frame(g,.016)
+ const {citadel,stoneMat}=view
+ for(const stage of [26,27,28,29]){
+  g.arrive(stage)
+  view.frame(g,.016)
+  assert.equal(view.port.parent,null)
+  assert.equal(citadel.root.parent,view.scene)
+ }
+ for(const attack of ['vow','cut','ring','charge']){
+  g.wind(g.boss,attack)
+  view.frame(g,.016)
+ }
+ view.frame(new Archive(),.016)
+ assert.equal(citadel.root.parent,null)
+ view.frame(g,.016)
+ assert.equal(view.citadel,citadel)
+ assert.equal(view.stoneMat,stoneMat)
+ assert.ok(view.renderer.pixels.some(p=>p!==0))
+})

@@ -253,7 +253,7 @@ export class Game{
  if(f.hp<=0)return
  if(f===this.boss){
  if(['change','chain'].includes(f.state)){if(f.state==='chain')this.emit('say','Puxe a corrente com o Elo.');return}
- dmg*=f.smith||f.glass?1:f.tree?(f.open>0?1.55:.12):f.state==='weak'?1.45:.34
+ dmg*=f.archon||f.smith||f.glass?1:f.tree?(f.open>0?1.55:.12):f.state==='weak'?1.45:.34
  }else{
  let shield=f.kind===1&&f.mode==='walk'&&facing(f,src)>.25&&!bypass
  if(shield){dmg*=.16;this.pulse('guard',f);this.emit('shield')}
@@ -299,7 +299,7 @@ export class Game{
   else if(!p.rage)this.emit('say','Acerte golpes e finalize inimigos para carregar a Fúria.')
  }
  p.riposte=max(0,(p.riposte||0)-dt)
- if(m.ash&&(this.garden||this.forge||this.archive))this.cast()
+ if(m.ash&&(this.garden||this.forge||this.archive||this.fortress))this.cast()
  if(m.echo)this.echo()
  if(m.act)this.act()
  if(p.action?.finish)return

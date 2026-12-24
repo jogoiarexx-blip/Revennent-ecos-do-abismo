@@ -1,3 +1,4 @@
+import {Fortress,validFortress} from './game/fortress.js'
 import {chapterNumber,bossStatus,ratio,skillStatus,stickAxes} from './hud.js'
 import {Resolution} from './render/resolution.js'
 import {Game,width,areas,dist,weight,stone,altar,brake,west,east} from './game/game.js'
@@ -13,6 +14,8 @@ function get(name,fallback){try{return JSON.parse(localStorage.getItem(key+name)
 function set(name,data){try{localStorage.setItem(key+name,JSON.stringify(data));return true}catch{return false}}
 const resolution=new Resolution()
 let config={adaptive:true,fps:false,audio:true,easy:false,low:false,reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,touch:navigator.maxTouchPoints>0,...get('options',{})}
+let fortressSave=get('fortress',null)
+if(!validFortress(fortressSave))fortressSave=null
 let archiveSave=get('archive',null)
 if(!archiveSave?.archive||!Number.isInteger(archiveSave.cp)||archiveSave.cp<18||archiveSave.cp>24)archiveSave=null
 let forgeSave=get('forge',null)
@@ -58,13 +61,15 @@ function select(i,play=true){
  let prev=active;active=(i+buttons.length)%buttons.length
  buttons.forEach((b,j)=>b.classList.toggle('selected',active===j))
  if(mode==='home'){
+  const fortress=buttons[active]?.textContent.includes('Fortaleza')
+  $('app').classList.toggle('fortressMenu',!!fortress)
   const archives=buttons[active]?.textContent.includes('Arquivo')
   $('app').classList.toggle('archiveMenu',!!archives)
   let foundry=buttons[active]?.textContent.includes('Forjas')
   $('app').classList.toggle('forgeMenu',!!foundry)
   let garden=buttons[active]?.textContent.includes('Jardins')
   $('app').classList.toggle('groveMenu',!!garden)
-  $('chapter').lastElementChild.innerHTML=archives?'<small>CAPÍTULO IV</small>Arquivo Inferior':foundry?'<small>CAPÍTULO III</small>Forjas do Abismo':garden?'<small>CAPÍTULO II</small>Jardins Funerários':'<small>CAPÍTULO I</small>Porto de Namar'
+  $('chapter').lastElementChild.innerHTML=fortress?'<small>CAPÍTULO V</small>Fortaleza do Abismo':archives?'<small>CAPÍTULO IV</small>Arquivo Inferior':foundry?'<small>CAPÍTULO III</small>Forjas do Abismo':garden?'<small>CAPÍTULO II</small>Jardins Funerários':'<small>CAPÍTULO I</small>Porto de Namar'
  }
  if(play&&prev!==active)sound('select')
 }
@@ -79,8 +84,15 @@ function home(){
  mode='home';page='';game=null;$('app').classList.remove('gaming');$('overlay').hidden=true;$('hud').hidden=true;$('choices').replaceChildren()
  let items=[]
  if(save)items.push(['Continuar no porto',()=>start(save)])
- items.push([save?'Novo jogo':'Iniciar jornada',()=>save?confirmNew():start(null)],[gardenSave?'Continuar nos Jardins':'Jardins Funerários',()=>gardenMenu(home)],[forgeSave?'Continuar nas Forjas':'Forjas do Abismo',()=>forgeMenu(home)],[archiveSave?'Continuar no Arquivo':'Arquivo Inferior',()=>archiveMenu(home)],['Controles',()=>controls(home)],['Opções',()=>options(home)])
+ items.push([save?'Novo jogo':'Iniciar jornada',()=>save?confirmNew():start(null)],[gardenSave?'Continuar nos Jardins':'Jardins Funerários',()=>gardenMenu(home)],[forgeSave?'Continuar nas Forjas':'Forjas do Abismo',()=>forgeMenu(home)],[archiveSave?'Continuar no Arquivo':'Arquivo Inferior',()=>archiveMenu(home)],[fortressSave?'Continuar na Fortaleza':'Fortaleza do Abismo',()=>fortressMenu(home)],['Controles',()=>controls(home)],['Opções',()=>options(home)])
  menu($('choices'),items);sync()
+}
+function fortressMenu(back,carry=null){
+ const fresh=()=>start({fortress:true,cp:25,gift:carry?.gift||archiveSave?.gift||'forca',seal:!!(carry?.seal||archiveSave?.seal)},false,true)
+ const cancel=()=>fortressMenu(back,carry)
+ const items=fortressSave?[['Retomar • '+areas[fortressSave.cp],()=>start(fortressSave)],['Recomeçar capítulo V',()=>panel('FORTALEZA','Voltar à escadaria?','<p>O progresso dos três selos será reiniciado. O arsenal e os demais capítulos serão mantidos.</p>',[['Cancelar',cancel],['Recomeçar',fresh]],cancel)]]:[['Entrar na Fortaleza',fresh]]
+ items.push(['Voltar',back])
+ panel('CAPÍTULO V  ·  FORTALEZA DO ABISMO','A escadaria dos falsos deuses','<p>Veyr ensinou Iram a guardar estes portões. Agora Nara precisa que ele os abra. Desligue os três selos do pátio em qualquer ordem e enfrente seu antigo mentor.</p>',items,back)
 }
 function archiveMenu(back,carry=null){
  const fresh=()=>start({archive:true,cp:18,gift:carry?.gift||forgeSave?.gift||'forca',seal:!!(carry?.seal||forgeSave?.seal)},false,true)
@@ -156,12 +168,12 @@ function confirmRetry(){
 function pause(){
  if(!game||game.done||loading)return
  if(game.visit)return panel('EXPLORAÇÃO',game.visit.name,'<p>A jornada está pausada. Tudo que encontrar aqui vai para o arsenal.</p>',[['Continuar explorando',resume],['Voltar à jornada',returnToJourney],['Controles',()=>controls(pause)]],resume,'pause')
- panel(game.archive?'ARQUIVO INFERIOR':game.forge?'FORJAS DO ABISMO':game.garden?'JARDINS FUNERÁRIOS':'PORTO DE NAMAR','Jogo pausado',pauseSummary(game),[['Retomar',resume],...(!game.stress?[['Arsenal',()=>inventory(pause)]]:[]),['Controles',()=>controls(pause)],['Opções',()=>options(pause)],['Reiniciar trecho',confirmRetry],['Menu principal',home]],resume,'pause')
+ panel(game.fortress?'FORTALEZA DO ABISMO':game.archive?'ARQUIVO INFERIOR':game.forge?'FORJAS DO ABISMO':game.garden?'JARDINS FUNERÁRIOS':'PORTO DE NAMAR','Jogo pausado',pauseSummary(game),[['Retomar',resume],...(!game.stress?[['Arsenal',()=>inventory(pause)]]:[]),['Controles',()=>controls(pause)],['Opções',()=>options(pause)],['Reiniciar trecho',confirmRetry],['Menu principal',home]],resume,'pause')
 }
 function resume(){
  $('app').classList.remove('armory');mode='game';page='';$('overlay').hidden=true;clearInput();buttons=[];tools();clock=performance.now();renderedAt=measureSince=clock;frames=0;resolution.streak=0;acc=0;ignoreUntil=clock+100
 }
-function retry(){let data=game.stress?null:game.archive?archiveSave:game.forge?forgeSave:game.garden?gardenSave:save,stress=game.stress;start(data,stress)}
+function retry(){let data=game.stress?null:game.fortress?fortressSave:game.archive?archiveSave:game.forge?forgeSave:game.garden?gardenSave:save,stress=game.stress;start(data,stress)}
 function choose(){
  panel('SANTUÁRIO DO FAROL','Escolha uma bênção','<p>O santuário restaura sua vida. Escolha o que levar para o confronto com o Vigia.</p>',[['+30% de dano',()=>gift('forca')],['+25 de vida',()=>gift('vida')],['Voltar',resume]],resume,'shrine')
 }
@@ -182,9 +194,13 @@ function finish(){
   if(dead)desc=game.boss?'Esquive da mordida, salte a cauda e ataque durante a abertura. O Véu aumenta o dano.':'Puxe as Asas Fendidas com o Elo. Um golpe leve no salto também as alcança.'
   else{title='A última barca';desc='Do alto do dique, Iram vê a barca atravessar os portões. Nara ficou junto às válvulas para manter o canal aberto. Agora ele precisa cortar a alimentação do Coração na fortaleza de Veyr.'}
  }
+ if(game.fortress){
+  if(dead)desc=game.boss?'Desvie da linha de investida. Quando as placas se abrirem, ataque com o martelo.':'Seus selos desligados estão salvos. Espere as lâminas baixarem antes de atravessar.'
+  else{title='O último juramento';desc='“Jurei guardar o Conselho até meu último dia.” Veyr parte o próprio selo. Atrás do trono, as engrenagens param e uma porta se abre para o Coração.'}
+ }
  if(!game.stress&&game.lastDrop?.n===200&&!dead)desc+=' Você recebeu 200 Fragmentos de Eco.'
  let sec=Math.floor(game.time)
- panel(dead?'ECOS DO ABISMO':game.stress?'PORTO DE NAMAR':game.archive?'FIM DO CAPÍTULO IV':game.forge?'FIM DO CAPÍTULO III':game.garden?'FIM DO CAPÍTULO II':'FIM DO CAPÍTULO I',title,'<p>'+desc+'</p><p>'+Math.floor(sec/60)+' min '+sec%60+' s &nbsp; · &nbsp; '+game.kills+' derrotados &nbsp; · &nbsp; '+game.deaths+' quedas</p>',dead?[['Tentar novamente',retry],['Opções',()=>options(finish)],['Menu principal',home]]:game.archive||game.forge||game.garden?[...(game.forge?[['Seguir para o Arquivo',()=>archiveMenu(finish,game)]]:[]),...(game.garden?[['Seguir para as Forjas',()=>forgeMenu(finish,game)]]:[]),['Menu principal',home],['Repetir o chefe',game.archive?()=>start({...archiveSave,beyond:false}):retry],['Arena de treino',()=>start(null,true)]]:[...(!game.stress?[['Seguir para os jardins',()=>gardenMenu(finish,game)]]:[]),['Menu principal',home],['Arena de treino',()=>start(null,true)]],home,'finish')
+ panel(dead?'ECOS DO ABISMO':game.stress?'PORTO DE NAMAR':game.fortress?'FIM DO CAPÍTULO V':game.archive?'FIM DO CAPÍTULO IV':game.forge?'FIM DO CAPÍTULO III':game.garden?'FIM DO CAPÍTULO II':'FIM DO CAPÍTULO I',title,'<p>'+desc+'</p><p>'+Math.floor(sec/60)+' min '+sec%60+' s &nbsp; · &nbsp; '+game.kills+' derrotados &nbsp; · &nbsp; '+game.deaths+' quedas</p>',dead?[['Tentar novamente',retry],['Opções',()=>options(finish)],['Menu principal',home]]:game.fortress||game.archive||game.forge||game.garden?[...(game.archive?[['Seguir para a Fortaleza',()=>fortressMenu(finish,game)]]:[]),...(game.forge?[['Seguir para o Arquivo',()=>archiveMenu(finish,game)]]:[]),...(game.garden?[['Seguir para as Forjas',()=>forgeMenu(finish,game)]]:[]),['Menu principal',home],['Repetir o chefe',game.archive?()=>start({...archiveSave,beyond:false}):retry],['Arena de treino',()=>start(null,true)]]:[...(!game.stress?[['Seguir para os jardins',()=>gardenMenu(finish,game)]]:[]),['Menu principal',home],['Arena de treino',()=>start(null,true)]],home,'finish')
  if(!game.stress)menu($('pane'),[['Arsenal',()=>inventory(finish)]],0,buttons)
 }
 function notice(msg){$('notice').textContent=msg;noticeTime=2.85}
@@ -200,12 +216,12 @@ function emit(id,val){
   if(!view.reduced&&(val.kind==='hit'||val.kind==='parry'))hitPause=Math.max(hitPause,val.kind==='parry'?.068:val.k>1?.056:.028)
  }
  if(id==='death'&&!game.stress){
-  let slot=game.archive?archiveSave:game.forge?forgeSave:game.garden?gardenSave:save
-  if(slot){slot.deaths=val;slot.time=game.time;ramOnly=!set(game.archive?'archive':game.forge?'forge':game.garden?'garden':'save',slot)}
+  let slot=game.fortress?fortressSave:game.archive?archiveSave:game.forge?forgeSave:game.garden?gardenSave:save
+  if(slot){slot.deaths=val;slot.time=game.time;ramOnly=!set(game.fortress?'fortress':game.archive?'archive':game.forge?'forge':game.garden?'garden':'save',slot)}
  }
  if(id==='save'){
-  if(val.archive)archiveSave=val;else if(val.forge)forgeSave=val;else if(val.garden)gardenSave=val;else save=val
-  ramOnly=!set(val.archive?'archive':val.forge?'forge':val.garden?'garden':'save',val)
+  if(val.fortress)fortressSave=val;else if(val.archive)archiveSave=val;else if(val.forge)forgeSave=val;else if(val.garden)gardenSave=val;else save=val
+  ramOnly=!set(val.fortress?'fortress':val.archive?'archive':val.forge?'forge':val.garden?'garden':'save',val)
  }
  if(id==='move'){game.moveName=val;game.moveUntil=game.time+1.12}
  if(id==='story'){
@@ -225,7 +241,7 @@ function emit(id,val){
 async function start(data,stress=false,fresh=false){
  if(loading)return
  loading=true;begin();clearInput();$('overlay').hidden=true;$('shade').hidden=false
- $('shade').innerHTML='<div>'+icon('sigil')+(data?.archive?'Entrando no Arquivo Inferior…':data?.forge?'Entrando nas Forjas do Abismo…':data?.garden?'Entrando nos Jardins Funerários…':'Entrando no Porto de Namar…')+'</div>'
+ $('shade').innerHTML='<div>'+icon('sigil')+(data?.fortress?'Entrando na Fortaleza do Abismo…':data?.archive?'Entrando no Arquivo Inferior…':data?.forge?'Entrando nas Forjas do Abismo…':data?.garden?'Entrando nos Jardins Funerários…':'Entrando no Porto de Namar…')+'</div>'
  await new Promise(r=>setTimeout(r,60))
  try{
  if(!view){
@@ -233,7 +249,7 @@ async function start(data,stress=false,fresh=false){
  view=new module.View($('world'));sync()
  }
  view.reset();hitPause=0;lastStep=0
- const Chapter=data?.archive?Archive:data?.forge?Forge:data?.garden?Garden:Game
+ const Chapter=data?.fortress?Fortress:data?.archive?Archive:data?.forge?Forge:data?.garden?Garden:Game
  game=new Chapter({save:data,stress,arsenal:stress?new Arsenal(arsenal.save()):arsenal,easy:config.easy},emit)
  if((!data||fresh)&&!stress)game.check()
  if(arsenalFailed||ramOnly)notice('Progresso disponível apenas nesta sessão.')
@@ -258,7 +274,7 @@ function objective(g){
   }
   if(!done)return [c.x>0?'Baú opcional à direita':'Baú opcional à esquerda',c.stage===0?m('Avance com W ou siga pela direita com D.','Use o analógico para avançar ou vire à direita.'):'Siga a trilha dourada ou continue em frente.']
  }
- if(g.forge||g.archive)return g.guide(t)
+ if(g.fortress||g.forge||g.archive)return g.guide(t)
  if(g.garden)return gardenGuide(g,t)
  if(g.stress)return ['Arena de treino','Derrote os oito guardiões.']
  switch(g.stage){
@@ -372,7 +388,7 @@ function draw(dt){
  floaters.forEach((node,i)=>{
  let f=g.foes[i];node.hidden=!f;if(!f)return
  let pos=view.screen(f,f.kind===6?2.5+f.y:f.kind===5?(f.prime?4.8:3.7):f.kind===4?2:f.kind===2?2.09+f.y:f.kind===3?3.49:f.kind?2.9:2.5);node.hidden=!pos.visible||pos.y<14
- node.classList.toggle('danger',f.mode==='warn');node.style.left=pos.x+'%';node.style.top=pos.y+'%';node.firstElementChild.style.width=f.hp/f.max*100+'%';label(node.lastElementChild,f.mode==='warn'?['Defenda!','Esquive!','Salto!','Disparo!','Salto!','Esmagar!','Mergulho!'][f.kind]:f.hp<=f.max*.42?'Finalizar':f.armor?'Placas '+f.armor:g.elapsed<4?['','Sentinela','Mastim de Sal','Cantor Vazio','Escaravelho','Carcereiro','Asa Fendida'][f.kind]:'')
+ node.classList.toggle('danger',f.mode==='warn');node.style.left=pos.x+'%';node.style.top=pos.y+'%';node.firstElementChild.style.width=f.hp/f.max*100+'%';label(node.lastElementChild,f.mode==='warn'?['Defenda!','Esquive!','Salto!','Disparo!','Salto!','Esmagar!','Mergulho!','Lança!','Eclipse!'][f.kind]:f.hp<=f.max*.42?'Finalizar':f.armor?'Placas '+f.armor:g.elapsed<4||f.kind>=7?['','Sentinela','Mastim de Sal','Cantor Vazio','Escaravelho','Carcereiro','Asa Fendida','Guarda Rubra','Tecelã do Eclipse'][f.kind]:'')
  })
 }
 const map={KeyV:'veil',KeyR:'ash',KeyC:'rage',KeyJ:'light',KeyK:'heavy',KeyF:'pull',KeyE:'act',KeyQ:'guard',Space:'jump',KeyT:'echo',ShiftLeft:'dodge',ShiftRight:'dodge',KeyW:'up',KeyS:'down',KeyD:'right',KeyA:'left',ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right'}
@@ -453,7 +469,7 @@ function simulate(t){
  let input={x:arrows.x+(pad.x||0)+Number(!!(held.right||pad.right))-Number(!!(held.left||pad.left)),s:arrows.s+(pad.s||0)+Number(!!(held.up||pad.up))-Number(!!(held.down||pad.down)),guard:held.guard||pad.guard,press:t<ignoreUntil?{}:pressed}
  game.step(1/60,input);pressed={};acc-=1/60
  let p=game.p,step=Math.floor(p.step/Math.PI)
- if(step!==lastStep&&p.run&&p.y===0&&p.dodge===0)sound(!game.garden&&width(p.s)<4?'plank':'step')
+ if(step!==lastStep&&p.run&&p.y===0&&p.dodge===0)sound(!game.fortress&&!game.garden&&width(p.s)<4?'plank':'step')
  lastStep=step
  }
  }
@@ -596,7 +612,7 @@ function inventory(back,tab=0,sel=0,msg='',ownedOnly=false){
    list+='<div class="gearRow compact">'+row('blade',gear[k].name,v,a.owned.has(k)?'Obtido':'—')+'</div>'
  }
  const stats='<div class="armStats"><span>'+icon('blade')+'Elos '+Math.round(a.damage*100)+'%</span><span>'+icon('hook')+a.chain+' golpes</span><span>'+icon('rageRune')+a.seconds+' s de Fúria</span></div>'
- const title='<div class="armTitle"><div><small>ECOS DO ABISMO &nbsp; · &nbsp; V0.6.9</small><h2>Arsenal</h2></div><div class="wallet">'+icon('fragment')+'<div>'+a.coins+'<em>Fragmentos de Eco</em></div></div></div>'
+ const title='<div class="armTitle"><div><small>ECOS DO ABISMO &nbsp; · &nbsp; V0.7.0</small><h2>Arsenal</h2></div><div class="wallet">'+icon('fragment')+'<div>'+a.coins+'<em>Fragmentos de Eco</em></div></div></div>'
  const body='<div class="portraitControls">'+exit+rotate+'</div><div class="armSheet">'+title+stats+'<div class="armTabs">'+tabs+'</div><div class="armBody">'+list+'</div><div role="status" class="armHint '+(msg?'response':'')+'">'+(arsenalFailed?'O navegador bloqueou a gravação. Progresso apenas nesta sessão.':msg||hint)+'</div></div>'
  app.classList.add('armory')
  panel('','','',[],close,'arsenal')

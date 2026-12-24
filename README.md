@@ -1,8 +1,8 @@
 # Revennent • Ecos do Abismo
 
-Jogo de ação 3D em Three.js. A versão 0.6.9 inclui o Porto de Namar, os Jardins Funerários, as Forjas do Abismo e o Arquivo Inferior. Iram pode gravar dois segundos de movimento e um golpe para projetar um Eco, ativar mecanismos e atacar junto com ele.
+Jogo de ação 3D em Three.js. A versão 0.7.0 inclui o Porto de Namar, os Jardins Funerários, as Forjas do Abismo, o Arquivo Inferior e a Fortaleza do Abismo. Iram pode gravar dois segundos de movimento e um golpe para projetar um Eco, ativar mecanismos e atacar junto com ele.
 
-[Leia o GDD completo, versão 1.2](docs/GDD-Ecos-do-Abismo.md). O documento descreve a campanha planejada. O protótipo condensa os quatro primeiros capítulos em percursos curtos. Os tempos de campanha do GDD são metas de produção.
+[Leia o GDD completo, versão 1.2](docs/GDD-Ecos-do-Abismo.md). O documento descreve a campanha planejada. O protótipo condensa os cinco primeiros capítulos em percursos curtos. Os tempos de campanha do GDD são metas de produção.
 
 [Jogar no GitHub Pages](https://jogoiarexx-blip.github.io/Revennent-ecos-do-abismo/)
 
@@ -81,7 +81,19 @@ Na raiz do projeto, execute `python -m http.server 8000` e abra [localhost:8000]
 
 No celular, use o analógico e os botões na tela. Abra o arsenal pelo ícone da couraça. No cais inicial, siga a passarela à direita para encontrar o primeiro baú.
 
-O navegador salva o progresso por endereço. Os quatro capítulos compartilham o arsenal e mantêm pontos de controle separados.
+O navegador salva o progresso por endereço. Os cinco capítulos compartilham o arsenal e mantêm pontos de controle separados.
+
+## Capítulo V · A escadaria dos falsos deuses
+
+Entre por **Fortaleza do Abismo** no menu ou escolha **Seguir para a Fortaleza** depois de sair do Arquivo. O capítulo tem cinco pontos de controle. Cada selo desligado é salvo separadamente no progresso do pátio.
+
+1. Suba os degraus pelo tapete vermelho. Salte as lâminas ou aguarde até que se recolham.
+2. No pátio, resolva as três alas em qualquer ordem. À esquerda, interaja com o brasão e enfrente a Guarda Rubra. À direita, revele o espelho com V, gire-o duas vezes com E e use R. O espelho dispensa o custo de essência.
+3. Na frente do portão duplo, grave dois segundos de imobilidade na placa esquerda com T. Vá à trava da direita, pressione T novamente e interaja com E. Puxe a Tecelã do Eclipse com F e evite o círculo de ataque.
+4. Cruze o portão central e a segunda escadaria. Interaja com o altar para enfrentar o Arconte Veyr. Apare o Juramento, contorne a guarda, saia da linha da investida e ataque quando as placas se abrirem. Nas fases seguintes, recue do anel de expulsão e esquive do corte.
+5. A primeira vitória sobre Veyr rende 200 fragmentos. Esta versão termina com a abertura do caminho para o Coração.
+
+No celular, use os botões das habilidades ou a ação contextual junto aos mecanismos.
 
 ## Capítulo IV · As memórias submersas
 

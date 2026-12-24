@@ -2,12 +2,13 @@ import {Mesh,PlaneGeometry,ShaderMaterial,Vector3} from '../../vendor/three/thre
 
 // Cores em sRGB de 8 bits compartilhadas com o renderizador de CPU.
 const seas={
+ fortress:{deep:[58,24,40],crest:[154,63,67],glint:[255,204,124],mist:[183,148,145],drift:.5},
  port:    {deep:[6,37,54],crest:[25,112,123],glint:[255,196,112],mist:[137,150,154],drift:1},
  garden:  {deep:[9,38,36],crest:[53,114,83],glint:[218,243,156],mist:[82,108,101],drift:.57},
  archive: {deep:[19,22,59],crest:[69,80,148],glint:[124,230,255],mist:[103,100,142],drift:.72},
  forge:   {deep:[88,22,26],crest:[223,56,12],glint:[255,183,52],mist:[132,60,42],drift:.43,lava:true}
 }
-export const tideFor=g=>g.forge?seas.forge:g.archive?seas.archive:g.garden?seas.garden:seas.port
+export const tideFor=g=>g.fortress?seas.fortress:g.forge?seas.forge:g.archive?seas.archive:g.garden?seas.garden:seas.port
 
 const vertexShader=`
 uniform float clock;
