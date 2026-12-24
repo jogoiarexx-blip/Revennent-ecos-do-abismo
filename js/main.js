@@ -1,10 +1,11 @@
+import {chapterNumber,bossStatus,ratio,skillStatus,stickAxes} from './hud.js'
 import {Resolution} from './render/resolution.js'
 import {Game,width,areas,dist,weight,stone,altar,brake,west,east} from './game/game.js'
 import {Garden,liveFires,plate,lens} from './game/garden.js'
 import {begin,volume,sound,music} from './audio.js'
 import {Arsenal,gear,forge,caches,pad as prismPlate} from './game/arsenal.js'
-import {Forge,signals} from './game/forge.js'
-import {Archive,calls,seal as archiveSeal,memory as lastBoat} from './game/archive.js'
+import {Forge} from './game/forge.js'
+import {Archive,seal as archiveSeal,memory as lastBoat} from './game/archive.js'
 const $=id=>document.getElementById(id)
 const icon=id=>'<svg aria-hidden="true"><use href="#'+id+'"/></svg>'
 const key='revennent-namar-1'
@@ -26,7 +27,7 @@ arsenal.restorePortions(save,gardenSave)
 let held={},pressed={},pad={},lastPad={},joy=null,ignoreUntil=0,padSelect=0
 let arrows={x:0,s:0}
 const control=[['light','blade','Ataque leve'],['heavy','heavy','Ataque pesado'],['dodge','dash','Esquiva'],['guard','guard','Defesa'],['echo','sigil','Eco'],['jump','jump','Salto'],['pull','hook','Elo de Atração'],['ash','ashRune','Pulso de Cinzas'],['rage','rageRune','Fúria do Eco'],['veil','eye','Véu de Ressonância']]
-$('abilities').innerHTML=control.map(([n,i,l])=>'<button class="'+n+'" data-skill="'+n+'" aria-label="'+l+'">'+icon(i)+'</button>').join('')
+$('abilities').innerHTML=control.map(([n,i,l])=>'<button class="'+n+'" data-skill="'+n+'" aria-label="'+l+'">'+icon(i)+'<small aria-hidden="true"></small></button>').join('')
 $('motes').innerHTML=Array.from({length:46},()=>'<i style="left:'+Math.random()*98+'%;animation-duration:'+(5+Math.random()*10)+'s;animation-delay:-'+Math.random()*14+'s;opacity:'+Math.random()+'"></i>').join('')
 for(let i=0;i<8;i++)$('floaters').insertAdjacentHTML('beforeend','<div class="foe" hidden><b></b><em></em></div>')
 function sync(){
@@ -301,13 +302,18 @@ function gardenGuide(g,touch){
  if(g.stage===9)return ['Atravesse a cisterna',g.letter?'Avance para o anel funerário.':'Procure a memória de Nara à direita.']
  return ['Entre no santuário da seiva','Acenda dois braseiros para expor o coração da árvore.']
 }
-const veilButton=document.querySelector('#abilities .veil')
+const skillButtons=Object.fromEntries([...$('abilities').children].map(b=>[b.dataset.skill,b]))
+const veilButton=skillButtons.veil
+const windup=$('windup').firstElementChild
 const rageButton=document.querySelector('#abilities .rage'),ashButton=document.querySelector('#abilities .ash')
 const floaters=[...$('floaters').children],mission=document.querySelector('.mission')
 function label(node,value){if(node.textContent!==value)node.textContent=value}
 function draw(dt){
  let g=game,p=g.p,b=g.boss,e=g.e;noticeTime-=dt;shieldTime-=dt;bannerTime-=dt
- $('life').style.transform='scaleX('+p.hp/g.hpmax+')';$('energy').style.transform='scaleX('+p.mana/100+')'
+ label($('hpText'),'Vida  '+Math.ceil(p.hp)+' / '+g.hpmax)
+ label($('manaText'),'Essência  '+Math.floor(p.mana))
+ $('hud').classList.toggle('critical',p.hp<=g.hpmax*.25)
+ $('life').style.transform='scaleX('+ratio(p.hp,g.hpmax)+')';$('energy').style.transform='scaleX('+ratio(p.mana,100)+')'
  $('pain').style.opacity=p.flash*2.67
  $('anger').style.transform='scaleX('+(p.rage?p.rage/g.arsenal.seconds:p.fury/100)+')'
  label($('furyState'),p.rage?'Fúria   '+Math.ceil(p.rage)+' s':p.fury>=100?'Fúria pronta':'')
@@ -317,21 +323,35 @@ function draw(dt){
  label($('veilState'),g.slow?'Véu  '+g.slow.toFixed(1)+' s':'')
  label($('moveName'),g.moveUntil>g.time?g.moveName:'')
  rage.hidden=p.fury<100&&!p.rage;ash.hidden=!g.torch
- ash.style.opacity=p.ash>0?.45:1
- label($('bossName'),b?.glass?'Leviatã de Vidro':b?.smith?'Ferreiro sem Rosto':b?.tree?'Mãe das Raízes':'Vigia das Marés')
+ if(config.touch){
+  skillButtons.echo.hidden=!g.counter
+  const status=skillStatus(g)
+  for(const key in status){
+   const button=skillButtons[key]
+   label(button.lastElementChild,status[key])
+   button.classList.toggle('waiting',!!status[key]&&key!=='echo'||key==='echo'&&e.cd>0&&!e.ghost)
+   button.classList.toggle('cost',status[key]==='30'||status[key]==='35')
+  }
+ }
  label($('echoState'),!g.counter?'':e.rec?'Gravando  '+(2-e.age).toFixed(1)+' s':e.ghost?'Eco ativo  '+Math.ceil(5-e.play)+' s':e.frames?'Projetar  '+Math.ceil(e.ttl)+' s':e.cd>0?'Eco em '+Math.ceil(e.cd)+' s':'Eco disponível')
  $('banner').style.opacity=bannerTime>0?1:0;$('notice').hidden=noticeTime<=0
  label($('hitCount'),p.combo>.1&&p.n>1?p.n+' golpes':'')
  let [task,tip]=objective(g)
  label($('area'),g.bridge?'Ponte das raízes':areas[g.stage]);label($('goal'),task);label($('guide'),tip);$('bossInfo').hidden=!b;mission.hidden=!!b
- if(b)$('bossFill').style.transform='scaleX('+b.hp/b.max+')'
- if(b&&!b.tree&&!b.glass&&!b.smith){label($('warning'),b.state==='wind'?{punho:'Punho • Esquive',braço:'Varredura • Defenda',onda:'Onda • Salte',sal:'Estilhaços • Saia das marcas'}[b.type]:b.state==='weak'?'Vulnerável  '+Math.ceil(b.t)+' s':b.state==='change'?'Fase II':'')}
- if(b?.tree){
-  let call={lança:'Lança • Saia da linha',abraço:'Abraço • Fique no corredor',semeadura:'Cinzas • Saia dos círculos',chamado:'Mastins a caminho'}
-  label($('warning'),['','I','II','III'][b.phase]+'   ·   '+(b.open?'Vulnerável por '+Math.ceil(b.open)+' s':b.state==='wind'?call[b.type]:'Braseiros   '+liveFires(b)+' / 2'))
+ if(b){
+  const status=bossStatus(g)
+  label($('bossName'),status.name)
+  label($('phase'),status.phase)
+  label($('bossPct'),Math.ceil(status.hp*100)+'%')
+  label($('warning'),status.text)
+  if($('bossInfo').dataset.state!==status.state)$('bossInfo').dataset.state=status.state
+  $('bossFill').style.transform='scaleX('+status.hp+')'
+  windup.style.transform='scaleX('+status.progress+')'
+ }else{
+  label($('chapterNo'),g.stress?'Treino':'Cap. '+chapterNumber(g.stage))
+  const n=g.foes.length
+  label($('foeCount'),n?n+(n===1?' inimigo':' inimigos'):'')
  }
- if(b?.glass)label($('warning'),g.crossing?'Travessia • '+Math.ceil(g.crossing)+' s':['','I','II','III'][b.phase]+'  ·  '+(b.state==='wind'?calls[b.type]:b.state==='open'?'Vulnerável • '+Math.ceil(b.t)+' s':'Observe a cabeça'))
- if(b?.smith)label($('warning'),['','I','II','III'][b.phase]+'  ·  '+(b.state==='wind'||b.state==='fire'?signals[b.type]:b.phase===3?'Núcleo aberto':b.open?'Vulnerável • '+Math.ceil(b.open)+' s':'Ruptura '+b.stagger+'/4'))
  let recent=g.lastDrop&&g.time-g.lastDrop.at<2.4
  $('drop').hidden=!recent
  if(recent&&$('drop').dataset.at!==g.lastDrop.at+'-'+g.arsenal.coins){
@@ -341,7 +361,7 @@ function draw(dt){
  floaters.forEach((node,i)=>{
  let f=g.foes[i];node.hidden=!f;if(!f)return
  let pos=view.screen(f,f.kind===6?2.5+f.y:f.kind===5?(f.prime?4.8:3.7):f.kind===4?2:f.kind===2?2.09+f.y:f.kind===3?3.49:f.kind?2.9:2.5);node.hidden=!pos.visible||pos.y<14
- node.style.left=pos.x+'%';node.style.top=pos.y+'%';node.firstElementChild.style.width=f.hp/f.max*100+'%';label(node.lastElementChild,f.mode==='warn'?['Defenda!','Esquive!','Salto!','Disparo!','Salto!','Esmagar!','Mergulho!'][f.kind]:f.hp<=f.max*.42?'Finalizar':f.armor?'Placas '+f.armor:g.elapsed<4?['','Sentinela','Mastim de Sal','Cantor Vazio','Escaravelho','Carcereiro','Asa Fendida'][f.kind]:'')
+ node.classList.toggle('danger',f.mode==='warn');node.style.left=pos.x+'%';node.style.top=pos.y+'%';node.firstElementChild.style.width=f.hp/f.max*100+'%';label(node.lastElementChild,f.mode==='warn'?['Defenda!','Esquive!','Salto!','Disparo!','Salto!','Esmagar!','Mergulho!'][f.kind]:f.hp<=f.max*.42?'Finalizar':f.armor?'Placas '+f.armor:g.elapsed<4?['','Sentinela','Mastim de Sal','Cantor Vazio','Escaravelho','Carcereiro','Asa Fendida'][f.kind]:'')
  })
 }
 const map={KeyV:'veil',KeyR:'ash',KeyC:'rage',KeyJ:'light',KeyK:'heavy',KeyF:'pull',KeyE:'act',KeyQ:'guard',Space:'jump',KeyT:'echo',ShiftLeft:'dodge',ShiftRight:'dodge',KeyW:'up',KeyS:'down',KeyD:'right',KeyA:'left',ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right'}
@@ -388,8 +408,8 @@ surface.onpointerdown=e=>{
 surface.onpointermove=e=>{
  if(e.pointerId!==joy)return
  let rect=stick.getBoundingClientRect(),r=rect.width*.35,x=e.clientX-rect.left-rect.width/2,y=e.clientY-rect.top-rect.height/2
- let d=Math.max(Math.hypot(x,y),r)
- arrows={x:x/d,s:-y/d};stick.firstElementChild.style.transform='translate('+x/d*r+'px,'+y/d*r+'px)'
+ arrows=stickAxes(x,y,r)
+ stick.firstElementChild.style.transform='translate('+arrows.x*r+'px,'+(-arrows.s*r)+'px)'
 }
 surface.onpointerup=surface.onpointercancel=surface.onlostpointercapture=e=>{if(e.pointerId!==joy)return;joy=null;arrows={x:0,s:0};stick.firstElementChild.style.transform=''}
 function readPad(){
@@ -543,7 +563,7 @@ function inventory(back,tab=0,sel=0,msg=''){
    list+='<div class="gearRow compact">'+row('blade',gear[k].name,v,a.owned.has(k)?'Obtido':'—')+'</div>'
  }
  const stats='<div class="armStats"><span>'+icon('blade')+'Dano '+Math.round(a.damage*100)+'%</span><span>'+icon('hook')+a.chain+' golpes</span><span>'+icon('rageRune')+a.seconds+' s de Fúria</span></div>'
- const title='<div class="armTitle"><div><small>ECOS DO ABISMO &nbsp; · &nbsp; V0.6.5</small><h2>Arsenal</h2></div><div class="wallet">'+icon('fragment')+'<div>'+a.coins+'<em>Fragmentos de Eco</em></div></div></div>'
+ const title='<div class="armTitle"><div><small>ECOS DO ABISMO &nbsp; · &nbsp; V0.6.6</small><h2>Arsenal</h2></div><div class="wallet">'+icon('fragment')+'<div>'+a.coins+'<em>Fragmentos de Eco</em></div></div></div>'
  const body='<div class="portraitControls">'+exit+rotate+'</div><div class="armSheet">'+title+stats+'<div class="armTabs">'+tabs+'</div><div class="armBody">'+list+'</div><div role="status" class="armHint '+(msg?'response':'')+'">'+(arsenalFailed?'O navegador bloqueou a gravação. Progresso apenas nesta sessão.':msg||hint)+'</div></div>'
  app.classList.add('armory')
  panel('','','',[],close,'arsenal')

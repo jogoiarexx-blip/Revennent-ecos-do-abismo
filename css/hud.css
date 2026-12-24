@@ -1,0 +1,109 @@
+/* Vida e recursos */
+#hud{--ink:#06151eeb;--edge:#e5bb7766;--accent:#f5cc88;font-variant-numeric:tabular-nums}
+.stats{left:max(1.5vw,env(safe-area-inset-left));top:var(--y);padding:7px 15px 9px 4px;gap:7px;background:linear-gradient(100deg,transparent,#04151bec 18%,#071c24ca 92%,transparent);filter:none}
+.stats .rune{width:clamp(38px,4.6vw,68px);height:auto;aspect-ratio:1;filter:drop-shadow(0 0 5px #e7a55244)}
+.stats .bars{width:clamp(166px,17vw,285px);margin:0}
+.readout,.bossTitle,.location{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.readout{font-size:clamp(12px,1vw,16px);margin-bottom:5px;line-height:1.1}
+#hpText{font-weight:400;color:#ffe0c7}
+#manaText{color:#95f7ed}
+#hud .bar{box-shadow:0 1px 3px #0008;background:#020c12;outline:1px solid #bf9b65b0;transform:skewX(-16deg)}
+#hud .health{height:12px}
+#life,#bossFill{background:linear-gradient(90deg,#9b2630,#e25441 76%,#ffab70)}
+#hud .mana,#hud .fury{height:6px;margin-top:5px;padding:1px;outline-color:#7eaaad80}
+#hud .mana{width:93%}
+#hud .fury{width:72%;outline-color:#ddb67566}
+#energy{background:linear-gradient(90deg,#167d8b,#78ffed)}
+.critical #hpText{color:#ff9d87}
+#hud.critical .health{outline-color:#ff7c5d;box-shadow:0 0 9px #ef503882}
+#echoState,#furyState{left:0;margin:0;top:calc(100% + 11px);background:linear-gradient(90deg,#03171de6,#04131c77);padding:2px 8px;border-left:2px solid currentColor;font-size:clamp(11px,1vw,15px)}
+#furyState{top:calc(100% + 13px + 1.9em)}
+#echoState:empty,#furyState:empty,#foeCount:empty{display:none}
+#echoState:empty+#furyState{top:calc(100% + 11px)}
+/* Objetivo e chefe */
+.mission,#bossInfo{background:linear-gradient(90deg,transparent,#05151bea 15% 85%,transparent);padding:7px 2vw 9px;top:var(--y);width:40vw;max-width:40vw}
+.location{justify-content:center;gap:12px}
+#chapterNo,#phase,#foeCount{font-size:clamp(10px,.9vw,14px);text-transform:uppercase;letter-spacing:.12em;color:var(--accent);white-space:nowrap}
+#area,#bossInfo #bossName{font-size:clamp(18px,1.85vw,30px);line-height:1.1}
+#chapterNo{border-right:1px solid var(--edge);padding-right:10px}
+#goal{font-size:clamp(13px,1.18vw,18px);display:inline;color:#fff7dd}
+#foeCount:not(:empty){display:inline-block;margin-left:9px;letter-spacing:.04em;color:#ffb092}
+#bossInfo{--signal:#ffdd99}
+#bossInfo[data-state=danger]{--signal:#ffab83}
+#bossInfo[data-state=open]{--signal:#86ffec}
+#bossPct{font-weight:400;font-size:14px;color:#ffdbb6}
+#bossInfo .bar{position:relative;width:100%;height:11px;margin:7px 0 3px}
+#bossInfo .bar:after{content:'';position:absolute;inset:1px;background:repeating-linear-gradient(90deg,transparent 0 calc(10% - 1px),#100b117a calc(10% - 1px) 10%)}
+#windup{height:3px}
+#windup i{display:block;height:100%;background:var(--signal);transform-origin:left}
+#warning{background:none;padding:3px 0 0;color:var(--signal);font-weight:400}
+.foe.danger em{background:#40170df2;color:#ffe4ad;border:1px solid #ff9959;padding:1px 7px;border-radius:3px;bottom:8px}
+.foe.danger b{background:#ff9455}
+#hud:has(#bossInfo:not([hidden])) #banner{display:none}
+#guide{border-block:1px solid transparent;border-image:linear-gradient(90deg,transparent,var(--edge),transparent) 1}
+#hud #act{border-radius:3px;min-height:42px;max-width:86vw;white-space:normal}
+#hud #act:active{transform:translateX(-50%) scale(.97)}
+/* Os botões mantêm o lugar mesmo quando uma habilidade está oculta. */
+.mobile #abilities{
+ --size:clamp(42px,min(6.7vw,12vh),68px);
+ display:grid;grid-template-areas:"veil ash rage ." "pull echo heavy light" "jump guard dodge light";
+ grid-template-columns:repeat(4,var(--size));grid-template-rows:repeat(3,var(--size));
+ gap:clamp(5px,1vh,10px);width:max-content;height:auto;
+ bottom:max(3vh,env(safe-area-inset-bottom));right:max(3vw,env(safe-area-inset-right))
+}
+#abilities .veil{grid-area:veil}
+#abilities .ash{grid-area:ash}
+#abilities .rage{grid-area:rage}
+#abilities .pull{grid-area:pull}
+#abilities .echo{grid-area:echo}
+#abilities .heavy{grid-area:heavy}
+#abilities .light{grid-area:light;align-self:center}
+#abilities .guard{grid-area:guard}
+#abilities .dodge{grid-area:dodge}
+#abilities .jump{grid-area:jump}
+.mobile #abilities button{position:relative;inset:auto;width:var(--size);height:var(--size);touch-action:none;box-shadow:inset 0 0 0 3px #06111a80,0 2px 6px #0006}
+.mobile #abilities .light{background:#634021df;color:#fff1c7}
+.mobile #abilities .light svg{width:72%;height:72%}
+.mobile #abilities button.down{background:#a36228;transform:scale(.94)}
+#abilities small:not(:empty){position:absolute;bottom:-2px;right:-2px;padding:0 4px;min-width:18px;background:#061821;color:#f3f1cd;border:1px solid var(--edge);border-radius:7px;font-size:12px;line-height:16px}
+#abilities .waiting svg{opacity:.45}
+#abilities .cost small{color:var(--teal)}
+#move{touch-action:none}
+#stick{box-shadow:inset 0 0 0 6px #05182342;background:radial-gradient(circle,#071823b0,#00131955)}
+#stick div{background:radial-gradient(circle at 40% 30%,#eac687bd,#5c4424bb)}
+@media(max-width:940px){
+ .stats{gap:2px;padding-right:8px}
+ .stats .bars{width:155px}
+ .readout{font-size:11px}
+ .stats .rune{width:32px}
+ #bossInfo #bossName,#area{font-size:17px}
+ #bossPct{font-size:12px}
+ #goal,#warning{font-size:13px}
+ .mission,#bossInfo{width:39vw;max-width:39vw}
+}
+@media(orientation:landscape){
+ .mobile #guide{left:42%;max-width:35%;font-size:clamp(12px,1.8vw,16px);bottom:3%}
+ .mobile #hud #act{left:42%;max-width:32%;bottom:7%}
+ .mobile #move{right:55%}
+}
+@media(orientation:landscape) and (max-width:700px){
+ .stats .rune,#chapterNo{display:none}
+ .stats{background:#04151bbd}
+ .mission,#bossInfo{left:56%;width:42vw;max-width:42vw}
+ .mobile #abilities{--size:clamp(37px,7vw,44px)}
+ .mobile #guide{left:40%;max-width:33%}
+ #notice{top:31%;font-size:12px}
+}
+@media(orientation:portrait){
+ .mission,#bossInfo{top:calc(var(--y) + 108px);width:94vw;max-width:94vw;padding-inline:7vw}
+ #hud:has(#echoState:empty):has(#furyState:empty) :is(.mission,#bossInfo){top:calc(var(--y) + 68px)}
+ #banner{display:none}
+ #hud #notice{top:30%;max-width:90vw;font-size:14px}
+ .mobile #abilities{--size:clamp(38px,12.5vw,60px)}
+ .mobile #guide,.mobile #hud #act{bottom:calc(max(3vh,env(safe-area-inset-bottom)) + clamp(135px,39vw,195px) + 22px);max-width:93%}
+ .mobile #stick{left:18vw;top:80%;width:26vw;height:26vw}
+ .mobile #move{right:58%}
+ #hitCount,#moveName{top:36%}
+ #veilState{top:33%}
+}
+@media(prefers-reduced-motion:reduce){#hud .bar i{transition:none}}

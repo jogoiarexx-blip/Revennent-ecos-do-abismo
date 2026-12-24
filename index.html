@@ -2,10 +2,11 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#09171c"><title>Revennent • Ecos do Abismo | V0.6.5</title>
+<meta name="theme-color" content="#09171c"><title>Revennent • Ecos do Abismo | V0.6.6</title>
 <link rel="stylesheet" href="./css/style.css">
 <link rel="preload" href="./assets/images/porto.webp" as="image" fetchpriority="high">
 <link rel="preload" href="./assets/fonts/CormorantGaramond_700Bold.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="./css/hud.css">
 </head>
 <body>
 <svg style="width:0;height:0;position:absolute" xmlns="http://www.w3.org/2000/svg"><defs>
@@ -39,9 +40,9 @@
 <div id="world"></div>
 <div id="hud" hidden>
  <div class="vignette"></div><output id="meter" hidden></output><div id="pain"></div>
- <div class="stats"><svg class="rune"><use href="#sigil"/></svg><div class="bars"><div class="health bar"><i id="life"></i></div><div class="mana bar"><i id="energy"></i></div><div class="fury bar"><i id="anger"></i></div><div id="echoState"></div><div id="furyState"></div></div></div>
- <div class="mission"><div id="area"></div><div id="goal"></div></div>
- <div id="bossInfo" hidden><span id="bossName">Vigia das Marés</span><div class="bar"><i id="bossFill"></i></div><strong id="warning"></strong></div>
+ <div class="stats"><svg class="rune"><use href="#sigil"/></svg><div class="bars"><div class="readout"><b id="hpText"></b><span id="manaText"></span></div><div class="health bar"><i id="life"></i></div><div class="mana bar"><i id="energy"></i></div><div class="fury bar"><i id="anger"></i></div><div id="echoState"></div><div id="furyState"></div></div></div>
+ <div class="mission"><div class="location"><small id="chapterNo"></small><div id="area"></div></div><div id="goal"></div><small id="foeCount"></small></div>
+ <div id="bossInfo" hidden><div class="bossTitle"><small id="phase"></small><span id="bossName"></span><b id="bossPct"></b></div><div class="bar"><i id="bossFill"></i></div><div id="windup"><i></i></div><strong id="warning" role="status"></strong></div>
  <div id="floaters"></div><div id="banner" aria-hidden="true"></div><div id="notice"></div><div id="guide"></div>
  <div id="drop" hidden></div><div id="helpLine"></div><div id="veilState"></div><div id="moveName"></div><div id="hitCount"></div>
  <button id="act" hidden></button>
