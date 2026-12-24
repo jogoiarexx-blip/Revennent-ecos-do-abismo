@@ -271,7 +271,7 @@ export class Game{
  if(heavy&&this.cache?.id==='claw'&&!this.cracked&&!this.arsenal.owned.has('claw')&&dist(a,this.cache)<reach){
   this.cracked=true;this.pulse('fall',this.cache);this.emit('say','O lacre se partiu.')
  }
- this.pulse(ghost?'eslash':heavy?'smash':'slash',a,a.dir)
+ this.pulse(ghost?'eslash':heavy?'smash':'slash',a,a.dir,a.action?.hammer?{hammer:true}:undefined)
  for(let f of [...this.foes,this.boss]){
  if(!f||f.hp<=0)continue
  if(dist(a,f)<reach+(f===this.boss?1.9:.35)&&(sweep||facing(a,f)>(heavy?-.5:-.12)||dist(a,f)<1)){

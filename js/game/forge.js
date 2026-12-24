@@ -168,8 +168,9 @@ export class Forge extends Game{
   if(b.state==='wind'||b.state==='fire'){
    const type=b.type
    if(type==='drop'||type==='double'){
-    this.pulse('smash',b.aim,0)
-    if(dist(p,b.aim)<(type==='drop'?3.4:2.5)&&p.y<.8){
+    const radius=type==='drop'?3.4:2.5
+    this.pulse('smash',b.aim,0,{ground:true,radius})
+    if(dist(p,b.aim)<radius&&p.y<.8){
      if(type==='double'&&p.guard&&p.block<=.17){p.riposte=.75;this.pulse('parry',p);p.inv=.38}
      else this.hurt(b,type==='drop'?30:16,false)
     }

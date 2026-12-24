@@ -1,3 +1,4 @@
+import {contact,trailStrength,cameraPulse} from './combat.js'
 import {prepareSurface,lightChapter} from './finish.js'
 import {resizeSurface} from './resolution.js'
 import {createArchive} from './archive-view.js'
@@ -265,18 +266,26 @@ function ribbon(root,color,opacity){
  geo.setIndex(idx)
  let strip=mesh(root,geo,arcMat(color,opacity),0,0,0)
  strip.frustumCulled=false;strip.renderOrder=4
- return {strip,draw(a,chain,side,y,inner){
-  strip.visible=true
-  for(let j=0;j<=segments;j++){
-   let u=j/segments,q=swing(a,chain,side,a.t-(a.type==='heavy'?.139:.106)*u)
-   let width=(1-u)*q.power*(inner?.056:.35)
-   let x=q.x*q.power,z=q.z*q.power,h=y+q.y
-   let rad=1-width*.42
-   attr.setXYZ(j*2,x,h,z)
-   attr.setXYZ(j*2+1,x*rad,h+(q.heavy?width:-width*.48),z*rad+(q.heavy?width:0))
-  }
-  attr.needsUpdate=true
- }}
+ return {strip,attr,segments}
+}
+function drawTrail(wake,edge,a,chain,side,y,hand,strength){
+ const n=wake.segments
+ wake.strip.visible=edge.strip.visible=true
+ wake.strip.material.opacity=.48*strength
+ edge.strip.material.opacity=.97*strength
+ for(let j=0;j<=n;j++){
+  const u=j/n,q=swing(a,chain,side,a.t-(a.type==='heavy'?.139:.106)*u)
+  const x=hand.x+(q.x-hand.x)*q.power
+  const z=hand.z-.11+(q.z-hand.z+.11)*q.power
+  const h=hand.y-.16+(y+q.y-hand.y+.16)*q.power
+  const width=(1-u*u)*q.power*(q.heavy?.43:.32)
+  const dx=-x*width*.42,dy=q.heavy?width:-width*.48,dz=-z*width*.42+(q.heavy?width:0)
+  wake.attr.setXYZ(j*2,x,h,z)
+  edge.attr.setXYZ(j*2,x,h,z)
+  wake.attr.setXYZ(j*2+1,x+dx,h+dy,z+dz)
+  edge.attr.setXYZ(j*2+1,x+dx*.16,h+dy*.16,z+dz*.16)
+ }
+ wake.attr.needsUpdate=edge.attr.needsUpdate=true
 }
 function resonance(root,arm,i,bake,ghost){
  const chroma=ghost?0x6bffff:0x36e6e7
@@ -319,9 +328,10 @@ function resonance(root,arm,i,bake,ghost){
   cord.position.copy(hand).lerp(end,.5);line.subVectors(end,hand)
   cord.scale.y=line.length();cord.quaternion.setFromUnitVectors(up,line.normalize())
   wake.strip.visible=edge.strip.visible=false
-  if(q?.power>.46&&a.t>a.impact-(q.heavy?.083:.061)&&a.t<a.impact+(q.heavy?.205:.142)){
+  const strength=q?.power?trailStrength(a,q.power,q.heavy):0
+  if(strength>0){
    wake.strip.material.color.setHex(q.heavy&&!ghost?0xffb54a:chroma)
-   wake.draw(a,o.chain,i,y,false);edge.draw(a,o.chain,i,y,true)
+   drawTrail(wake,edge,a,o.chain,i,y,hand,strength)
   }
  }
 }
@@ -729,7 +739,7 @@ export class View {
  this.target=group(scene)
  cyl(this.target,fire,0,.45,0,.22,0.0001,.5,4)
  let halo=tor(this.target,fire,0,.94,0,.29,.11);halo.rotation.z=PI*.25;flare(this.target,0,.7,0,1.65)
- this.effects=Array.from({length:9},()=>({life:0,small:arc(scene,3.1),big:arc(scene,3.8),enemy:arc(scene,2.43,PI,0xe18545),link:box(scene,glow,0,0,0,.055,.055,1)}))
+ this.effects=Array.from({length:9},()=>({life:0,ring:arc(scene,1,tau),enemy:arc(scene,2.43,PI,0xe18545),link:box(scene,glow,0,0,0,.055,.055,1)}))
  this.particles=Array.from({length:120},()=>{let m=ball(scene,fire,0,0,0,.052);m.visible=false;return {life:0,m}})
  this.pt=0;this.et=0;this.spray=new V()
  let geo=new T.BufferGeometry(),dust=[]
@@ -737,42 +747,56 @@ export class View {
  geo.setAttribute('position',new T.Float32BufferAttribute(dust,3));this.dust=new T.Points(geo,new T.PointsMaterial({color:0xffdea3,size:.065,opacity:.76,transparent:true}));scene.add(this.dust)
  this.resize();this.reset()
  }
- reset(){this.snap=true;this.burst=0;if(this.renderer.software)this.renderer.last=null;this.shake=0;for(let f of [...this.effects,...this.particles])f.life=0}
+ reset(){this.snap=true;this.burst=0;if(this.renderer.software)this.renderer.last=null;this.shake=0;this.pulseAge=1;this.pulsePower=0;for(let f of [...this.effects,...this.particles])f.life=0}
  resize(){
  let w=max(1,innerWidth),h=max(1,innerHeight);this.camera.aspect=w/h;this.camera.fov=w/h<.9?65:53;this.camera.updateProjectionMatrix()
  resizeSurface(this.renderer,w,h,devicePixelRatio||1,this.low,this.auto)
  }
  fx(info){
- let {kind,x,s,y,k,other}=info
+ const {kind,k,other}=info
+ const {x,s,y}=contact(info)
+ const block=kind==='guard'||kind==='parry'
+ const ground=kind==='smash'||kind==='impact'
+ if(!this.reduced&&(kind==='hit'||kind==='parry'||kind==='smash')){
+  const force=kind==='parry'?.034:kind==='smash'?.026:k>1?.021:.012
+  if(this.pulseAge>.09||force>=this.pulsePower){this.pulseAge=0;this.pulsePower=force}
+ }
  if(['ash','crush','sever','rage'].includes(kind)){
   this.burst=.41;this.spin=kind;this.inferno.position.set(x,.08,-s);this.inferno.rotation.y=-k
   if(!this.reduced)this.shake=.146
  }
- if(['hit','hurt','impact','fall','parry'].includes(kind))this.shake=this.reduced?0:kind==='hit'?.078*k:.157
- if(['badslash','link'].includes(kind)){
+ if(['hit','hurt','impact','fall','parry'].includes(kind))this.shake=this.reduced?0:max(this.shake,kind==='hit'?.078*k:.157)
+ if(block||ground||kind==='badslash'||kind==='link'){
  let e=this.effects[(this.et++)%this.effects.length]
- for(let m of [e.small,e.big,e.enemy,e.link])m.visible=false
- let obj=e.obj=kind==='link'?e.link:kind==='badslash'?e.enemy:kind==='smash'?e.big:e.small
+ for(let m of [e.ring,e.enemy,e.link])m.visible=false
+ let obj=e.obj=kind==='link'?e.link:kind==='badslash'?e.enemy:e.ring
  obj.visible=true;e.life=e.total=kind==='link'?.34:.219
- if(kind==='link'){
+ if(obj===e.ring){
+  const parry=kind==='parry'
+  e.total=e.life=parry?.32:ground?.29:.2
+  e.radius=parry?1.32:block?.79:(other?.radius??1.58)
+  obj.position.set(x,block?y+1.16:.08,-s)
+  obj.rotation.set(block?PI/2:0,0,0)
+  obj.children[0].material.color.setHex(parry?0x69fff3:block?0xffe8a2:kind==='impact'||other?.ground?0xff6934:0xffc35c)
+ }else if(kind==='link'){
  let a=new V(x,1.34,-s),b=other.phase?this.boss.hammer.position.clone():new V(other.x,1,-other.s)
  obj.position.copy(a).lerp(b,.5);obj.scale.z=a.distanceTo(b);obj.lookAt(b)
  }else{
  obj.position.set(x,y+1,-s);obj.rotation.set(.15,-k,.22,'YXZ');obj.scale.setScalar(kind==='badslash'&&!this.garden&&!this.archive&&s>100?2.76:1)
- obj.children[0].material.color.setHex(kind==='badslash'?0xff632c:kind==='smash'?0xffd788:0x76fff3)
+ obj.children[0].material.color.setHex(0xff632c)
  }}
  let hit=kind==='hit'||kind==='parry'||kind==='impact'
  let num=['fall','crush','sever','rage','ash'].includes(kind)?39:hit?k>1?29:16:kind==='dash'?5:kind==='wave'?50:kind==='slash'||kind==='eslash'?4:13
- if(hit&&other?.giant){y=3.01;s-=1.81}
- if(hit&&other&&!other.giant){x+=(other.x-x)*.09;s+=(other.s-s)*.09}
- if(kind==='smash'){x+=sin(k)*3.19;s+=cos(k)*3.19;y=-.58}
+ if(this.low||this.renderer.software)num=Math.ceil(num*.6)
+ const directional=kind==='hit'&&other&&!other.giant
+ const angle=directional?Math.atan2(x-other.x,other.s-s):0
  for(let j=0;j<num;j++){
- let v=this.particles[this.pt++%this.particles.length],a=rng()*tau,r=rng()*4
+ let v=this.particles[this.pt++%this.particles.length],a=directional&&j%3?angle+(rng()-.5)*1.6:rng()*tau,r=rng()*4
  v.life=.15+rng()*.46
  v.vx=sin(a)*r;v.vz=cos(a)*r;v.vy=rng()*5
- v.streak=hit||kind==='smash'||kind==='crush'||kind==='sever'
+ v.streak=block||hit||kind==='smash'||kind==='crush'||kind==='sever'
  if(v.streak){v.vx*=1.53;v.vz*=1.53;v.vy*=1.3;v.life*=.78}
- v.m.position.set(x,y+.73,-s)
+ v.m.position.set(x,y+(block?1.16:.73),-s)
  if(kind==='wave'){v.m.position.x=rng()*16-8;v.vz=26}
  v.m.material=hit&&j%3===0?bright:kind==='hurt'||kind==='badslash'?angry:['echo','dash','slash','eslash','parry','wave'].includes(kind)?glow:fire
  }}
@@ -866,7 +890,11 @@ export class View {
  if(!this.at)this.at=new V()
  if(g.archive&&g.boss&&!g.crossing)target.x=p.x*.76+g.boss.x*.24
  this.at.lerp(new V(g.archive&&g.boss&&!g.crossing?target.x:p.x*(branch?1:tree?.53:b?.46:.91),tree?2.05:b?3.14:.85+.97*intro,-mid),a)
- this.shake*=Math.exp(-dt*12)
+ this.pulseAge+=dt
+ if(this.reduced){this.shake=0;this.pulsePower=0}
+ const zoom=1+cameraPulse(this.pulseAge,this.pulsePower)
+ if(cam.zoom!==zoom){cam.zoom=zoom;cam.updateProjectionMatrix()}
+ this.shake*=Math.exp(-dt*15)
  cam.lookAt(this.at.x+this.shake*sin(t*110),this.at.y+this.shake*cos(t*89),this.at.z)
  cam.updateMatrixWorld();this.snap=false
  const eye=cam.matrixWorld.elements
@@ -949,9 +977,13 @@ export class View {
  }
  for(let e of this.effects){
  e.life-=dt
- if(!e.obj){for(let m of [e.small,e.big,e.enemy,e.link])m.visible=false;continue}
+ if(!e.obj){for(let m of [e.ring,e.enemy,e.link])m.visible=false;continue}
  e.obj.visible=e.life>0
- if(e.life>0&&e.obj!==e.link){e.obj.children[0].material.opacity=e.life/e.total*.85;e.obj.rotation.y-=dt*4.5}
+ if(e.life>0&&e.obj===e.ring){
+  const u=1-e.life/e.total
+  e.ring.scale.setScalar(e.radius*(.18+.82*(1-(1-u)**3)))
+  e.ring.children[0].material.opacity=.82*(1-u)**2
+ }else if(e.life>0&&e.obj!==e.link){e.obj.children[0].material.opacity=e.life/e.total*.85;e.obj.rotation.y-=dt*4.5}
  }
  if(!g.forge&&!g.archive)for(let item of (g.garden?this.grove.root:this.port).children)if(item.children[0]?.userData.fixed){
   let bounds=item.children[0].geometry.boundingSphere,ds=-bounds.center.z-p.s
