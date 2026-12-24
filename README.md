@@ -1,6 +1,6 @@
 # Revennent • Ecos do Abismo
 
-Jogo de ação 3D em Three.js. A versão 0.6.7 inclui o Porto de Namar, os Jardins Funerários, as Forjas do Abismo e o Arquivo Inferior. Iram pode gravar dois segundos de movimento e um golpe para projetar um Eco, ativar mecanismos e atacar junto com ele.
+Jogo de ação 3D em Three.js. A versão 0.6.8 inclui o Porto de Namar, os Jardins Funerários, as Forjas do Abismo e o Arquivo Inferior. Iram pode gravar dois segundos de movimento e um golpe para projetar um Eco, ativar mecanismos e atacar junto com ele.
 
 [Leia o GDD completo, versão 1.2](docs/GDD-Ecos-do-Abismo.md). O documento descreve a campanha planejada. O protótipo condensa os quatro primeiros capítulos em percursos curtos. Os tempos de campanha do GDD são metas de produção.
 
@@ -13,6 +13,12 @@ Jogo de ação 3D em Three.js. A versão 0.6.7 inclui o Porto de Namar, os Jardi
 - `css/` contém os estilos. Imagens, texturas e fontes ficam em `assets/`.
 - `vendor/three/` contém o Three.js local. As licenças ficam em `licenses/`.
 - `tests/` reúne os testes, incluindo a verificação dos caminhos relativos do Pages.
+
+## Luz e combate na versão 0.6.8
+
+- Iram, seus equipamentos e os guardas usam acabamentos distintos para tecido, armadura e metal polido. O retrato do arsenal reutiliza esses materiais.
+- A iluminação lateral acompanha a paleta de cada capítulo. A sombra de contato suaviza durante os saltos. Em gráficos detalhados com WebGL, a luz segue o jogador em passos alinhados à resolução do mapa de sombras.
+- No WebGL, as faíscas visíveis compartilham uma malha instanciada de até 120 elementos. O modo compatível mantém a renderização por CPU. Desligar o tremor da câmera também reduz o volume de partículas e remove os ricochetes.
 
 ## Arsenal e pausa na versão 0.6.7
 

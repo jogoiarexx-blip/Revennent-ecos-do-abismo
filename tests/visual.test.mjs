@@ -68,3 +68,88 @@ async function loadView(){
   const {View}=await import('../js/render/scene.js')
   return View
 }
+
+test('O retrato e a partida reutilizam materiais e malhas após receber dano',async()=>{
+ const View=await loadView(),view=new View({replaceChildren(){}}),g=new Game()
+ view.frame(g,0)
+ view.portrait(g.arsenal,100)
+ const collect=root=>{
+  const parts=[]
+  root.traverseVisible(m=>{if(m.userData.finish)parts.push(m)})
+  return parts
+ }
+ const parts=collect(view.player.root),portrait=collect(view.model.hero.root)
+ assert.ok(new Set(parts.map(m=>m.material)).size>=3)
+ assert.equal(parts.length,portrait.length)
+ g.p.flash=.24
+ view.frame(g,.016)
+ assert.ok(parts.some(m=>m.material!==m.userData.finish))
+ g.p.flash=0
+ view.frame(g,.016)
+ parts.forEach((m,i)=>{
+  assert.equal(m.material,portrait[i].material)
+  assert.equal(m.geometry,portrait[i].geometry)
+ })
+})
+
+test('O salto suaviza a sombra sem afetar os inimigos e a redução de movimento corta faíscas',async()=>{
+ const View=await loadView(),view=new View({replaceChildren(){}}),g=new Game()
+ view.frame(g,0)
+ const sh=view.player.root.children.find(m=>m.material?.map)
+ const alpha=sh.material.opacity
+ g.p.y=1.4
+ view.frame(g,.016)
+ assert.ok(sh.material.opacity<alpha)
+ g.p.y=0
+ view.frame(g,.016)
+ assert.equal(sh.material.opacity,alpha)
+ const smash={kind:'smash',x:0,y:0,s:3,k:0}
+ view.fx(smash)
+ const count=view.particles.filter(v=>v.life>0).length
+ assert.ok(view.particles.some(v=>v.life>0&&v.rebound))
+ view.reset();view.reduced=true;view.fx(smash)
+ assert.equal(view.particles.filter(v=>v.life>0).length,Math.ceil(count/2))
+ assert.ok(view.particles.every(v=>v.life<=0||!v.rebound))
+})
+
+test('O mapa de sombras acompanha Iram em passos inteiros sem mudar de direção',async()=>{
+ const {followSun}=await import('../js/render/finish.js')
+ const {DirectionalLight,Vector3}=await import('../vendor/three/three.module.js')
+ const sun=new DirectionalLight(),dir=new Vector3(-9,16,-8)
+ const r=new Vector3().crossVectors(sun.up,dir).normalize(),u=new Vector3().crossVectors(dir,r).normalize()
+ for(const x of [0,.005,.7,4.27,-10.38]){
+  followSun(sun,x,142+x)
+  const center=sun.target.position
+  assert.ok(sun.position.clone().sub(center).distanceTo(dir)<1e-9)
+  for(const axis of [r,u]){
+   const n=center.dot(axis)*sun.shadow.mapSize.x/(sun.shadow.camera.right-sun.shadow.camera.left)
+   assert.ok(Math.abs(n-Math.round(n))<1e-8)
+  }
+ }
+})
+
+test('Até 120 faíscas ocupam uma malha e reutilizam os buffers de cor e posição',async()=>{
+ const {sparkBatch}=await import('../js/render/sparks.js')
+ const {Mesh,MeshBasicMaterial,IcosahedronGeometry}=await import('../vendor/three/three.module.js')
+ const geo=new IcosahedronGeometry(),mat=new MeshBasicMaterial()
+ const pool=Array.from({length:120},(_,i)=>{
+  const m=new Mesh(geo,mat);m.position.x=i
+  return {m,life:.2,streak:true}
+ })
+ const {mesh,sync}=sparkBatch(pool)
+ const {instanceColor,instanceMatrix}=mesh
+ sync()
+ assert.equal(mesh.count,120)
+ assert.ok(mesh.isInstancedMesh&&mesh.visible)
+ for(let i=0;i<119;i++)pool[i].m.visible=false
+ sync()
+ assert.equal(mesh.count,1)
+ assert.equal(mesh.instanceMatrix,instanceMatrix)
+ assert.equal(mesh.instanceColor,instanceColor)
+ assert.equal(instanceMatrix.array[12],119)
+ assert.equal(instanceMatrix.updateRanges[0].count,16)
+ assert.equal(instanceColor.updateRanges[0].count,3)
+ pool[119].m.visible=false
+ sync()
+ assert.equal(mesh.visible,false)
+})

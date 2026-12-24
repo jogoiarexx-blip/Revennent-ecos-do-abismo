@@ -1,5 +1,6 @@
+import {sparkBatch} from './sparks.js'
 import {contact,trailStrength,cameraPulse} from './combat.js'
-import {prepareSurface,lightChapter} from './finish.js'
+import {prepareSurface,lightChapter,followSun} from './finish.js'
 import {resizeSurface} from './resolution.js'
 import {createArchive} from './archive-view.js'
 import {caches,pad} from '../game/arsenal.js'
@@ -24,7 +25,11 @@ function mesh(p,g,c,x,y,z){return add(p,new T.Mesh(g,mat(c)),x,y,z)}
 function box(p,c,x,y,z,w,h,d){let a=mesh(p,geom('b',()=>new T.BoxGeometry()),c,x,y,z);a.scale.set(w,h,d);return a}
 function ball(p,c,x,y,z,w,h=w,d=w,detail=0){let a=mesh(p,geom('s'+detail,()=>new T.IcosahedronGeometry(1,detail)),c,x,y,z);a.scale.set(w,h,d);return a}
 function cyl(p,c,x,y,z,a,b,h,n=10){const r=a/b;let m=mesh(p,geom('c'+n+'_'+r,()=>new T.CylinderGeometry(r,1,1,n)),c,x,y,z);m.scale.set(b,h,b);return m}
-function tor(p,c,x,y,z,r,w=.06,arc=tau){let m=mesh(p,geom('t'+w+'_'+arc,()=>new T.TorusGeometry(1,w,5,32,arc)),c,x,y,z);m.scale.setScalar(r);return m}
+function tor(p,c,x,y,z,r,w=.06,arc=tau){
+ const segments=r<.25?Math.max(9,Math.ceil(18*arc/tau)):32
+ let m=mesh(p,geom('t'+w+'_'+arc+'_'+segments,()=>new T.TorusGeometry(1,w,5,segments,arc)),c,x,y,z)
+ m.scale.setScalar(r);return m
+}
 function rod(p,c,a,b,r){let h=a.distanceTo(b),m=cyl(p,c,(a.x+b.x)/2,(a.y+b.y)/2,(a.z+b.z)/2,r,r,h,6);m.quaternion.setFromUnitVectors(up,b.clone().sub(a).normalize());return m}
 function flat(c,opacity=1){return new T.MeshBasicMaterial({color:c,opacity,transparent:opacity<1,depthWrite:opacity===1,side:T.DoubleSide})}
 const bronze=0xb57842,light=0xe8b968,iron=0x354449,dark=0x20252a,teal=0x126168,leather=0x472a21,skin=0xa86440,red=0x872a25,cloth=0x15353c,limestone=0x988874
@@ -42,7 +47,7 @@ function merged(obj,material){
  positions.push(pos.x,pos.y,pos.z);normals.push(nor.x,nor.y,nor.z)
  let col=m.material.color
  // Sombreado permanente nas laterais das tábuas e blocos.
- const tone=material.userData.surface ? .84+.16*nor.y : 1
+ const tone=material.userData.surface ? .84+.16*nor.y : material.userData.figure ? .93+.16*nor.y : 1
  colors.push(col.r*tone,col.g*tone,col.b*tone)
  if(material.userData.surface){
   let top=abs(nor.y)>.65,oak=material.userData.surface==='oak'
@@ -249,10 +254,20 @@ function staticWorld(view){
  scene.add(sun,sun.target,view.hemi);view.sun=sun
  scene.fog=new T.FogExp2(0x879298,.031)
  const rim=new T.DirectionalLight(0xffc077,1.36)
- view.rim=rim;rim.position.set(4,2,-9);scene.add(rim)
+ view.rim=rim;rim.position.set(7,2.7,3);scene.add(rim)
  view.aurora=new T.PointLight(0x55fff4,0,5.5,1.8);scene.add(view.aurora)
 }
 const normalMat=new T.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:.62,metalness:.28})
+// Os metais polidos compartilham o acabamento entre o jogo e o retrato.
+const alloy=new T.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:.32,metalness:.56})
+const fabric=new T.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:.94,metalness:.03})
+const armorMat=new T.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:.49,metalness:.34})
+for(const m of [alloy,fabric,armorMat])m.userData.figure=true
+function finish(id,hero){
+ if(/^(elo|fin|limiar|gear(shell|scales|claw|ember|prism))/.test(id))return alloy
+ if(/^(tail|gearleaves|thigh)/.test(id)||hero&&id==='chest')return fabric
+ return armorMat
+}
 const bright=flat(0x99fff6),hot=flat(0xffc079),ghostMat=flat(0x60e8dd,.43)
 const translucentFist=normalMat.clone()
 translucentFist.transparent=true;translucentFist.opacity=.21
@@ -296,6 +311,7 @@ function resonance(root,arm,i,bake,ghost){
   let tip=cyl(head,i===1?0xbbc3c0:light,0,.246*k,0,.018,.088,.156,5)
   if(k<0)tip.rotation.z=PI
  }
+ for(const k of [-1,1])box(head,0x93d6da,k*.201,0,0,.079,.093,.125).rotation.z=PI/4
  box(head,iron,0,0,0,.19,.22,.18).rotation.z=.785
  bake(head,'elo'+i)
  const teeth=[]
@@ -389,9 +405,18 @@ function iram(root,body,chest,bake,ghost){
  }
  cyl(chest,0x31545a,0,.795,.006,.205,.21,.045,14).scale.z=.222
  box(chest,light,0,.795,-.222,.064,.064,.017).rotation.z=PI*.25
+ // Gola bordada e duas presilhas visíveis de frente e de costas.
+ cyl(chest,light,0,.501,0,.242,.259,.022,11).scale.z=.227
+ for(const k of [-1,1]){
+  box(chest,light,.264*k,.383,.168,.145,.027,.128).rotation.z=-k*.21
+  box(chest,steel,.244*k,.085,-.184,.11,.081,.054).rotation.z=-k*.44
+ }
  armor(chest,'chest')
  const dress=wardrobe(chest,bake,ghost)
- for(let k of [-1,1])emblem(chest,0,.216,k*.301,.114,glow)
+ const crest=group(chest)
+ for(let k of [-1,1])emblem(crest,0,.216,k*.301,.114,glow)
+ if(avCache.crest){crest.clear();mesh(crest,avCache.crest,glow,0,0,0)}
+ else avCache.crest=merged(crest,glow).geometry
  const tails=[]
  for(let i of [-1,1]){
   let f=group(chest,.115*i,.446,.282)
@@ -440,6 +465,7 @@ function iram(root,body,chest,bake,ghost){
  }
  const maul=makeMaul(root,bake)
  let sh=shadow(root,0,0,2.2,1.38);sh.visible=!ghost
+ if(!ghost)sh.material=shadowMat.clone()
  return {root,show(o,t){
   root.visible=!!o;if(!o)return
   const y=o.y||0,a=o.action,guard=o.guard
@@ -448,6 +474,12 @@ function iram(root,body,chest,bake,ghost){
   const wave=sin(step),strideWave=wave*run,w=strideWave*(o.forward??1),side=strideWave*(o.side||0)
   let recoil=o.stun?sin(o.stun/.23*PI):0,pose=bodyPose(a,o.chain),{drive,lift,brace}=pose
   root.position.set(o.x,0,-o.s);root.rotation.y=-dir
+  if(!ghost){
+   const liftOff=unit(y*.58)
+   sh.material.opacity=.88-.59*liftOff
+   sh.scale.set(2.2+.42*liftOff,1.38+.34*liftOff,1)
+   sh.position.z=-.25*drive
+  }
   body.rotation.x=turn
   body.rotation.y=a?.move==='sweep'?tau*ease(a.t/a.len):0
   body.position.set(.037*strideWave,y+.98*(1-cos(turn))-.36*tuck-.085*settle-.045*brace+.052*strideWave*wave-.106*run-.108*drive-(guard?.087:0)+.014*sin(t*3),-.98*sin(turn)-.31*drive)
@@ -475,8 +507,7 @@ function iram(root,body,chest,bake,ghost){
    }
    tails[j].rotation.set(-.23-.89*run-.6*drive-.45*tuck+.14*settle+.14*sin(6*t+i),0,i*.19+sin(t*4+i*.7)*.13-.28*pose.twist)
   }
-  let material=ghost?ghostMat:o.flash>.21?hot:normalMat
-  for(let part of parts)part.material=material
+  for(let part of parts)part.material=!ghost&&o.flash>.21?hot:part.userData.finish
   maul(o,a,chest,arms,w)
   dress(o.gear,t,run)
   for(let animate of weapons)animate(o,y)
@@ -488,11 +519,12 @@ function actor(scene,type){
  let chest=group(body,0,1.14,0)
  let metal=shield?0xb08254:boss?0x608285:0x5c4a49,clothc=shield?0x543237:0x9b3623
  const key=type==='echo'?'hero':type
- function bake(obj,id){let key2=key+id
+ function bake(obj,id){let key2=key+id,material=ghost?ghostMat:finish(id,hero)
  let m
- if(avCache[key2]){obj.clear();m=mesh(obj,avCache[key2],ghost?ghostMat:normalMat,0,0,0)}
- else {m=merged(obj,ghost?ghostMat:normalMat);avCache[key2]=m.geometry}
- m.castShadow=!ghost;m.receiveShadow=!ghost;return m}
+ if(avCache[key2]){obj.clear();m=mesh(obj,avCache[key2],material,0,0,0)}
+ else {m=merged(obj,material);avCache[key2]=m.geometry}
+ m.userData.finish=material
+ m.castShadow=!ghost&&!id.startsWith('fin');m.receiveShadow=!ghost;return m}
  if(hero)return iram(root,body,chest,bake,ghost)
  for(let i of [-1,1]){
  let leg=group(body,i*.18,.9,0)
@@ -646,7 +678,7 @@ function actor(scene,type){
    if(down){arm.rotation.z=u*.89;arm.rotation.x=.18}
   }
  }
- const material=o.flash>.067?bright:normalMat
+ const material=o.flash>.067?bright:armorMat
  chest.children[0].material=material
  for(let arm of arms)arm.children[0].material=material
  }}
@@ -742,6 +774,11 @@ export class View {
  let halo=tor(this.target,fire,0,.94,0,.29,.11);halo.rotation.z=PI*.25;flare(this.target,0,.7,0,1.65)
  this.effects=Array.from({length:9},()=>({life:0,ring:arc(scene,1,tau),enemy:arc(scene,2.43,PI,0xe18545),link:box(scene,glow,0,0,0,.055,.055,1)}))
  this.particles=Array.from({length:120},()=>{let m=ball(scene,fire,0,0,0,.052);m.visible=false;return {life:0,m}})
+ if(!renderer.software){
+  for(const v of this.particles)v.m.removeFromParent()
+  this.sparks=sparkBatch(this.particles)
+  scene.add(this.sparks.mesh)
+ }
  this.pt=0;this.et=0;this.spray=new V()
  let geo=new T.BufferGeometry(),dust=[]
  for(let i=0;i<650;i++)dust.push(rng()*35-17,rng()*6,rng()*-130)
@@ -789,14 +826,16 @@ export class View {
  let hit=kind==='hit'||kind==='parry'||kind==='impact'
  let num=['fall','crush','sever','rage','ash'].includes(kind)?39:hit?k>1?29:16:kind==='dash'?5:kind==='wave'?50:kind==='slash'||kind==='eslash'?4:13
  if(this.low||this.renderer.software)num=Math.ceil(num*.6)
+ if(this.reduced)num=Math.ceil(num*.5)
  const directional=kind==='hit'&&other&&!other.giant
  const angle=directional?Math.atan2(x-other.x,other.s-s):0
  for(let j=0;j<num;j++){
  let v=this.particles[this.pt++%this.particles.length],a=directional&&j%3?angle+(rng()-.5)*1.6:rng()*tau,r=rng()*4
- v.life=.15+rng()*.46
+ v.life=.15+rng()*.46;v.rebound=ground&&!this.reduced&&j%2===0
  v.vx=sin(a)*r;v.vz=cos(a)*r;v.vy=rng()*5
  v.streak=block||hit||kind==='smash'||kind==='crush'||kind==='sever'
  if(v.streak){v.vx*=1.53;v.vz*=1.53;v.vy*=1.3;v.life*=.78}
+ if(v.rebound){v.vy*=.22;v.life+=.14}
  v.m.position.set(x,y+(block?1.16:.73),-s)
  if(kind==='wave'){v.m.position.x=rng()*16-8;v.vz=26}
  v.m.material=hit&&j%3===0?bright:kind==='hurt'||kind==='badslash'?angry:['echo','dash','slash','eslash','parry','wave'].includes(kind)?glow:fire
@@ -905,7 +944,7 @@ export class View {
  this.aurora.position.set(p.x,p.y+1.02,-p.s+.4)
  this.aurora.color.setHex(p.rage?0xff8833:0x55fff4)
  this.aurora.intensity=p.rage?5:e.rec?3.7+sin(t*8):p.action?1+3.8*sin(PI*p.action.t/p.action.len):.36
- this.sun.position.set(p.x-9,16,-p.s-11);this.sun.target.position.set(p.x,0,-p.s-3)
+ followSun(this.sun,p.x,p.s)
  this.water.uniforms.clock.value=t;this.dust.position.set(sin(t*.2)*1.7,.6*sin(t),cos(t*.4))
  let gates=[g.stage>1||g.stage===1&&g.ready,g.plateOpen,g.stage>3||g.stage===3&&g.ready,!!g.gift]
  this.gates.forEach((m,i)=>{m.position.y+=(gates[i]?-4.3-m.position.y:-m.position.y)*min(1,dt*8);m.visible=m.position.y>-4&&abs(m.position.z+p.s)<34})
@@ -970,12 +1009,16 @@ export class View {
  v.life-=dt;v.m.visible=v.life>0
  if(v.life<=0)continue
  v.m.position.x+=v.vx*dt;v.m.position.z+=v.vz*dt;v.m.position.y+=v.vy*dt;v.vy-=dt*10
- let r=.13*v.life+.017
+ if(v.rebound&&v.m.position.y<.048&&v.vy<0){
+  v.m.position.y=.048;v.vy*=-.38;v.vx*=.71;v.vz*=.71;v.rebound=false
+ }
+ let r=(.13*v.life+.017)*min(1,v.life*21)
  if(v.streak){
   v.m.scale.set(r*.52,r*3.49,r*.52)
   v.m.quaternion.setFromUnitVectors(up,this.spray.set(v.vx,v.vy,v.vz).normalize())
  }else v.m.scale.setScalar(r)
  }
+ this.sparks?.sync()
  for(let e of this.effects){
  e.life-=dt
  if(!e.obj){for(let m of [e.ring,e.enemy,e.link])m.visible=false;continue}
@@ -1462,7 +1505,9 @@ function makeMaul(root,bake){
  for(let k of [-1,1]){
   box(m,bronze,0,0,k*.39,.66,.58,.165)
   box(m,light,0,0,k*.49,.56,.47,.05)
-  box(m,0xbeffff,k*.268,0,0,.038,.215,.215).rotation.x=PI/4
+  box(m,0x628692,k*.27,0,0,.049,.30,.30).rotation.x=PI/4
+  for(const side of [-1,1])box(m,light,k*.277,0,side*.263,.042,.465,.035)
+  box(m,0xbeffff,k*.294,0,0,.038,.215,.215).rotation.x=PI/4
  }
  bake(m,'limiar');flare(m,0,0,0,1.4,0x56ffef)
  return (o,a,chest,arms,w)=>{

@@ -19,7 +19,7 @@ export function prepareSurface(ctx, wood, software) {
 }
 
 const profiles = {
-  port:    [0x879298,0xffd298,0xc0e2f7,0x9b8572,0xffc077],
+  port:    [0x879298,0xffd298,0xc0e2f7,0x9b8572,0x96dcff],
   garden:  [0x526c65,0xffd78c,0xbfead9,0x6c8067,0x87ffdf],
   forge:   [0x843c2a,0xffac67,0xc4bfdc,0xbf5932,0xff753e],
   archive: [0x67648e,0xfadfff,0xc5d8ff,0x80689d,0x83eaff]
@@ -33,4 +33,20 @@ export function lightChapter(view, game) {
   view.hemi.color.setHex(sky)
   view.hemi.groundColor.setHex(ground)
   view.rim.color.setHex(rim)
+  view.rim.intensity=game.forge?1.65:game.archive?1.85:1.5
+  view.hemi.intensity=game.forge?1.35:1.53
+}
+
+// A luz mantém a direção e o centro do mapa avança em texels inteiros.
+// Eixos da câmera da luz com deslocamento (-9,16,-8) e vertical Y.
+const horizontal=Math.hypot(8,9),length=Math.hypot(horizontal,16)
+const rx=-8/horizontal,rz=9/horizontal
+const ux=16*rz/length,uy=horizontal/length,uz=-16*rx/length
+export function followSun(sun,x,s){
+ const z=-s-3,cam=sun.shadow.camera
+ const step=(cam.right-cam.left)/sun.shadow.mapSize.x
+ const right=x*rx+z*rz,top=x*ux+z*uz
+ const dx=Math.round(right/step)*step-right,dy=Math.round(top/step)*step-top
+ sun.target.position.set(x+rx*dx+ux*dy,uy*dy,z+rz*dx+uz*dy)
+ sun.position.set(-9,16,-8).add(sun.target.position)
 }

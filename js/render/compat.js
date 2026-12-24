@@ -104,6 +104,7 @@ export class Compat {
  let {pos,indices:I,projected:v,shade,norm}=attr
  let M=this.local.multiplyMatrices(this.proj,obj.matrixWorld).elements,N=this.normal.getNormalMatrix(obj.matrixWorld).elements
  let {w,h,pixels,z}=this,mat=obj.material,plain=mat.isMeshBasicMaterial,base=rgb(mat.color),colored=mat.vertexColors&&shade,alpha=mat.opacity,texture=!!mat.map,shadow=texture&&mat.transparent,tile=mat.userData.tile,uv=geo.attributes.uv?.array
+ const polished=mat.userData.figure&&mat.metalness>.3
  for(let i=0;i<pos.length;i+=3){
  let x=pos[i],y=pos[i+1],u=pos[i+2],d=M[3]*x+M[7]*y+M[11]*u+M[15]
  v[i+2]=1/d
@@ -111,10 +112,14 @@ export class Compat {
  v[i+1]=(.5-.5*(M[1]*x+M[5]*y+M[9]*u+M[13])/d)*h
  }
  if(shadow){
- let left=max(0,floor(min(v[0],v[6]))),right=min(w,ceil(max(v[3],v[9]))),top=max(0,floor(min(v[1],v[7]))),bottom=min(h,ceil(max(v[4],v[10])))
- for(let y=top;y<bottom;y++)for(let x=left;x<right;x++){
- let q=1-((x-left)*2/(right-left)-1)**2-((y-top)*2/(bottom-top)-1)**2
- if(q>0){let j=y*w+x;if(z[j]<max(v[2],v[8])*1.02)pixels[j]=blend(pixels[j],0xff141109,q*.67)}
+ // A ordem dos cantos muda ao girar o personagem. Recorte só após obter o centro.
+ if(min(v[2],v[5],v[8],v[11])<=0)return
+ const left=min(v[0],v[3],v[6],v[9]),right=max(v[0],v[3],v[6],v[9])
+ const top=min(v[1],v[4],v[7],v[10]),bottom=max(v[1],v[4],v[7],v[10])
+ const sx=2/(right-left),sy=2/(bottom-top),depth=max(v[2],v[5],v[8],v[11])*1.02
+ for(let y=max(0,floor(top));y<min(h,bottom);y++)for(let x=max(0,floor(left));x<min(w,right);x++){
+ let q=1-((x-left)*sx-1)**2-((y-top)*sy-1)**2
+ if(q>0){let j=y*w+x;if(z[j]<depth)pixels[j]=blend(pixels[j],0xff141109,q*q*alpha*.86)}
  }return
  }
  for(let i=0;i<I.length;i+=3){
@@ -131,6 +136,12 @@ export class Compat {
  let r=colored?shade[i]:base[0],g=colored?shade[i+1]:base[1],bl=colored?shade[i+2]:base[2]
  let red=r*brightness*(plain?1:.90+dot*.32),green=g*brightness,blue=bl*brightness*(plain?1:1.14-dot*.31)
  const fr=fog*this.fogR,fg=fog*this.fogG,fb=fog*this.fogB
+ if(polished){
+  // Brilho lateral aproximado por face, sem custo de iluminação por pixel.
+  const h=max(0,(dx*.67+dy*.46+dz*.58)*len),h2=h*h,h4=h2*h2
+  const shine=h4*h4*mat.metalness*146
+  red+=shine*.76;green+=shine*.94;blue+=shine
+ }
  let col=pack(red*(1-fog)+fr,green*(1-fog)+fg,blue*(1-fog)+fb)
  let ux,uy,u0,vx,vy,v0,detail=tile&&fog<.74
  if(detail){
