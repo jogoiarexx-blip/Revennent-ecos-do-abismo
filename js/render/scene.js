@@ -1,3 +1,4 @@
+import {prepareSurface,lightChapter} from './finish.js'
 import {resizeSurface} from './resolution.js'
 import {createArchive} from './archive-view.js'
 import {caches,pad} from '../game/arsenal.js'
@@ -38,7 +39,10 @@ function merged(obj,material){
  for(let i=0;i<attr.position.count;i++){
  pos.fromBufferAttribute(attr.position,i).applyMatrix4(mx);nor.fromBufferAttribute(attr.normal,i).applyMatrix3(nm).normalize()
  positions.push(pos.x,pos.y,pos.z);normals.push(nor.x,nor.y,nor.z)
- let col=m.material.color;colors.push(col.r,col.g,col.b)
+ let col=m.material.color
+ // Sombreado permanente nas laterais das tábuas e blocos.
+ const tone=material.userData.surface ? .84+.16*nor.y : 1
+ colors.push(col.r*tone,col.g*tone,col.b*tone)
  if(material.userData.surface){
   let top=abs(nor.y)>.65,oak=material.userData.surface==='oak'
   let u=top||abs(nor.z)>.65?pos.x:pos.z
@@ -56,27 +60,25 @@ function merged(obj,material){
 function texture(size,paint){let el=document.createElement('canvas');el.width=el.height=size;paint(el.getContext('2d'),size);let tex=new T.CanvasTexture(el);tex.colorSpace=T.SRGBColorSpace;return tex}
 // A mesma textura de luminância alimenta o relevo WebGL e o amostrador em CPU.
 function surface(wood,view){
- const m=new T.MeshStandardMaterial({vertexColors:true,roughness:wood?.68:.79,metalness:.06})
+ const m=new T.MeshStandardMaterial({vertexColors:true,roughness:wood?.61:.86,metalness:.015})
  m.userData.surface=wood?'oak':'stone'
  let src=new Image()
  src.onload=()=>{
-  const tile=new Uint8Array(256*256)
-  let map=texture(768,(ctx,n)=>{
+  if(view.renderer.software){
+   const canvas=document.createElement('canvas')
+   canvas.width=canvas.height=256
+   const ctx=canvas.getContext('2d')
+   ctx.drawImage(src,0,0,256,256)
+   m.userData.tile=prepareSurface(ctx,wood,true)
+   view.renderer.last=null
+   return
+  }
+  const map=texture(768,(ctx,n)=>{
    ctx.drawImage(src,0,0,n,n)
-   const image=ctx.getImageData(0,0,n,n),d=image.data
-   for(let i=0;i<d.length;i+=4){
-    let v=.29*d[i]+.58*d[i+1]+.13*d[i+2]
-    d[i]=d[i+1]=d[i+2]=clamp(206+(v-(wood?87:110))*1.82,32,255)
-   }
-   ctx.putImageData(image,0,0)
-   for(let y=0;y<256;y++)for(let x=0;x<256;x++){
-    let i=((y*3+1)*n+x*3+1)*4
-    tile[(255-y)*256+x]=(d[i]+d[i-4]+d[i+4]+d[i+n*4]+d[i-n*4])*.2
-   }
+   prepareSurface(ctx,wood,false)
   })
   map.wrapS=map.wrapT=T.RepeatWrapping;map.anisotropy=4
-  m.map=map;m.bumpMap=map;m.bumpScale=wood?.045:.074;m.userData.tile=tile;m.needsUpdate=true
-  if(view.renderer.software)view.renderer.last=null
+  m.map=map;m.bumpMap=map;m.bumpScale=wood?.052:.081;m.needsUpdate=true
  }
  src.src=new URL(wood?'../../assets/textures/madeira.webp':'../../assets/textures/pedra.webp',import.meta.url).href
  return m
@@ -242,10 +244,11 @@ function staticWorld(view){
  let sun=new T.DirectionalLight(0xffd298,3.08)
  sun.position.set(-9,15,-10);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024)
  Object.assign(sun.shadow.camera,{left:-16,right:16,top:16,bottom:-16,near:.5,far:56});sun.shadow.camera.updateProjectionMatrix();sun.shadow.bias=-.0006;sun.shadow.normalBias=.035
- scene.add(sun,sun.target,new T.HemisphereLight(0xc0e2f7,0x9b8572,1.53));view.sun=sun
+ view.hemi=new T.HemisphereLight(0xc0e2f7,0x9b8572,1.53)
+ scene.add(sun,sun.target,view.hemi);view.sun=sun
  scene.fog=new T.FogExp2(0x879298,.031)
  const rim=new T.DirectionalLight(0xffc077,1.36)
- rim.position.set(4,2,-9);scene.add(rim)
+ view.rim=rim;rim.position.set(4,2,-9);scene.add(rim)
  view.aurora=new T.PointLight(0x55fff4,0,5.5,1.8);scene.add(view.aurora)
 }
 const normalMat=new T.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:.62,metalness:.28})
@@ -387,6 +390,8 @@ function iram(root,body,chest,bake,ghost){
    let l=length+.04*j*i-.014*j*j
    let strip=box(f,j==-2*i?0xcd9255:i>0?navy:teal,j*.053,-l/2,.016*cos(j),.056,l,.035)
    strip.rotation.z=j*.014
+   // Divisa bordada na ponta de cada faixa, fundida ao tecido.
+   box(f,j===0?0x89ebda:light,j*.053,-l+.069+.026*abs(j),.024+.016*cos(j),.055,.032,.012).rotation.z=-j*.25
   }
   armor(f,'tail'+i);tails.push(f)
   let thigh=group(body,i*.164,.98,0)
@@ -503,6 +508,7 @@ function actor(scene,type){
  else {for(let i of [-1,1])cyl(chest,0xc7b287,i*.188,1.01,0,.001,.062,.34,6).rotation.z=-i*.44}
  box(chest,metal,0,.58,-.229,.217,.098,.1)
  for(let i of [-1,1]){
+  box(chest,boss?0x84fff4:shield?0xffc864:0xff7146,.078*i,.691,-.259,.105,.026,.018).rotation.z=i*.18
   let horn=box(chest,shield?light:0xc3bca0,.139*i,.632,-.232,.073,.296,.064)
   horn.rotation.z=-i*.31
   for(let j=0;j<3;j++){
@@ -815,8 +821,7 @@ export class View {
   this.archive=!!g.archive;this.sky.classList.toggle('archiveSky',this.archive)
   this.forge=!!g.forge;this.sky.classList.toggle('forgeSky',this.forge)
   this.garden=!!g.garden;this.sky.classList.toggle('grove',this.garden)
-  this.scene.fog.color.setHex(g.archive?0x67648e:g.forge?0x843c2a:g.garden?0x526c65:0x879298)
-  this.sun.color.setHex(g.archive?0xfadfff:g.forge?0xffac67:g.garden?0xffd78c:0xffd298)
+  lightChapter(this,g)
  }
  this.burst=max(0,(this.burst||0)-dt);this.inferno.visible=this.burst>0
  if(this.burst){

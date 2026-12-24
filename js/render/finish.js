@@ -1,0 +1,36 @@
+// A imagem de origem é compartilhada pelo material de todas as áreas do capítulo.
+export function prepareSurface(ctx, wood, software) {
+  const size = software ? 256 : 768
+  const image = ctx.getImageData(0, 0, size, size)
+  const data = image.data
+  const tile = software ? new Uint8ClampedArray(size * size) : null
+  const pivot = wood ? 87 : 110
+  for (let y=0; y<size; y++) {
+    for (let x=0; x<size; x++) {
+      const i=(y*size+x)*4
+      const luma=.29*data[i]+.58*data[i+1]+.13*data[i+2]
+      const level=Math.max(42,206+(luma-pivot)*(wood ? 1.67 : 1.74))
+      if (software) tile[(size-1-y)*size+x]=level
+      else data[i]=data[i+1]=data[i+2]=level
+    }
+  }
+  if (!software) ctx.putImageData(image,0,0)
+  return tile
+}
+
+const profiles = {
+  port:    [0x879298,0xffd298,0xc0e2f7,0x9b8572,0xffc077],
+  garden:  [0x526c65,0xffd78c,0xbfead9,0x6c8067,0x87ffdf],
+  forge:   [0x843c2a,0xffac67,0xc4bfdc,0xbf5932,0xff753e],
+  archive: [0x67648e,0xfadfff,0xc5d8ff,0x80689d,0x83eaff]
+}
+
+export function lightChapter(view, game) {
+  const key=game.archive?'archive':game.forge?'forge':game.garden?'garden':'port'
+  const [fog,sun,sky,ground,rim]=profiles[key]
+  view.scene.fog.color.setHex(fog)
+  view.sun.color.setHex(sun)
+  view.hemi.color.setHex(sky)
+  view.hemi.groundColor.setHex(ground)
+  view.rim.color.setHex(rim)
+}

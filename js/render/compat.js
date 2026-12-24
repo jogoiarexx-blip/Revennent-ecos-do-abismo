@@ -61,7 +61,8 @@ export class Compat {
  this.proj.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);this.fru.setFromProjectionMatrix(this.proj)
  this.moving.length=0;this.sprites.length=0;this.invisible.length=0
  this.fog=scene.fog.density**2
- this.forge=!!scene.userData.forge
+ const tint=scene.fog.color.getHex()
+ this.fogR=tint>>16;this.fogG=(tint>>8)&255;this.fogB=tint&255
  // Reutiliza cor e profundidade dos elementos imóveis se a câmera parou.
  let redraw=!this.last||!this.proj.elements.every((v,i)=>abs(v-this.last.elements[i])<.0001)
  if(redraw){this.z.fill(0);this.pixels.fill(0)}
@@ -129,7 +130,8 @@ export class Compat {
  let fog=1-exp(-this.fog*(3/(az+bz+cz))**2)
  let r=colored?shade[i]:base[0],g=colored?shade[i+1]:base[1],bl=colored?shade[i+2]:base[2]
  let red=r*brightness*(plain?1:.90+dot*.32),green=g*brightness,blue=bl*brightness*(plain?1:1.14-dot*.31)
- let col=pack(red*(1-fog)+fog*135,green*(1-fog)+fog*(this.forge?60:146),blue*(1-fog)+fog*(this.forge?42:152))
+ const fr=fog*this.fogR,fg=fog*this.fogG,fb=fog*this.fogB
+ let col=pack(red*(1-fog)+fr,green*(1-fog)+fg,blue*(1-fog)+fb)
  let ux,uy,u0,vx,vy,v0,detail=tile&&fog<.74
  if(detail){
   let ta=a/3*2,tb=b/3*2,tc=c/3*2
@@ -155,7 +157,7 @@ export class Compat {
  if(detail){
   let u=j-y*w,q=1/d,index=(((ux*u+uy*y+u0)*q)&255)|((((vx*u+vy*y+v0)*q)&255)<<8)
   let k=(tile[index]/255)*(1-fog)
-  pixels[j]=pack(red*k+135*fog,green*k+146*fog,blue*k+152*fog)
+  pixels[j]=pack(red*k+fr,green*k+fg,blue*k+fb)
  }
  else pixels[j]=col
  }
