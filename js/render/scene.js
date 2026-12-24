@@ -1,3 +1,4 @@
+import {resizeSurface} from './resolution.js'
 import {createArchive} from './archive-view.js'
 import {caches,pad} from '../game/arsenal.js'
 import * as F from '../game/forge.js'
@@ -725,11 +726,8 @@ export class View {
  }
  reset(){this.snap=true;this.burst=0;if(this.renderer.software)this.renderer.last=null;this.shake=0;for(let f of [...this.effects,...this.particles])f.life=0}
  resize(){
- let w=innerWidth,h=innerHeight;this.camera.aspect=w/h;this.camera.fov=w/h<.9?65:53;this.camera.updateProjectionMatrix()
- let d=min(devicePixelRatio||1,Math.sqrt((this.low?650000:1720000)/(w*h)))*this.auto
- this.renderer.shadowMap.enabled=!this.low
- if(this.renderer.software)this.renderer.auto=this.auto
- this.renderer.setPixelRatio(d);this.renderer.setSize(w,h,false)
+ let w=max(1,innerWidth),h=max(1,innerHeight);this.camera.aspect=w/h;this.camera.fov=w/h<.9?65:53;this.camera.updateProjectionMatrix()
+ resizeSurface(this.renderer,w,h,devicePixelRatio||1,this.low,this.auto)
  }
  fx(info){
  let {kind,x,s,y,k,other}=info

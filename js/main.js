@@ -1,3 +1,4 @@
+import {Resolution} from './render/resolution.js'
 import {Game,width,areas,dist,weight,stone,altar,brake,west,east} from './game/game.js'
 import {Garden,liveFires,plate,lens} from './game/garden.js'
 import {begin,volume,sound,music} from './audio.js'
@@ -9,7 +10,8 @@ const icon=id=>'<svg aria-hidden="true"><use href="#'+id+'"/></svg>'
 const key='revennent-namar-1'
 function get(name,fallback){try{return JSON.parse(localStorage.getItem(key+name))||fallback}catch{return fallback}}
 function set(name,data){try{localStorage.setItem(key+name,JSON.stringify(data));return true}catch{return false}}
-let config={fps:false,audio:true,easy:false,low:false,reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,touch:navigator.maxTouchPoints>0,...get('options',{})}
+const resolution=new Resolution()
+let config={adaptive:true,fps:false,audio:true,easy:false,low:false,reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,touch:navigator.maxTouchPoints>0,...get('options',{})}
 let archiveSave=get('archive',null)
 if(!archiveSave?.archive||!Number.isInteger(archiveSave.cp)||archiveSave.cp<18||archiveSave.cp>24)archiveSave=null
 let forgeSave=get('forge',null)
@@ -30,7 +32,12 @@ for(let i=0;i<8;i++)$('floaters').insertAdjacentHTML('beforeend','<div class="fo
 function sync(){
  document.body.classList.toggle('mobile',config.touch);volume(config.audio)
  $('meter').hidden=!config.fps
- if(view){view.low=config.low;view.reduced=config.reduced;view.resize()}
+ if(view){
+  view.reduced=config.reduced
+  if(view.low!==config.low||!config.adaptive&&view.auto!==1){
+   view.low=config.low;view.auto=1;view.resize()
+  }
+ }
  if(game)game.easy=config.easy
  $('hints').innerHTML=config.touch?'':'<kbd>↑ ↓</kbd> Navegar <kbd>Enter</kbd> Selecionar'
  $('helpLine').innerHTML='<kbd>WASD</kbd> Mover <kbd>J</kbd> Leve <kbd>K</kbd> Pesado <kbd>Q</kbd> Defender <kbd>Shift</kbd> Esquivar <kbd>Espaço</kbd> Saltar <kbd>F</kbd> Puxar <kbd>T</kbd> Eco <kbd>R</kbd> Pulso <kbd>C</kbd> Fúria <kbd>E</kbd> Ação <kbd>V</kbd> Véu <kbd>I</kbd> Arsenal <kbd>Esc</kbd> Pausa'
@@ -101,7 +108,7 @@ function panel(tag,title,body,items,back,kind='panel',sel=0){
 }
 function confirmNew(){panel('PORTO DE NAMAR','Recomeçar a jornada?','<p>O novo jogo substitui o ponto de controle do porto. Você mantém os itens e as melhorias do arsenal.</p>',[['Voltar',home],['Recomeçar',()=>start(null)]],home)}
 function options(back,sel=0){
- let list=[['easy','Dificuldade',config.easy?'História':'Guardião'],['audio','Som',config.audio?'Ligado':'Desligado'],['touch','Controles de toque',config.touch?'Ativos':'Ocultos'],['low','Gráficos',config.low?'Leves':'Detalhados'],['reduced','Tremor da câmera',config.reduced?'Desligado':'Ligado'],['fps','Mostrar FPS',config.fps?'Sim':'Não']]
+ let list=[['easy','Dificuldade',config.easy?'História':'Guardião'],['audio','Som',config.audio?'Ligado':'Desligado'],['touch','Controles de toque',config.touch?'Ativos':'Ocultos'],['low','Gráficos',config.low?'Leves':'Detalhados'],['adaptive','Resolução automática',config.adaptive?'Ligada':'Desligada'],['reduced','Tremor da câmera',config.reduced?'Desligado':'Ligado'],['fps','Mostrar FPS',config.fps?'Sim':'Não']]
  panel('REVENNENT','Opções','<div class="list">'+list.map(([name,title,val])=>'<div class="row"><span>'+title+'</span><button data-opt="'+name+'">'+val+'</button></div>').join('')+'</div>',[['Voltar',back]],back,'options',sel)
  $('pane').querySelectorAll('[data-opt]').forEach((b,i)=>b.onclick=()=>{let name=b.dataset.opt;config[name]=!config[name];apply();begin();sound('select');options(back,i)})
 }
@@ -140,7 +147,7 @@ function pause(){
  panel(game.archive?'ARQUIVO INFERIOR':game.forge?'FORJAS DO ABISMO':game.garden?'JARDINS FUNERÁRIOS':'PORTO DE NAMAR','Jogo pausado','',[['Retomar',resume],...(!game.stress?[['Arsenal',()=>inventory(pause)]]:[]),['Controles',()=>controls(pause)],['Opções',()=>options(pause)],['Reiniciar trecho',()=>retry()],['Menu principal',home]],resume,'pause')
 }
 function resume(){
- $('app').classList.remove('armory');mode='game';page='';$('overlay').hidden=true;clearInput();buttons=[];tools();clock=performance.now();renderedAt=measureSince=clock;frames=0;acc=0;ignoreUntil=clock+100
+ $('app').classList.remove('armory');mode='game';page='';$('overlay').hidden=true;clearInput();buttons=[];tools();clock=performance.now();renderedAt=measureSince=clock;frames=0;resolution.streak=0;acc=0;ignoreUntil=clock+100
 }
 function retry(){let data=game.stress?null:game.archive?archiveSave:game.forge?forgeSave:game.garden?gardenSave:save,stress=game.stress;start(data,stress)}
 function choose(){
@@ -429,10 +436,12 @@ function paint(now){
  if(t-measureSince>=1500){
   let fps=1000*frames/(t-measureSince)
   let soft=view.renderer.software
-  if(config.fps)$('meter').textContent=Math.round(fps)+' FPS · '+(soft?'Compatível':'WebGL 2')
-  let floor=soft?.65:.71
-  if(fps<(soft?19:35)&&view.auto>floor&&(!soft||view.renderer.slow)){view.auto=Math.max(floor,view.auto-.11);view.resize()}
-  else if(fps>(soft?35:55)&&view.auto<1){view.auto=Math.min(1,view.auto+.05);view.resize()}
+  const scale=config.adaptive?resolution.sample(view.auto,fps,soft,view.renderer.slow):1
+  if(scale!==view.auto){view.auto=scale;view.resize()}
+  if(config.fps){
+   const canvas=view.renderer.domElement
+   $('meter').textContent=Math.round(fps)+' FPS · '+(soft?'Compatível':'WebGL 2')+' · '+canvas.width+'×'+canvas.height
+  }
   measureSince=t;frames=0
  }
  view.frame(game,dt);draw(dt)
@@ -534,7 +543,7 @@ function inventory(back,tab=0,sel=0,msg=''){
    list+='<div class="gearRow compact">'+row('blade',gear[k].name,v,a.owned.has(k)?'Obtido':'—')+'</div>'
  }
  const stats='<div class="armStats"><span>'+icon('blade')+'Dano '+Math.round(a.damage*100)+'%</span><span>'+icon('hook')+a.chain+' golpes</span><span>'+icon('rageRune')+a.seconds+' s de Fúria</span></div>'
- const title='<div class="armTitle"><div><small>ECOS DO ABISMO &nbsp; · &nbsp; V0.6</small><h2>Arsenal</h2></div><div class="wallet">'+icon('fragment')+'<div>'+a.coins+'<em>Fragmentos de Eco</em></div></div></div>'
+ const title='<div class="armTitle"><div><small>ECOS DO ABISMO &nbsp; · &nbsp; V0.6.1</small><h2>Arsenal</h2></div><div class="wallet">'+icon('fragment')+'<div>'+a.coins+'<em>Fragmentos de Eco</em></div></div></div>'
  const body='<div class="portraitControls">'+exit+rotate+'</div><div class="armSheet">'+title+stats+'<div class="armTabs">'+tabs+'</div><div class="armBody">'+list+'</div><div role="status" class="armHint '+(msg?'response':'')+'">'+(arsenalFailed?'O navegador bloqueou a gravação. Progresso apenas nesta sessão.':msg||hint)+'</div></div>'
  app.classList.add('armory')
  panel('','','',[],close,'arsenal')
