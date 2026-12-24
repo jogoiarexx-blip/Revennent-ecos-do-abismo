@@ -198,3 +198,17 @@ h1{margin:0;line-height:.92;text-transform:uppercase;letter-spacing:-.047em;font
  #front:has(button:nth-child(8)){bottom:6%}
  .fortressMenu #cover{background:linear-gradient(0deg,#200d16 10%,#200d16d9 46%,transparent 83%),url(../assets/images/porto.webp) 80% top/auto 62% no-repeat,#200d16}
 }
+
+.heartMenu #cover{background:linear-gradient(90deg,#120e1bfa,#29152c55 75%),linear-gradient(0deg,#271426b0,transparent 70%),url(../assets/images/porto.webp) 66% center/cover;filter:sepia(.65)}
+#app.heartMenu #overlay{background:radial-gradient(ellipse,#392536e6,#0f0914fa)}
+#world:has(.heartSky){background:radial-gradient(ellipse at 50% 18%,#805035,#302338 55%,#120d18)}
+#horizon.heartSky{background:radial-gradient(ellipse at center,#da924944,transparent 60%)}
+#choices:has(button:nth-child(9)){margin-top:4.5vh}
+@media(orientation:landscape) and (max-height:580px){
+ #choices:has(button:nth-child(9)){margin-top:2vh;gap:.25vh}
+ #choices:has(button:nth-child(9)) .option{height:6.7vh;min-height:19px;letter-spacing:.08em}
+}
+@media(orientation:portrait){
+ .heartMenu #cover{background:linear-gradient(0deg,#130f19 15%,#221329de 54%,transparent 88%),url(../assets/images/porto.webp) 80% top/auto 66% no-repeat,#130f19}
+ #choices:has(button:nth-child(9)){margin-top:2vh}
+}

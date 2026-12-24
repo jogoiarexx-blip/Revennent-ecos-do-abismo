@@ -1,8 +1,8 @@
 # Revennent • Ecos do Abismo
 
-Jogo de ação 3D em Three.js. A versão 0.7.0 inclui o Porto de Namar, os Jardins Funerários, as Forjas do Abismo, o Arquivo Inferior e a Fortaleza do Abismo. Iram pode gravar dois segundos de movimento e um golpe para projetar um Eco, ativar mecanismos e atacar junto com ele.
+Jogo de ação 3D em Three.js. A versão 0.8.0 inclui o Porto de Namar, os Jardins Funerários, as Forjas do Abismo, o Arquivo Inferior, a Fortaleza do Abismo e o Coração do Abismo. Iram pode gravar dois segundos de movimento e um golpe para projetar um Eco, ativar mecanismos e atacar junto com ele.
 
-[Leia o GDD completo, versão 1.2](docs/GDD-Ecos-do-Abismo.md). O documento descreve a campanha planejada. O protótipo condensa os cinco primeiros capítulos em percursos curtos. Os tempos de campanha do GDD são metas de produção.
+[Leia o GDD completo, versão 1.2](docs/GDD-Ecos-do-Abismo.md). O documento descreve a campanha planejada. O protótipo condensa os seis capítulos em percursos curtos. Os tempos de campanha do GDD são metas de produção.
 
 [Jogar no GitHub Pages](https://jogoiarexx-blip.github.io/Revennent-ecos-do-abismo/)
 
@@ -81,7 +81,17 @@ Na raiz do projeto, execute `python -m http.server 8000` e abra [localhost:8000]
 
 No celular, use o analógico e os botões na tela. Abra o arsenal pelo ícone da couraça. No cais inicial, siga a passarela à direita para encontrar o primeiro baú.
 
-O navegador salva o progresso por endereço. Os cinco capítulos compartilham o arsenal e mantêm pontos de controle separados.
+O navegador salva o progresso por endereço. Os seis capítulos compartilham o arsenal e mantêm pontos de controle separados.
+
+## Capítulo VI · O Coração do Abismo
+
+Entre pelo menu ou avance após a vitória sobre Veyr. O capítulo usa um salvamento próprio. Recomeçar o capítulo reinicia os mecanismos e os dois segredos locais.
+
+1. Grave com T por dois segundos na placa azul à esquerda. Vá ao receptor dourado, projete com T e ative com E. Há um selo opcional à esquerda da saída.
+2. Na galeria, use o Elo à esquerda (F), o Véu no centro (V) e o Pulso à direita (R), em qualquer ordem. E ou o botão contextual também acionam o poder indicado, sem gastar essência. Procure a memória à direita antes de avançar.
+3. Derrote os guardiões e interaja com o santuário. Desligue os três condutos da arena para romper o escudo da Voz. Ataque o núcleo azul, salte os dois anéis e entre na faixa dourada ao ver a contração. Um Eco na placa atrás do núcleo prolonga a próxima abertura em dois segundos.
+4. Rompa o vínculo com E. Atravesse as três fendas pela faixa dourada ou pelo salto. Uma queda reinicia apenas o trecho atual. Na barca, fale com Nara e selecione **Concluir campanha**.
+5. Os dois segredos juntos acrescentam um trecho ao epílogo em texto. A primeira conclusão rende 200 fragmentos. O menu do capítulo permite rever o epílogo ou repetir a luta.
 
 ## Capítulo V · A escadaria dos falsos deuses
 
@@ -91,7 +101,7 @@ Entre por **Fortaleza do Abismo** no menu ou escolha **Seguir para a Fortaleza**
 2. No pátio, resolva as três alas em qualquer ordem. À esquerda, interaja com o brasão e enfrente a Guarda Rubra. À direita, revele o espelho com V, gire-o duas vezes com E e use R. O espelho dispensa o custo de essência.
 3. Na frente do portão duplo, grave dois segundos de imobilidade na placa esquerda com T. Vá à trava da direita, pressione T novamente e interaja com E. Puxe a Tecelã do Eclipse com F e evite o círculo de ataque.
 4. Cruze o portão central e a segunda escadaria. Interaja com o altar para enfrentar o Arconte Veyr. Apare o Juramento, contorne a guarda, saia da linha da investida e ataque quando as placas se abrirem. Nas fases seguintes, recue do anel de expulsão e esquive do corte.
-5. A primeira vitória sobre Veyr rende 200 fragmentos. Esta versão termina com a abertura do caminho para o Coração.
+5. A primeira vitória sobre Veyr rende 200 fragmentos. Escolha **Seguir para o Coração** para iniciar o capítulo final.
 
 No celular, use os botões das habilidades ou a ação contextual junto aos mecanismos.
 

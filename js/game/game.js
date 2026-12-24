@@ -253,7 +253,7 @@ export class Game{
  if(f.hp<=0)return
  if(f===this.boss){
  if(['change','chain'].includes(f.state)){if(f.state==='chain')this.emit('say','Puxe a corrente com o Elo.');return}
- dmg*=f.archon||f.smith||f.glass?1:f.tree?(f.open>0?1.55:.12):f.state==='weak'?1.45:.34
+ dmg*=f.voice||f.archon||f.smith||f.glass?1:f.tree?(f.open>0?1.55:.12):f.state==='weak'?1.45:.34
  }else{
  let shield=f.kind===1&&f.mode==='walk'&&facing(f,src)>.25&&!bypass
  if(shield){dmg*=.16;this.pulse('guard',f);this.emit('shield')}
@@ -263,7 +263,7 @@ export class Game{
  if(src===this.p){if(!src.rage&&dmg>0)src.fury=min(100,src.fury+min(15,Math.ceil(dmg*.36))+(this.arsenal.charm==='ember'?5:0))
  this.p.n=this.p.combo>0?this.p.n+1:1;this.p.combo=2;this.p.mana=min(100,this.p.mana+4)}
  this.pulse('hit',f,dmg>23?1.5:1,{x:src.x,s:src.s,giant:!!f.phase})
- if(f.hp<=0){this.drop(f);this.pulse('fall',f);if(f===this.boss){if(f.glass){this.shatter=1.35;this.boss=null;this.emit('say','O espelho se partiu. O caminho da fortaleza está livre.')}else if(f.smith){this.boss=null;this.emit('say','O elevador está livre.')}else if(f.tree)this.uproot();else{this.done='won';this.emit('finish',this.done)}}
+ if(f.hp<=0){this.drop(f);this.pulse('fall',f);if(f===this.boss){if(f.voice)return;else if(f.glass){this.shatter=1.35;this.boss=null;this.emit('say','O espelho se partiu. O caminho da fortaleza está livre.')}else if(f.smith){this.boss=null;this.emit('say','O elevador está livre.')}else if(f.tree)this.uproot();else{this.done='won';this.emit('finish',this.done)}}
  else{this.kills++;this.p.hp=min(this.hpmax,this.p.hp+(this.arsenal.armor==='leaves'?15:7))}}
  }
  strike(a,type,damage,ghost=false){
@@ -299,7 +299,7 @@ export class Game{
   else if(!p.rage)this.emit('say','Acerte golpes e finalize inimigos para carregar a Fúria.')
  }
  p.riposte=max(0,(p.riposte||0)-dt)
- if(m.ash&&(this.garden||this.forge||this.archive||this.fortress))this.cast()
+ if(m.ash&&(this.garden||this.forge||this.archive||this.heart||this.fortress))this.cast()
  if(m.echo)this.echo()
  if(m.act)this.act()
  if(p.action?.finish)return

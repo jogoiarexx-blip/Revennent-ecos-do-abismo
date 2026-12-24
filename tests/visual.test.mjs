@@ -245,3 +245,25 @@ test('Fortaleza • reutiliza pedra, sinais de ataque e cena ao voltar do Arquiv
  assert.equal(view.stoneMat,stoneMat)
  assert.ok(view.renderer.pixels.some(p=>p!==0))
 })
+
+test('Coração • renderiza as cinco ameaças e reutiliza a máquina entre capítulos',async()=>{
+ const {Heart,warnings}=await import('../js/game/heart.js')
+ const View=await loadView(),view=new View({replaceChildren(){}})
+ const g=new Heart()
+ view.frame(g,.016)
+ const {machine,stoneMat}=view
+ for(let c=31;c<=39;c++){
+  g.arrive(c)
+  view.frame(g,.016)
+  if(c===34)for(const k in warnings){
+   g.wind(k);view.frame(g,.016)
+  }
+  assert.equal(view.port.parent,null)
+  assert.equal(machine.root.parent,view.scene)
+  assert.ok(view.renderer.pixels.some(v=>v!==0))
+ }
+ view.frame(new Game(),.016)
+ assert.equal(machine.root.parent,null)
+ view.frame(g,.016)
+ assert.equal(view.machine,machine);assert.equal(view.stoneMat,stoneMat)
+})

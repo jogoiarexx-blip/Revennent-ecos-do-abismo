@@ -19,6 +19,7 @@ export function prepareSurface(ctx, wood, software) {
 }
 
 const profiles = {
+  heart:   [0x302338,0xffd380,0xffebd2,0x855745,0xffc368],
   fortress:[0xb79491,0xffe1c9,0xfff2ec,0x985457,0xfba688],
   port:    [0x879298,0xffd298,0xc0e2f7,0x9b8572,0x96dcff],
   garden:  [0x526c65,0xffd78c,0xbfead9,0x6c8067,0x87ffdf],
@@ -27,7 +28,7 @@ const profiles = {
 }
 
 export function lightChapter(view, game) {
-  const key=game.fortress?'fortress':game.archive?'archive':game.forge?'forge':game.garden?'garden':'port'
+  const key=game.heart?'heart':game.fortress?'fortress':game.archive?'archive':game.forge?'forge':game.garden?'garden':'port'
   const [fog,sun,sky,ground,rim]=profiles[key]
   view.scene.fog.color.setHex(fog)
   view.sun.color.setHex(sun)
