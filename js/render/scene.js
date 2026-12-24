@@ -606,15 +606,16 @@ function actor(scene,type){
  root.visible=!!o;if(hammer)hammer.visible=!!o;if(!o)return
  root.position.set(o.x,0,-o.s);root.rotation.y=-o.dir
  let w=sin(o.step)*o.run
+ const sidestep=o.evadeTime?sin(PI*o.evadeTime/.23):0
  let stunned=o.mode==='stun',recoil=flinch(o)*(shield?.68:1),sag=stunned?ease(o.t/.17):0
  let wind=o.mode==='warn'?ease((1-o.t/o.period)*1.7):0
  let cut=o.mode==='warn'?1-ease(o.t/.139):0
  let recover=o.mode==='recover'?ease(o.t/(shield?1.3:.92)):0
  let down=boss&&o.state==='weak',aim=boss&&o.state==='wind'?1-o.t/o.period:0
  let raise=ease(aim*1.47),slam=ease((aim-.79)/.21),sweep=o.type==='braço'
- body.position.y=abs(w)*.071+.015*sin(t*2.7+o.x)-.098*wind-.108*recover-.095*sag-.031*recoil
- chest.rotation.set(-.08*o.run+(.45*recoil-.23*sag)+.13*wind-.39*recover,
-    .119*w+.62*wind-1.25*cut-.56*recover+.36*recoil,.19*sag-.12*recoil)
+ body.position.y=abs(w)*.071+.015*sin(t*2.7+o.x)-.098*wind-.108*recover-.095*sag-.031*recoil-.16*sidestep
+ chest.rotation.set(-.08*o.run+(.45*recoil-.23*sag)+.13*wind-.39*recover+.22*sidestep,
+    .119*w+.62*wind-1.25*cut-.56*recover+.36*recoil,.19*sag-.12*recoil+(o.ix%2?1:-1)*.24*sidestep)
  if(boss){
   body.position.y=-1.08+sin(t*1.45)*.21-(down?1.58:0)-.52*slam
   chest.rotation.x=down?-.55:o.state==='chain'?-.43:.21*raise-.57*slam

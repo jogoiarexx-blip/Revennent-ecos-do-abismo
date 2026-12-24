@@ -10,11 +10,11 @@ function run(save={},easy=false){
  })
  function step(input={},n=1){for(let i=0;i<n;i++)g.step(1/60,input)}
  function press(key){step({press:{[key]:true}})}
- function go(x,s){
+ function go(x,s,tolerance=.125){
   if(typeof x==='object')({x,s}=x)
   for(let i=0;i<540;i++){
    let a=x-g.p.x,b=s-g.p.s,d=Math.hypot(a,b)
-   if(d<.125)return
+   if(d<tolerance)return
    step({x:a/d,s:b/d})
   }
   throw Error('Bloqueio em '+g.stage+' '+g.done+' '+g.p.x+' '+g.p.s+' até '+x+' '+s)
@@ -43,7 +43,7 @@ test('Percurso dos jardins, os dois segredos, a trava do Eco, a Mãe e a ponte',
  assert.ok(g.aligned)
  go(0,87);go(memory);press('act');assert.ok(g.letter&&events.includes('memory'))
  go(0,87);go(0,100);fight();assert.ok(g.ring)
- go(0,132);let b=g.boss
+ go(0,132,.09);let b=g.boss
  assert.equal(g.cp,11);assert.equal(b.hp,1100)
  const phases=new Set()
  for(let cycle=0;cycle<6&&g.boss;cycle++){

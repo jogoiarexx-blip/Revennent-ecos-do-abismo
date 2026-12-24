@@ -1,3 +1,4 @@
+import {canWindUp} from './tactics.js'
 import {Game,areas,base,dist,angle,clamp,facing} from './game.js'
 import {Garden} from './garden.js'
 const {sin,cos,abs,PI,min,max}=Math
@@ -189,7 +190,7 @@ export class Archive extends Game{
   if(f.mode==='walk'){
    f.dir=angle(f,p);f.y=min(1.3,f.y+dt*2)
    if(d>7){f.x+=sin(f.dir)*dt*3.45;f.s+=cos(f.dir)*dt*3.45}
-   else if(f.wait<=0){f.mode='warn';f.t=f.period=1.05;f.aim=at(p.x,p.s);this.emit('sound','warn')}
+   else if(f.wait<=0&&canWindUp(this,1.05,f.kind)){f.mode='warn';f.t=f.period=1.05;f.aim=at(p.x,p.s);this.emit('sound','warn')}
   }else if(f.mode==='warn'&&f.t<=0){
    f.mode='dive';f.t=.32;f.from=at(f.x,f.s)
   }else if(f.mode==='dive'){
@@ -246,7 +247,9 @@ export class Archive extends Game{
    b.x=b.phase===3?[0,-6,6][b.n%3]:b.phase===2?5:0;b.s=this.beyond?193:173;return
   }
   const cycle=b.phase===1?['bite','shards']:b.phase===2?['tail','bite','shards']:['gaze','bite','tail','shards']
-  b.type=cycle[b.n++%cycle.length];b.state='wind';b.t=b.period={bite:1.2,shards:1.3,tail:1.5,gaze:1.8}[b.type]
+  b.type=cycle[b.n++%cycle.length]
+  if(b.type==='gaze'&&dist(b,p)>=19)b.type='shards'
+  b.state='wind';b.t=b.period={bite:1.2,shards:1.3,tail:1.5,gaze:1.8}[b.type]
   b.aim=at(p.x,p.s);b.dir=angle(b,p);this.emit('sound','warn')
  }
  step(dt,input={}){

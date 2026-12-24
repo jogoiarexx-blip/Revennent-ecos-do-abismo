@@ -1,3 +1,4 @@
+import {canWindUp} from './tactics.js'
 import {Game,areas,base,angle,dist,clamp,facing} from './game.js'
 import {Garden} from './garden.js'
 const {abs,min,max,sin,cos,PI}=Math
@@ -132,7 +133,7 @@ export class Forge extends Game{
    f.dir=angle(f,p)
    if(d>(heavy?2.78:6)){
     let v=heavy?2.1:3.45;f.x+=sin(f.dir)*dt*v;f.s+=cos(f.dir)*dt*v;f.step+=dt*8;f.run=1
-   }else if(f.t<=0){
+   }else if(f.t<=0&&canWindUp(this,heavy?1.12:.86)){
     f.mode='warn';f.aim={x:p.x,s:p.s};f.t=f.period=heavy?1.12:.86;this.emit('sound','warn')
    }
   }else if(f.mode==='warn'&&f.t<=0){
@@ -185,7 +186,9 @@ export class Forge extends Game{
    b.state='rest';b.t=type==='breath'?2.5:type==='double'?1.8:1.5;return
   }
   const cycle=phase===1?['drop','double']:phase===2?['steam','drop','double']:['breath','steam','double','drop']
-  b.second=false;b.pulses=0;this.wind(b,cycle[b.n++%cycle.length])
+  const next=cycle[b.n++%cycle.length]
+  b.second=false;b.pulses=0
+  this.wind(b,next==='breath'&&dist(b,p)>=17?'drop':next)
  }
  get belts(){
   if(this.stage===16&&this.foes.length)return [-6,6]

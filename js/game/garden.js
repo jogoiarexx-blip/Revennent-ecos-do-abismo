@@ -1,3 +1,4 @@
+import {canWindUp} from './tactics.js'
 import {Game,base,clamp,angle,dist,facing,PI,sin,cos,min,max,abs} from './game.js'
 
 export const relic={x:0,s:35},crypt={x:-13.3,s:43},memory={x:13.4,s:87}
@@ -171,7 +172,7 @@ export class Garden extends Game{
   }
   if(f.mode==='walk'){
    f.dir=dir
-   if(d<(dog?6.6:13)&&f.wait<=0&&this.foes.filter(o=>o.mode==='warn').length<2){
+   if(d<(dog?6.6:13)&&f.wait<=0&&canWindUp(this,dog?.87:1.12,f.kind)){
     f.mode='warn';f.t=f.period=dog?.87:1.12
     f.aim=pos(p.x,p.s);this.emit('sound','warn')
    }else{
@@ -261,7 +262,10 @@ export class Garden extends Game{
    b.lastSpots=b.shots;b.state='rest';b.t={lança:1.5,semeadura:2,abraço:2.5,chamado:3}[b.type];b.shots=[]
   }else{
    let cycle=phase===1?['lança','semeadura']:phase===2?['chamado','lança','abraço','semeadura']:['abraço','lança','semeadura']
-   b.type=cycle[b.n++%cycle.length];b.state='wind';b.t=b.period={lança:1,semeadura:1.4,abraço:1.5,chamado:2}[b.type]
+   b.type=cycle[b.n++%cycle.length]
+   if(b.type==='chamado'&&this.foes.filter(f=>f.kind===2&&f.hp>0).length>=2)b.type=cycle[b.n++%cycle.length]
+   if(b.type==='lança'&&dist(b,p)>=19)b.type='semeadura'
+   b.state='wind';b.t=b.period={lança:1,semeadura:1.4,abraço:1.5,chamado:2}[b.type]
    b.aim=pos(p.x,p.s);b.dir=angle(b,p)
    if(b.type==='semeadura')b.shots=[b.aim,pos(p.x-4,p.s+1),pos(p.x+4,p.s-1)]
    if(b.type==='chamado')b.shots=[pos(-4,141),pos(4,141)]

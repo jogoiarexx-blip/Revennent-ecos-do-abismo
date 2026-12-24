@@ -1,3 +1,4 @@
+import {canWindUp,flank,evade} from './tactics.js'
 import {stride} from './motion.js'
 import {Arsenal,caches,gear,pad,bounty} from './arsenal.js'
 export const {sin,cos,atan2,abs,max,min,hypot,PI}=Math
@@ -356,10 +357,24 @@ export class Game{
  let p=this.p,d=dist(p,f),t=angle(f,p);f.wait-=dt;f.t-=dt;f.flash-=dt;f.run=0
  if(f.knock>0){f.x+=f.dx*dt;f.s+=f.dz*dt;f.knock-=dt}
  let shield=f.kind,r=shield?3:2.35
+ if(f.mode!=='walk')f.evadeTime=0
  if(f.mode==='walk'){
  let diff=t-f.dir;f.dir+=clamp(atan2(sin(diff),cos(diff)),-dt*4,dt*4)
- if(d<r-.27&&f.wait<=0&&this.foes.filter(o=>o.mode==='warn').length<2){f.mode='warn';f.t=f.period=shield?1.14:.84;f.dir=t;this.emit('sound','warn')}
- else if(d>r-.67){let vel=dt*(shield?1.55:2.16);f.x+=sin(t)*vel;f.s+=cos(t)*vel;f.run=1;f.step+=dt*6.4}
+ const period=shield?1.14:.84
+ if(!evade(this,f,d,t,dt)){
+  if(d<r-.27&&f.wait<=0&&canWindUp(this,period)){
+   f.mode='warn';f.t=f.period=period;f.dir=t;this.emit('sound','warn')
+  }else{
+   const offset=flank(this.foes,f,t,d)
+   const orbit=d<=r-.67&&(offset||f.wait<=0)&&this.foes.length>1
+   if(d>r-.67||orbit){
+    const heading=t+(orbit?(Math.sign(offset)||(f.ix%2?1:-1))*PI/2:offset)
+    const vel=dt*(shield?1.55:2.16)*(orbit?.54:1)
+    f.x+=sin(heading)*vel;f.s+=cos(heading)*vel
+    f.run=orbit?.54:1;f.step+=dt*6.4*f.run
+   }
+  }
+ }
  }else if(f.mode==='warn'&&f.t<=0){
  f.mode='recover';f.t=shield?1.3:.92;this.pulse('badslash',f,f.dir)
  if(d<r&&facing(f,p)>.06&&p.y<1.35)this.hurt(f,shield?21:13,!shield)
@@ -391,7 +406,9 @@ export class Game{
  }else if(['weak','chain','change'].includes(b.state)){b.state='rest';b.t=1.2}
  else{
  let set=b.phase===1?['punho','braço','punho','braço']:['sal','punho','onda','braço','punho']
- b.type=set[b.n++%set.length];b.state='wind';b.t=b.period={punho:1.48,braço:1.25,sal:1.55,onda:1.8}[b.type]
+ b.type=set[b.n++%set.length]
+ if(b.type==='braço'&&dist(p,b)>=7)b.type=b.phase===1?'punho':'sal'
+ b.state='wind';b.t=b.period={punho:1.48,braço:1.25,sal:1.55,onda:1.8}[b.type]
  b.aim={x:p.x,s:p.s};b.shots=[b.aim,{x:p.x-4,s:p.s-1},{x:p.x+4,s:p.s+1}];this.emit('sound','boss')
  }}
  step(dt,input){

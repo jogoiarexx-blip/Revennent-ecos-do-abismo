@@ -1,6 +1,6 @@
 # Revennent • Ecos do Abismo
 
-Jogo de ação 3D em Three.js. A versão 0.6.4 inclui o Porto de Namar, os Jardins Funerários, as Forjas do Abismo e o Arquivo Inferior. Iram pode gravar dois segundos de movimento e um golpe para projetar um Eco, ativar mecanismos e atacar junto com ele.
+Jogo de ação 3D em Three.js. A versão 0.6.5 inclui o Porto de Namar, os Jardins Funerários, as Forjas do Abismo e o Arquivo Inferior. Iram pode gravar dois segundos de movimento e um golpe para projetar um Eco, ativar mecanismos e atacar junto com ele.
 
 [Leia o GDD completo, versão 1.2](docs/GDD-Ecos-do-Abismo.md). O documento descreve a campanha planejada. O protótipo condensa os quatro primeiros capítulos em percursos curtos. Os tempos de campanha do GDD são metas de produção.
 
@@ -13,6 +13,12 @@ Jogo de ação 3D em Three.js. A versão 0.6.4 inclui o Porto de Namar, os Jardi
 - `css/` contém os estilos. Imagens, texturas e fontes ficam em `assets/`.
 - `vendor/three/` contém o Three.js local. As licenças ficam em `licenses/`.
 - `tests/` reúne os testes, incluindo a verificação dos caminhos relativos do Pages.
+
+## Inimigos e chefes na versão 0.6.5
+
+Os guardas contornam aliados e procuram espaço para atacar. Em Guardião, os guardas sem escudo podem recuar ao ver a preparação de um golpe pesado. A esquiva tem recarga de 4,5 segundos e não dá invulnerabilidade. Em História, eles não esquivam.
+
+Inimigos comuns coordenam os avisos de ataque, incluindo saltos e mergulhos. O limite é um por vez em História e dois em Guardião. Chefes e projéteis já lançados ficam fora dessa contagem. Os chefes podem substituir golpes fora de alcance antes do aviso. A Mãe das Raízes pula o chamado se já houver dois mastins vivos.
 
 ## Efeitos de combate na versão 0.6.4
 
