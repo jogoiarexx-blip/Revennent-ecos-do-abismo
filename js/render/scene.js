@@ -3,7 +3,7 @@ import {resizeSurface} from './resolution.js'
 import {createArchive} from './archive-view.js'
 import {caches,pad} from '../game/arsenal.js'
 import * as F from '../game/forge.js'
-import {swing,bodyPose,ease,unit} from '../game/motion.js'
+import {swing,bodyPose,ease,unit,rollPose,flinch} from '../game/motion.js'
 import {span,isSide,plate,lens,relic,lamps,pyres,crypt,memory,map} from '../game/garden.js'
 import {Compat} from './compat.js'
 import * as T from '../../vendor/three/three.module.js'
@@ -432,25 +432,26 @@ function iram(root,body,chest,bake,ghost){
  let sh=shadow(root,0,0,2.2,1.38);sh.visible=!ghost
  return {root,show(o,t){
   root.visible=!!o;if(!o)return
-  let y=o.y||0,a=o.action,rolling=o.dodge>0,u=rolling?1-o.dodge/.55:0
-  let turn=rolling?-tau*ease(u):0,tuck=sin(u*PI),guard=o.guard
-  let run=o.run||0,step=o.step||0,w=sin(step)*run,jump=unit(y*2)
-  let recoil=o.stun?sin(o.stun/.23*PI):0,pose=bodyPose(a,o.chain),{drive,lift}=pose
-  root.position.set(o.x,0,-o.s);root.rotation.y=rolling?-o.roll:-o.dir
+  const y=o.y||0,a=o.action,guard=o.guard
+  const {turn,tuck,settle,dir}=rollPose(o)
+  const run=o.gait??o.run??0,step=o.step||0,jump=unit(y*2)
+  const wave=sin(step),strideWave=wave*run,w=strideWave*(o.forward??1),side=strideWave*(o.side||0)
+  let recoil=o.stun?sin(o.stun/.23*PI):0,pose=bodyPose(a,o.chain),{drive,lift,brace}=pose
+  root.position.set(o.x,0,-o.s);root.rotation.y=-dir
   body.rotation.x=turn
   body.rotation.y=a?.move==='sweep'?tau*ease(a.t/a.len):0
-  body.position.set(0,y+.98*(1-cos(turn))-.36*tuck+.052*abs(w)-.106*run-.108*drive-(guard?.087:0)+.014*sin(t*3),-.98*sin(turn)-.31*drive)
-  chest.rotation.set(-.136*run-(guard?.24:0)-tuck*.85+.29*recoil+pose.bend+.019*cos(t*2.67),pose.twist+w*.206,.052*w+recoil*.23,'YXZ')
+  body.position.set(.037*strideWave,y+.98*(1-cos(turn))-.36*tuck-.085*settle-.045*brace+.052*strideWave*wave-.106*run-.108*drive-(guard?.087:0)+.014*sin(t*3),-.98*sin(turn)-.31*drive)
+  chest.rotation.set(-.136*run-.17*settle-(guard?.24:0)-tuck*.85+.29*recoil+pose.bend+.019*cos(t*2.67),pose.twist+w*.206,.052*w-.105*side+recoil*.23,'YXZ')
   if(a?.move==='sky')chest.rotation.x+=.38*lift-.47*drive
   if(a?.move==='riposte')body.position.z-=.36*drive
   if(a?.finish&&a.move==='sky')body.position.y+=.93*sin(PI*a.t/a.len)
   for(let j=0;j<2;j++){
    let i=j?1:-1,{arm,elbow}=arms[j],{thigh,knee}=legs[j],q=a?swing(a,o.chain,i):null
    let power=q?.power||0
-   let flex=run*(.41+.8*max(0,-cos(step)*i))+.87*jump+1.67*tuck+.51*drive+(guard?.58:.11)
-   thigh.rotation.set(.48*flex+i*(w*.75+.56*jump+.34*drive+.13),0,i*(.094+.17*drive+(guard?.17:0)))
+   let flex=run*(.41+.8*max(0,-cos(step)*i))+.87*jump+1.67*tuck+.48*settle+.21*brace+.51*drive+(guard?.58:.11)
+   thigh.rotation.set(.48*flex+i*(w*.75+.56*jump+.34*drive+.13),0,i*(.094+.44*side+.17*drive+(guard?.17:0)))
    knee.rotation.x=-flex
-   arm.rotation.set(-.16-i*w*.59+.78*jump+.46*tuck,0,i*(.21+.045*sin(2*t)+.34*jump))
+   arm.rotation.set(-.16-i*w*.59+.78*jump+.46*tuck+.33*settle,0,i*(.21+.045*sin(2*t)+.34*jump))
    elbow.rotation.x=.48+.62*run+1.15*tuck
    if(guard){arm.rotation.set(.73,i*.54,-i*.22);elbow.rotation.x=1.46}
    else if(o.pull>0){arm.rotation.x=1.37*sin(o.pull/.48*2.1);elbow.rotation.x=.31+.94*(1-o.pull/.48)}
@@ -459,9 +460,10 @@ function iram(root,body,chest,bake,ghost){
     arm.rotation.x+=power*(q.heavy?3.04-2.28*ease(sweep*1.87):1.34)
     arm.rotation.z+=i*power*(q.heavy?.25:.83)
     arm.rotation.y+=(q.pair&&!q.heavy?1:i)*power*(sweep-.5)*1.94
-    elbow.rotation.x=.49+.63*lift-.38*power+.82*drive*(1-power)
+    const reach=.49+.63*lift-.38*power+.82*drive*(1-power)
+    elbow.rotation.x+=(reach-elbow.rotation.x)*q.load*(1-q.release)
    }
-   tails[j].rotation.set(-.23-.89*run-.6*drive+.14*sin(6*t+i),0,i*.19+sin(t*4+i*.7)*.13-.28*pose.twist)
+   tails[j].rotation.set(-.23-.89*run-.6*drive-.45*tuck+.14*settle+.14*sin(6*t+i),0,i*.19+sin(t*4+i*.7)*.13-.28*pose.twist)
   }
   let material=ghost?ghostMat:o.flash>.21?hot:normalMat
   for(let part of parts)part.material=material
@@ -594,15 +596,15 @@ function actor(scene,type){
  root.visible=!!o;if(hammer)hammer.visible=!!o;if(!o)return
  root.position.set(o.x,0,-o.s);root.rotation.y=-o.dir
  let w=sin(o.step)*o.run
- let stunned=o.mode==='stun',recoil=stunned?unit(o.knock/.14):0
+ let stunned=o.mode==='stun',recoil=flinch(o)*(shield?.68:1),sag=stunned?ease(o.t/.17):0
  let wind=o.mode==='warn'?ease((1-o.t/o.period)*1.7):0
  let cut=o.mode==='warn'?1-ease(o.t/.139):0
- let recover=o.mode==='recover'?unit(o.t/(shield?1.3:.92)):0
+ let recover=o.mode==='recover'?ease(o.t/(shield?1.3:.92)):0
  let down=boss&&o.state==='weak',aim=boss&&o.state==='wind'?1-o.t/o.period:0
  let raise=ease(aim*1.47),slam=ease((aim-.79)/.21),sweep=o.type==='braço'
- body.position.y=abs(w)*.071+.015*sin(t*2.7+o.x)-.098*wind-.108*recover-.126*recoil
- chest.rotation.set(-.08*o.run+(stunned?.45*recoil-.23:0)+.13*wind-.39*recover,
-    .119*w+.62*wind-1.25*cut-.56*recover+.36*recoil,stunned?.19:0)
+ body.position.y=abs(w)*.071+.015*sin(t*2.7+o.x)-.098*wind-.108*recover-.095*sag-.031*recoil
+ chest.rotation.set(-.08*o.run+(.45*recoil-.23*sag)+.13*wind-.39*recover,
+    .119*w+.62*wind-1.25*cut-.56*recover+.36*recoil,.19*sag-.12*recoil)
  if(boss){
   body.position.y=-1.08+sin(t*1.45)*.21-(down?1.58:0)-.52*slam
   chest.rotation.x=down?-.55:o.state==='chain'?-.43:.21*raise-.57*slam
@@ -617,7 +619,12 @@ function actor(scene,type){
   if(!boss){
    if(stunned)arm.rotation.x-=.67*recoil
    if(wind>0){arm.rotation.x+=(shield&&!j?.21:2.69)*wind-1.68*cut;arm.rotation.z+=u*.51*wind}
-   if(recover>0){arm.rotation.x+=.89*recover;arm.rotation.y=.72*recover}
+   if(recover>0){
+    const follow=ease(((shield?1.3:.92)-o.t)/.18)
+    arm.rotation.x+=((shield&&!j?-1.47:1.01)*(1-follow)+.89*follow)*recover
+    arm.rotation.y=.72*recover*follow
+    arm.rotation.z+=u*.51*recover*(1-follow)
+   }
   }else{
    arm.rotation.x=.46+sin(t*2+u)*.18;arm.rotation.z=u*.42
    if(sweep){arm.rotation.z+=u*1.07*raise;arm.rotation.x+=.86*raise}
@@ -1161,6 +1168,7 @@ function jackal(scene){
   root.position.set(f.x,0,-f.s);root.rotation.y=-f.dir
   let poised=f.mode==='warn',leap=f.mode==='leap'
   torso.position.y=f.y+(poised?-.21:f.mode==='stun'?-.29:.038*sin(t*6))
+  torso.rotation.z=.22*flinch(f)
   torso.rotation.x=leap?.39*cos(f.t*PI/.39):poised?-.115:0
   torso.children[0].material=f.flash>.065?bright:normalMat
   paws.forEach((m,i)=>m.rotation.x=leap?(i%2?-1:1):sin(f.step*1.7)*f.run*(i===0||i===3?.69:-.69))
@@ -1188,6 +1196,7 @@ function choir(scene){
  return (f,t)=>{
   root.visible=!!f;if(!f)return
   root.position.set(f.x,0,-f.s);root.rotation.y=-f.dir
+  body.rotation.x=.27*flinch(f)
   body.position.y=.112*sin(t*3+f.ix)+(f.mode==='stun'?-.21:.15)
   body.children[0].material=f.flash>.065?bright:normalMat
   let q=f.mode==='warn'?1-f.t/f.period:0
@@ -1496,7 +1505,7 @@ function furnaceActor(root,beetle,boss){
   let x=f.x+(u?(f.aim.x-f.x)*u:0),s=f.s+(u?(f.aim.s-f.s)*u:0)
   model.position.set(x,0,-s);model.rotation.y=-f.dir
   body.position.y=.061*sin(t*4)+.085*abs(sin(f.step))*f.run+(beetle?1.85*sin(u*PI):0)
-  body.rotation.x=f.mode==='stun'?-.26:wind?.19*sin(q*PI):0
+  body.rotation.x=f.mode==='stun'?-.26*ease(f.t/.13)+.43*flinch(f):wind?.19*sin(q*PI):0
   body.children[0].material=f.flash>0?hot:normalMat
   if(beetle){
    limbs.forEach((m,i)=>{m.rotation.x=.47*sin(t*12+i*PI);m.position.y=.61+body.position.y})

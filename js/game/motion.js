@@ -28,9 +28,39 @@ export function swing(action,chain,side,time=action.t){
  return {x,y,z,power,sweep,load,release,heavy,pair,enabled}
 }
 export function bodyPose(a,chain){
- if(!a)return {twist:0,bend:0,drive:0,lift:0}
+ if(!a)return {twist:0,bend:0,drive:0,lift:0,brace:0}
  let {sweep,load,release,heavy}=swing(a,chain,1)
  let v=load*(1-release),drive=v*ease(sweep*1.88)
- return {twist:(heavy?.13:chain===2?1.5:chain===4?.31:.96)*(2*sweep-1)*v*(chain===1?-1:1),
+ // O peso passa para a perna da frente no contato e volta durante a recuperação.
+ const brace=v*ease(sweep*2)*(1-ease((sweep-.5)*2))*(heavy?1:.48)
+ return {brace,twist:(heavy?.13:chain===2?1.5:chain===4?.31:.96)*(2*sweep-1)*v*(chain===1?-1:1),
  bend:(heavy?.46:.19)*v*(.53-1.6*sweep),drive,lift:v*(1-ease(sweep*1.4))}
+}
+
+// A passada acompanha a distância percorrida. A direção é relativa ao tronco.
+export function stride(p,dx,ds,dt){
+ const distance=Math.hypot(dx,ds)
+ const speed=distance/Math.max(dt,1e-6)
+ if(distance>0){
+  p.forward=(dx*sin(p.dir)+ds*cos(p.dir))/distance
+  p.side=(dx*cos(p.dir)-ds*sin(p.dir))/distance
+ }
+ const target=unit(speed/5.8)
+ p.gait=p.dodge||p.stun||p.y>0?0:(p.gait||0)+(target-(p.gait||0))*(1-Math.exp(-dt*21))
+ if(p.run&&p.y===0)p.step+=distance*11/5.8
+}
+
+export function rollPose(p){
+ if(!p.dodge)return {dir:p.dir,turn:0,tuck:0,settle:0}
+ const u=unit(1-p.dodge/.55)
+ const delta=(p.roll??p.dir)-p.dir
+ const face=ease(u/.15)*(1-ease((u-.7)/.3))
+ return {dir:p.dir+Math.atan2(sin(delta),cos(delta))*face,
+  turn:-2*PI*ease((u-.06)/.79),tuck:sin(PI*ease(u)),
+  settle:sin(PI*ease((u-.72)/.28))}
+}
+
+// O impacto é curto mesmo quando o atordoamento se prolonga.
+export function flinch(f){
+ return f.mode==='stun'?ease((f.flash||0)/.14):0
 }

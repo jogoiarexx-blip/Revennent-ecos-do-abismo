@@ -1,0 +1,63 @@
+import {test} from 'node:test'
+import assert from 'node:assert/strict'
+import {Game,base} from '../js/game/game.js'
+import {rollPose,bodyPose,flinch,stride} from '../js/game/motion.js'
+
+test('A guarda encurta o passo e permite avançar de lado e recuar',()=>{
+  const walk=new Game(),run=new Game()
+  for(let i=0;i<24;i++){
+    walk.hero(1/60,{guard:true,x:1})
+    run.hero(1/60,{s:1})
+  }
+  assert.ok(Math.abs(walk.p.step/run.p.step-2/5.8)<1e-6)
+  assert.equal(walk.p.side,1)
+  walk.hero(1/60,{guard:true,s:-1})
+  assert.equal(walk.p.forward,-1)
+  assert.ok(walk.p.gait<run.p.gait)
+  const before=walk.p.step
+  for(let i=0;i<20;i++)walk.hero(1/60,{})
+  assert.equal(walk.p.step,before)
+  assert.ok(walk.p.gait<.001)
+})
+
+test('A passada depende da distância no solo, sem passos no ar ou contra a parede',()=>{
+  const p={...base(0,0),run:1}
+  stride(p,0,0,1/60)
+  assert.equal(p.step,0)
+  p.y=.5
+  stride(p,.1,0,1/60)
+  assert.equal(p.step,0)
+})
+
+test('A esquiva gira uma vez, amortece a volta e usa o caminho angular curto',()=>{
+  const p={dir:3.1,roll:-3.1,dodge:.55}
+  assert.equal(Math.abs(rollPose(p).turn),0)
+  p.dodge=.28
+  assert.ok(Math.abs(rollPose(p).dir-p.dir)<.1)
+  p.dodge=.07
+  assert.ok(rollPose(p).settle>.9)
+  assert.equal(rollPose(p).turn,-2*Math.PI)
+  p.dodge=0
+  assert.equal(rollPose(p).dir,p.dir)
+})
+
+test('O Eco aguarda a amostra da esquiva antes de girar',()=>{
+  const g=new Game(),a={...g.p},b={...a,dodge:.55,roll:1}
+  g.e={ghost:{},frames:[a,b],play:0,cd:0}
+  g.stepEcho(.025)
+  assert.equal(g.e.ghost.dodge,0)
+  g.stepEcho(.025)
+  assert.equal(g.e.ghost.dodge,.55)
+})
+
+test('O apoio das pernas atinge o máximo no impacto e o recuo do inimigo termina',()=>{
+  for(const [type,impact,len,peak] of [['light',.13,.38,.48],['heavy',.32,.72,1]]){
+    const pose=t=>bodyPose({type,impact,len,t},0)
+    assert.equal(pose(0).brace,0)
+    assert.equal(pose(impact).brace,peak)
+    assert.equal(pose(len).brace,0)
+  }
+  assert.equal(flinch({mode:'stun',flash:.14}),1)
+  assert.equal(flinch({mode:'stun',flash:0}),0)
+  assert.equal(flinch({mode:'walk',flash:.14}),0)
+})

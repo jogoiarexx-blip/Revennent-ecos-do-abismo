@@ -1,3 +1,4 @@
+import {stride} from './motion.js'
 import {Arsenal,caches,gear,pad,bounty} from './arsenal.js'
 export const {sin,cos,atan2,abs,max,min,hypot,PI}=Math
 export const clamp=(n,a,b)=>max(a,min(b,n)), dist=(a,b)=>hypot(a.x-b.x,a.s-b.s),angle=(a,b)=>atan2(b.x-a.x,b.s-a.s)
@@ -18,7 +19,7 @@ export function width(s){
  return 10
 }
 export const facing=(a,b)=>cos(angle(a,b)-a.dir)
-export function base(x,s){return {x,s,y:0,dir:0,flash:0,step:0,run:0,knock:0,dx:0,dz:0}}
+export function base(x,s){return {x,s,y:0,dir:0,flash:0,step:0,run:0,gait:0,forward:1,side:0,knock:0,dx:0,dz:0}}
 export class Game{
  constructor(opt={},emit=()=>{}){
  this.arsenal=opt.arsenal||new Arsenal();this.emit=emit; this.easy=opt.easy; this.stress=opt.stress;this.reset(opt.save||{})
@@ -102,7 +103,7 @@ export class Game{
  }
  execute(f){
   let p=this.p,crush=f.kind===1||f.kind===2
-  p.dir=angle(p,f);p.chain=2;p.inv=.85;p.guard=false;p.stun=0;p.run=0
+  p.dir=angle(p,f);p.chain=2;p.inv=.85;p.guard=false;p.stun=0;p.run=0;p.gait=0
   p.action={finish:f,type:crush?'heavy':'light',impact:crush?.4:.29,len:crush?.84:.71,t:0}
   p.action.name=this.finisherName(f)
   if(p.action.name==='Sentença do Limiar'){
@@ -226,7 +227,7 @@ export class Game{
  stepEcho(dt){
  let e=this.e,p=this.p;e.cd=max(0,e.cd-dt)
  if(e.rec){
- if(e.frames.length<40&&e.frames.length<=e.age*20+.0001)e.frames.push({x:p.x,s:p.s,y:p.y,dir:p.dir,step:p.step,run:p.run,
+ if(e.frames.length<40&&e.frames.length<=e.age*20+.0001)e.frames.push({x:p.x,s:p.s,y:p.y,dir:p.dir,step:p.step,run:p.run,gait:p.gait,side:p.side,forward:p.forward,
    action:p.action?.record&&(!e.attack||e.attack.ref===p.action)?{...p.action}:null,
    hammer:p.hammer,chain:p.chain,guard:p.guard,dodge:p.dodge,roll:p.roll,pull:p.pull})
  e.age+=dt
@@ -234,10 +235,12 @@ export class Game{
  }else if(e.ghost){
  e.play+=dt;let v=e.play*20,i=min(Math.floor(v),e.frames.length-1),a=e.frames[i],b=e.frames[min(i+1,e.frames.length-1)]
  Object.assign(e.ghost,a)
- for(let k of ['x','s','y','step','dodge','pull'])e.ghost[k]+=(b[k]-a[k])*(v-i)
+ for(let k of ['x','s','y','step','gait','side','forward','pull'])e.ghost[k]+=(b[k]-a[k])*(v-i)
+ // Não antecipa a esquiva entre a última amostra parada e o início do giro.
+ if(a.dodge>0)e.ghost.dodge+=(b.dodge-a.dodge)*(v-i)
  if(a.action&&b.action)e.ghost.action={...a.action,t:a.action.t+(b.action.t-a.action.t)*(v-i)}
  if(e.play>2){
-  e.ghost.action=null;e.ghost.dodge=e.ghost.run=e.ghost.pull=0;e.ghost.guard=false
+  e.ghost.action=null;e.ghost.gait=e.ghost.dodge=e.ghost.run=e.ghost.pull=0;e.ghost.guard=false
  }
  if(e.attack&&e.play>=e.attack.time&&!e.fired){
  e.fired=true;Object.assign(e.ghost,e.attack.pos);e.ghost.action={...e.attack.ref,t:e.attack.ref.impact,hit:true};this.strike(e.ghost,e.attack.type,e.attack.damage*this.arsenal.echo,true)
@@ -337,14 +340,17 @@ export class Game{
  if(a.move)this.emit('move',{sweep:'Maré circular',sky:'Corte aéreo',riposte:'Resposta do Eco'}[a.move])
  if(this.e.rec&&a.record&&!this.e.attack)this.e.attack={ref:a,move:a.move,hammer:a.hammer,time:this.e.age,type:a.type,damage:a.damage,pos:{x:p.x,s:p.s,dir:p.dir}}
  }if(a.t>=a.len)p.action=null}
+ const oldX=p.x,oldS=p.s
  if(p.dodge>.2){p.x+=sin(p.roll)*dt*9.7;p.s+=cos(p.roll)*dt*9.7}
  else if(movable&&l>.08){let speed=(p.guard?2:p.action?2.1:5.8)*dt/max(1,l)
  p.x+=x*speed;p.s+=s*speed
  if(!p.action&&!p.guard)p.dir=atan2(x,s)
  }
- p.run=movable&&l>.08?min(1,l):0;p.step+=p.run*dt*11
+ p.run=movable&&l>.08?min(1,l):0
  if(p.guard&&this.nearest())p.dir=angle(p,this.nearest())
- this.limit(p);this.stepEcho(dt)
+ this.limit(p)
+ stride(p,p.x-oldX,p.s-oldS,dt)
+ this.stepEcho(dt)
  }
  enemy(f,dt){
  let p=this.p,d=dist(p,f),t=angle(f,p);f.wait-=dt;f.t-=dt;f.flash-=dt;f.run=0

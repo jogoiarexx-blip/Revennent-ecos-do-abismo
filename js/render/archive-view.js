@@ -1,3 +1,4 @@
+import {flinch} from '../game/motion.js'
 import * as A from '../game/archive.js'
 const {PI,sin,cos,min,max,abs}=Math,TAU=2*PI
 export function createArchive(view,kit){
@@ -182,7 +183,7 @@ export function createArchive(view,kit){
    if(circle.visible)circle.position.set(f.aim.x,.086,-f.aim.s)
    g.position.set(f.x,.79+f.y+.088*sin(t*5),-f.s);g.rotation.y=-f.dir
    body.children[0].material=f.flash>0?hot:normalMat
-   body.rotation.x=f.mode==='dive'?-.49:0
+   body.rotation.x=f.mode==='dive'?-.49:.42*flinch(f)
    fins[0].rotation.z=fins[1].rotation.z=0
    fins[0].rotation.z=-(f.mode==='warn'?.85:f.mode==='stun'?-.78:.55*sin(t*9))
    fins[1].rotation.z=-fins[0].rotation.z
