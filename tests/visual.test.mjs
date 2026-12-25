@@ -687,3 +687,29 @@ test('Fragmentos seguem Iram, usam o lote existente e não reaparecem depois do 
  assert.equal(g.arsenal.coins,70)
  assert.ok(!pool.some(p=>p.collect&&p.life>0))
 })
+
+test('Treino • as nove técnicas usam a mesma cena e os mesmos efeitos ao voltar à campanha',async()=>{
+ const {Practice}=await import('../js/game/practice.js')
+ const {paths}=await import('../js/game/skills.js')
+ const View=await loadView(),view=new View({replaceChildren(){}})
+ const campaign=new Archive({save:{cp:18}})
+ view.frame(campaign,0)
+ const {particles,effects,player,renderer,stacks}=view
+ const checkpoint=campaign.save()
+ for(const {steps} of paths)for(const {id} of steps){
+  view.reset()
+  const g=new Practice(campaign.arsenal,id,true,(key,val)=>{if(key==='fx')view.fx(val)})
+  for(let i=0;i<300&&!g.result;i++)g.step(1/60,{})
+  view.frame(g,1/60)
+  assert.equal(view.player,player)
+  assert.equal(view.renderer,renderer)
+  assert.equal(view.effects,effects)
+  assert.equal(view.particles,particles)
+  assert.ok(renderer.pixels.some(x=>x!==0))
+ }
+ view.reset()
+ view.frame(campaign,0)
+ assert.equal(view.stacks,stacks)
+ assert.ok(stacks.root.visible)
+ assert.deepEqual(campaign.save(),checkpoint)
+})

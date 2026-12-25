@@ -1,0 +1,129 @@
+import {Game,clamp,dist} from './game.js'
+import {Arsenal} from './arsenal.js'
+import {skillPlan} from './skills.js'
+
+// Entradas da demonstração, em passos de 1/60 s. O herói usa o combate da campanha.
+const scripts={
+ sky:{22:'jump',39:'light'},sweep:{20:'light',48:'light',76:'heavy'},
+ riposte:{70:'light'},hammer:{27:'heavy'},echo:{14:'echo',40:'light',146:'echo'}
+}
+const keys={
+ keyboard:['Espaço','J','K','Q','T'],touch:['Salto','Espada','Martelo','Escudo','Eco'],
+ pad:['A','X','Y','LB','LT']
+}
+export class Practice extends Game{
+ constructor(source,id,demo,emit){
+  const {path,skill}=skillPlan(source,id)
+  const skills=path.steps.slice(0,path.steps.indexOf(skill)+1).map(s=>s.id)
+  // Sem gravador, pontos de controle, IA de campanha ou recompensas.
+  super({stress:true,save:{marketClear:true},arsenal:new Arsenal({...source.save(),skills})})
+  this.emit=(event,value)=>{
+   if(['fx','sound','move'].includes(event))emit?.(event,value)
+  }
+  this.skill=skill
+  this.demo=demo
+  this.tick=0
+  this.result=''
+  this.marketClear=false
+  this.hammer=this.p.hammer=path.id==='hammer'
+  this.counter=path.id==='echo'
+  this.script=scripts[id]||scripts[path.id]
+  Object.assign(this.p,{s:57,mana:25,hp:65})
+  this.spawn(0,.45,58.65)
+  if(id==='quake')this.spawn(0,-2.65,59)
+  for(const f of this.foes){
+   f.max=1000
+   f.startHp=f.hp=id==='sentence'?320:f.max
+  }
+ }
+ get cache(){return null}
+ get interact(){return ''}
+ limit(a){
+  a.s=clamp(a.s,54,62)
+  a.x=clamp(a.x,-5,5)
+ }
+ wound(target,damage,from,...rest){
+  const hp=target.hp,life=this.p.hp
+  super.wound(target,damage,from,...rest)
+  const loss=hp-target.hp,id=this.skill.id
+  if(loss<=0)return
+  const hit=Math.round(loss)+' de dano'
+  if(from===this.e.ghost){
+   if(id==='siphon'&&this.p.hp>life)this.result='+'+(this.p.hp-life)+' de vida'
+   if(id==='resonance')this.result='Eco · '+hit
+  }else if(from===this.p){
+   if(from.action?.move===id)this.result=hit
+   if(from.action?.hammer){
+    if(id==='quake'&&loss===22)this.result='Onda · '+hit
+    if(id==='sentence'&&hp<=target.max*.35)this.result=hit
+   }
+  }
+ }
+ hammerHit(f,a,damage,stun){
+  const before=a.mana
+  super.hammerHit(f,a,damage,stun)
+  if(this.skill.id==='emberFlow'&&!this.result&&a===this.p&&a.mana>before)
+   this.result='+'+Math.round(a.mana-before)+' de essência no golpe'
+ }
+ echo(){
+  const previous=this.e.ghost
+  super.echo()
+  if(!previous&&this.e.ghost&&this.skill.id==='reprise')this.result='Recarga · '+this.e.cd+' s'
+ }
+ step(dt,input){
+  this.tick++
+  this.time+=dt
+  this.elapsed+=dt
+  if(this.demo){
+   const key=this.script[this.tick]
+   input={guard:this.skill.id==='riposte'&&this.tick>=55&&this.tick<=62,press:key?{[key]:true}:{}}
+  }
+  // Só o exercício de aparo tem ataque inimigo. A cada 2,5 s há outra chance.
+  if(this.skill.id==='emberFlow'&&!this.result)this.p.mana=25
+  const press=input.press||{}
+  this.hero(dt,{x:input.x,s:input.s,guard:input.guard,press:{
+   jump:press.jump,light:press.light,heavy:press.heavy,dodge:press.dodge,echo:this.counter&&press.echo
+  }})
+  for(const f of this.foes){
+   // Restaura só depois que o martelo e o Eco contabilizaram o dano.
+   f.hp=f.startHp
+   f.flash=Math.max(0,f.flash-dt)
+   if(f.mode==='stun'&&(f.t-=dt)<=0)f.mode='walk'
+   if(this.skill.id!=='riposte'||this.result)continue
+   const cycle=this.tick%150
+   if(cycle===10){
+    f.mode='warn';f.t=f.period=50/60
+    this.emit('sound','warn')
+   }
+   if(f.mode==='warn'){
+    f.t=(60-cycle)/60
+    if(cycle===60){
+     f.mode='walk'
+     this.pulse('badslash',f,f.dir)
+     if(dist(this.p,f)<2.35)this.hurt(f,0)
+    }
+   }
+  }
+  if(this.demo&&this.tick>=(this.counter?290:this.skill.id==='sweep'?204:166))this.finished=true
+ }
+ instructions(device){
+  const [jump,light,heavy,guard,echo]=keys[device]
+  const id=this.skill.id,e=this.e,p=this.p
+  if(this.result){
+   const back=device==='touch'?'Toque na couraça':device==='pad'?'Exibir':'H'
+   return [this.result,this.demo?'Em seguida, tente você.':back+' para voltar às habilidades']
+  }
+  if(id==='sky')return ['Corte aéreo',jump+' → '+light+' no ar']
+  if(id==='sweep')return ['Maré circular',light+' → '+light+' → '+heavy]
+  if(id==='riposte'){
+   if(p.riposte>0)return ['Aparo perfeito','Solte '+guard+' e use '+light]
+   const f=this.foes[0]
+   return ['Apare e contra-ataque',f.mode==='warn'&&f.t<.30?'Defenda agora · '+guard:'Defenda no impacto · '+guard+' → '+light]
+  }
+  if(this.hammer)return [id==='quake'?'Acerte os dois alvos':id==='sentence'?'Alvo com 32% de vida':'Recupere essência','Use '+heavy+' perto do alvo']
+  if(e.rec)return ['Gravando o Eco',e.attack?'Aguarde a gravação terminar':'Ataque com '+light+' agora']
+  if(e.ghost||e.cd>0)return [e.attack?'Projeção em curso':'Grave um ataque na próxima vez','Aguarde o Eco ou repita o treino']
+  if(e.frames)return ['Gravação pronta','Projete o Eco · '+echo]
+  return ['Grave e projete um golpe',echo+' → '+light+' → aguarde 2 s → '+echo]
+ }
+}

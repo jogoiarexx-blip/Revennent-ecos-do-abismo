@@ -1,3 +1,4 @@
+import {Practice} from './game/practice.js'
 import {paths,skillPlan} from './game/skills.js'
 import {Heart,validHeart} from './game/heart.js'
 import {Fortress,validFortress} from './game/fortress.js'
@@ -59,6 +60,7 @@ function tools(){
  let full=document.fullscreenElement||document.webkitFullscreenElement
  let list=mode==='game'?[['pause','Pausar',pause]]:[[config.audio?'sound':'mute',config.audio?'Desligar som':'Ligar som',()=>{config.audio=!config.audio;apply();begin();sound('open')}]]
  if(mode!=='game'&&(document.fullscreenEnabled||document.webkitFullscreenEnabled))list.push([full?'shrink':'expand',full?'Sair da tela cheia':'Tela cheia',async()=>{try{if(full)await(document.exitFullscreen?.()||document.webkitExitFullscreen?.());else await(document.documentElement.requestFullscreen?.()||document.documentElement.webkitRequestFullscreen?.())}catch{}}])
+ if(mode==='game'&&lesson)list.unshift(['outfit','Voltar às habilidades',endPractice])
  if(mode==='game'&&!game?.stress)list.unshift(['outfit','Arsenal',()=>inventory(resume)])
  $('tools').replaceChildren()
  for(let [ico,label,fn] of list){let b=document.createElement('button');b.innerHTML=icon(ico);b.setAttribute('aria-label',label);b.title=label;b.onclick=fn;$('tools').append(b)}
@@ -161,6 +163,31 @@ function controls(back,tab=config.touch?'touch':'pc'){
  let next=touch?'pad':pad?'pc':'touch'
  panel('COMO JOGAR',touch?'Tela de toque':pad?'Controle':'Teclado e mouse','<div class="list">'+labels.map((l,i)=>'<div class="row"><span>'+l+'</span><span>'+keys[i]+'</span></div>').join('')+'</div><p>Grave dois segundos e um golpe com o Eco. Repita o comando para projetá-lo. Finalize inimigos feridos de perto. Com a barra cheia, a Fúria dá 35% de dano extra por 8 s ou 10 s após a melhoria. Dois leves e um pesado fazem a Maré circular. Use um leve no salto para o Corte aéreo ou após aparar para a Resposta do Eco.</p>',[['Voltar',back],[touch?'Ver controle':pad?'Ver teclado':'Ver toque',()=>controls(back,next)]],back,'controls')
 }
+// Guarde a partida inteira, inclusive combates e enigmas em andamento.
+let lesson=null
+function practice(id,restore){
+ lesson={id,restore,game,bannerTime,noticeTime,shieldTime,hitPause}
+ $('app').classList.add('practice')
+ runPractice(true)
+}
+function runPractice(demo=false){
+ $('app').classList.toggle('demonstrating',demo)
+ game=new Practice(arsenal,lesson.id,demo,emit)
+ bannerTime=noticeTime=shieldTime=hitPause=0
+ view.reset();impacts.clear();resume()
+ view.frame(game,0);draw(0)
+}
+function endPractice(){
+ if(!lesson)return
+ const {restore}=lesson
+ game=lesson.game;bannerTime=lesson.bannerTime;noticeTime=lesson.noticeTime
+ shieldTime=lesson.shieldTime;hitPause=lesson.hitPause
+ lesson=null
+ mission.classList.remove('mastered')
+ $('app').classList.remove('practice','demonstrating')
+ view.reset();impacts.clear();view.frame(game,0);draw(0)
+ restore()
+}
 let journey=null
 function visit(c,back){
  if(journey)return
@@ -196,6 +223,8 @@ function confirmRetry(){
 }
 function pause(){
  if(!game||game.done||loading)return
+ if(lesson)return panel('TREINO  ·  SEM CUSTO',game.skill.name,'<p>'+game.skill.detail+'</p>',
+  [['Retomar',resume],['Tentar do início',()=>runPractice()],['Ver demonstração',()=>runPractice(true)],['Voltar às habilidades',endPractice]],resume,'pause')
  if(game.visit)return panel('EXPLORAÇÃO',game.visit.name,'<p>A jornada está pausada. Tudo que encontrar aqui vai para o arsenal.</p>',[['Continuar explorando',resume],['Voltar à jornada',returnToJourney],['Controles',()=>controls(pause)]],resume,'pause')
  panel(game.heart?'O CORAÇÃO DO ABISMO':game.fortress?'FORTALEZA DO ABISMO':game.archive?'ARQUIVO INFERIOR':game.forge?'FORJAS DO ABISMO':game.garden?'JARDINS FUNERÁRIOS':'PORTO DE NAMAR','Jogo pausado',pauseSummary(game),[['Retomar',resume],...(!game.stress?[['Arsenal',()=>inventory(pause)],['Habilidades',()=>inventory(pause,3)]]:[]),['Controles',()=>controls(pause)],['Opções',()=>options(pause)],['Reiniciar trecho',confirmRetry],['Menu principal',home]],resume,'pause')
 }
@@ -293,6 +322,7 @@ async function start(data,stress=false,fresh=false){
  finally{loading=false;$('shade').hidden=true}
 }
 function objective(g){
+ if(lesson)return g.instructions(config.touch?'touch':pad.x!==undefined?'pad':'keyboard')
  const p=g.p,e=g.e,t=config.touch,m=(a,b)=>t?b:a
  const c=g.cache
  if(g.visit&&(g.returnPrompt||g.interact==='Voltar à jornada'))return [g.visit.name,'Recompensa guardada no arsenal.']
@@ -416,7 +446,10 @@ function draw(dt){
  label($('echoState'),!g.counter?'':e.rec?'Gravando  '+(2-e.age).toFixed(1)+' s':e.ghost?'Eco ativo  '+Math.ceil(5-e.play)+' s':e.frames?'Projetar  '+Math.ceil(e.ttl)+' s':e.cd>0?'Eco em '+Math.ceil(e.cd)+' s':'Eco disponível')
  $('banner').style.opacity=bannerTime>0?1:0;$('notice').hidden=noticeTime<=0
  let [task,tip]=objective(g)
- label($('area'),g.bridge?'Ponte das raízes':areas[g.stage]);label($('goal'),task);label($('guide'),tip);$('bossInfo').hidden=!b;mission.hidden=!!b
+ label($('area'),lesson?g.skill.name:g.bridge?'Ponte das raízes':areas[g.stage]);label($('goal'),task)
+ label($('guide'),lesson?'':tip)
+ if(lesson)label($('lessonTip'),tip)
+ $('bossInfo').hidden=!b;mission.hidden=!!b
  if(b){
   const status=bossStatus(g)
   label($('bossName'),status.name)
@@ -427,23 +460,24 @@ function draw(dt){
   $('bossFill').style.transform='scaleX('+status.hp+')'
   windup.style.transform='scaleX('+status.progress+')'
  }else{
-  label($('chapterNo'),g.stress?'Treino':'Cap. '+chapterNumber(g.stage))
+  label($('chapterNo'),lesson?(g.demo?'Demonstração':'Treino'):g.stress?'Treino':'Cap. '+chapterNumber(g.stage))
   const n=g.foes.length
-  label($('foeCount'),n?n+(n===1?' inimigo':' inimigos'):'')
+  label($('foeCount'),lesson?'':n?n+(n===1?' inimigo':' inimigos'):'')
  }
  let recent=g.lastDrop&&g.time-g.lastDrop.at<2.4
  $('drop').hidden=!recent
  if(recent&&$('drop').dataset.at!==g.lastDrop.at+'-'+g.arsenal.coins){
   $('drop').dataset.at=g.lastDrop.at+'-'+g.arsenal.coins;$('drop').innerHTML=icon('fragment')+'+'+g.lastDrop.total+' Ecos · '+g.arsenal.coins
  }
- let what=g.interact;$('act').hidden=!what;label($('act'),(config.touch?'':'[E]  ')+what)
+ if(lesson)mission.classList.toggle('mastered',!!g.result)
+ let what=lesson?(g.demo?'Pular demonstração':'Repetir treino'):g.interact;$('act').hidden=!what;label($('act'),(config.touch?'':lesson&&pad.x!==undefined?'[RB]  ':'[E]  ')+what)
  floaters.forEach((node,i)=>{
  let f=g.foes[i];node.hidden=!f;if(!f)return
  let pos=view.screen(f,f.kind===6?2.5+f.y:f.kind===5?(f.prime?4.8:3.7):f.kind===4?2:f.kind===2?2.09+f.y:f.kind===3?3.49:f.kind?2.9:2.5);node.hidden=!pos.visible||pos.y<14
  const danger=f.mode==='warn'||f.mode==='leap'||f.mode==='dive'
  node.classList.toggle('danger',danger)
  node.style.left=pos.x+'%';node.style.top=pos.y+'%';node.firstElementChild.style.width=f.hp/f.max*100+'%'
- label(node.lastElementChild,danger?['Defenda!','Esquive!','Salto!','Disparo!','Salto!','Esmagar!','Mergulho!','Lança!','Eclipse!'][f.kind]:f.evadeTime?'Recuo':f.hp<=f.max*.42?'Finalizar':f.armor?'Placas '+f.armor:g.elapsed<4||f.kind>=7?['','Sentinela','Mastim de Sal','Cantor Vazio','Escaravelho','Carcereiro','Asa Fendida','Guarda Rubra','Tecelã do Eclipse'][f.kind]:'')
+ label(node.lastElementChild,danger?['Defenda!','Esquive!','Salto!','Disparo!','Salto!','Esmagar!','Mergulho!','Lança!','Eclipse!'][f.kind]:f.evadeTime?'Recuo':lesson?'Alvo':f.hp<=f.max*.42?'Finalizar':f.armor?'Placas '+f.armor:g.elapsed<4||f.kind>=7?['','Sentinela','Mastim de Sal','Cantor Vazio','Escaravelho','Carcereiro','Asa Fendida','Guarda Rubra','Tecelã do Eclipse'][f.kind]:'')
  })
 }
 const map={KeyV:'veil',KeyR:'ash',KeyC:'rage',KeyJ:'light',KeyK:'heavy',KeyF:'pull',KeyE:'act',KeyQ:'guard',Space:'jump',KeyT:'echo',ShiftLeft:'dodge',ShiftRight:'dodge',KeyW:'up',KeyS:'down',KeyD:'right',KeyA:'left',ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right'}
@@ -463,7 +497,8 @@ window.addEventListener('keydown',e=>{
  if(mode==='game'){
  if(map[e.code]||e.code==='Escape')e.preventDefault()
  if(e.repeat)return
- if(e.code==='KeyH'&&!game.stress)inventory(resume,3)
+ if(lesson&&['KeyH','KeyI'].includes(e.code))endPractice()
+ else if(e.code==='KeyH'&&!game.stress)inventory(resume,3)
  else if(e.code==='KeyI'&&!game.stress)inventory(resume)
  else if(e.code==='Escape'||e.code==='KeyP')pause()
  else trigger(map[e.code],true)
@@ -500,7 +535,7 @@ function readPad(){
  let names=['jump','dodge','light','heavy','guard','act','echo','pull','inventory','pause','','veil','up','down','ash','rage','left','right']
  names.forEach((n,i)=>{if(n)pad[n]=pressedAt(i)})
  if(mode==='game'){
- for(let n of names)if(n&&pad[n]&&!lastPad[n]){if(n==='pause')pause();else if(n==='inventory'&&!game.stress)inventory(resume);else pressed[n]=true}
+ for(let n of names)if(n&&pad[n]&&!lastPad[n]){if(n==='pause')pause();else if(n==='inventory'&&lesson)endPractice();else if(n==='inventory'&&!game.stress)inventory(resume);else pressed[n]=true}
  }else if(mode!=='ending'&&!loading){
  let action=pad.jump?'select':pad.dodge||pad.pause?'back':pad.up||pad.s>.6?'up':pad.down||pad.s<-.6?'down':null
  if(action&&action!==padSelect)choice(action)
@@ -518,6 +553,7 @@ function simulate(t){
  acc+=dt-heldTime
  while(acc>=1/60&&mode==='game'&&hitPause<=0){
  let input={x:touch.x+(pad.x||0)+Number(!!(held.right||pad.right))-Number(!!(held.left||pad.left)),s:touch.s+(pad.s||0)+Number(!!(held.up||pad.up))-Number(!!(held.down||pad.down)),guard:held.guard||touch.guard||pad.guard,press:t<ignoreUntil?{}:pressed}
+ if(lesson&&(game.finished||input.press.act)){runPractice();break}
  game.step(1/60,input);pressed={};acc-=1/60
  let p=game.p,step=Math.floor(p.step/Math.PI)
  if(step!==lastStep&&p.run&&p.y===0&&p.dodge===0)sound(!game.heart&&!game.fortress&&!game.garden&&width(p.s)<4?'plank':'step')
@@ -637,7 +673,7 @@ function inventory(back,tab=0,sel=0,msg='',ownedOnly=false){
     pane.querySelector('.armBody').scrollTop=scroll
    }
    const cancel=()=>restore('')
-   const actions=[[state==='ready'?'Cancelar':'Voltar',cancel]]
+   const actions=[[state==='ready'?'Cancelar':'Voltar',cancel],['Treinar sem gastar Ecos',()=>practice(id,cancel)]]
    if(state==='ready')actions.push(['Aprender por '+skill.cost,()=>{
     if(page!=='review'||!a.learn(id,game))return
     sound('gold')
@@ -705,7 +741,7 @@ function inventory(back,tab=0,sel=0,msg='',ownedOnly=false){
    list+='<div class="gearRow compact">'+row('blade',gear[k].name,v,a.owned.has(k)?'Obtido':'—')+'</div>'
  }
  const stats=tab===3?'<div class="armStats"><span>'+icon('sigil')+a.skills.size+' / 9 aprendidas</span><span>'+icon('fragment')+'Saldo compartilhado com a Forja</span></div>':'<div class="armStats"><span>'+icon('blade')+'Elos '+Math.round(a.damage*100)+'%</span><span>'+icon('hook')+a.chain+' golpes</span><span>'+icon('rageRune')+a.seconds+' s de Fúria</span></div>'
- const title='<div class="armTitle"><div><small>ECOS DO ABISMO &nbsp; · &nbsp; V0.8.6</small><h2>'+(tab===3?'Habilidades':'Arsenal')+'</h2></div><div class="wallet">'+icon('fragment')+'<div>'+a.coins+'<em>Fragmentos de Eco</em></div></div></div>'
+ const title='<div class="armTitle"><div><small>ECOS DO ABISMO &nbsp; · &nbsp; V0.8.7</small><h2>'+(tab===3?'Habilidades':'Arsenal')+'</h2></div><div class="wallet">'+icon('fragment')+'<div>'+a.coins+'<em>Fragmentos de Eco</em></div></div></div>'
  const body='<div class="portraitControls">'+exit+rotate+'</div><div class="armSheet">'+title+stats+'<div class="armTabs">'+tabs+'</div><div class="armBody">'+list+'</div><div role="status" class="armHint '+(msg?'response':'')+'">'+(arsenalFailed?'O navegador bloqueou a gravação. Progresso apenas nesta sessão.':msg||hint)+'</div></div>'
  app.classList.add('armory')
  panel('','','',[],close,'arsenal')

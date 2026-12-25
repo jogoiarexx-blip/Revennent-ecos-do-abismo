@@ -1,6 +1,6 @@
 # Revennent • Ecos do Abismo
 
-Jogo de ação 3D em Three.js. A versão 0.8.6 inclui o Porto de Namar, os Jardins Funerários, as Forjas do Abismo, o Arquivo Inferior, a Fortaleza do Abismo e o Coração do Abismo. Iram pode gravar dois segundos de movimento e um golpe para projetar um Eco, ativar mecanismos e atacar junto com ele.
+Jogo de ação 3D em Three.js. A versão 0.8.7 inclui o Porto de Namar, os Jardins Funerários, as Forjas do Abismo, o Arquivo Inferior, a Fortaleza do Abismo e o Coração do Abismo. Iram pode gravar dois segundos de movimento e um golpe para projetar um Eco, ativar mecanismos e atacar junto com ele.
 
 [Leia o GDD completo, versão 1.2](docs/GDD-Ecos-do-Abismo.md). O documento descreve a campanha planejada. O protótipo condensa os seis capítulos em percursos curtos. Os tempos de campanha do GDD são metas de produção.
 
@@ -13,6 +13,16 @@ Jogo de ação 3D em Three.js. A versão 0.8.6 inclui o Porto de Namar, os Jardi
 - `css/` contém os estilos. Imagens, texturas e fontes ficam em `assets/`.
 - `vendor/three/` contém o Three.js local. As licenças ficam em `licenses/`.
 - `tests/` reúne os testes, incluindo a verificação dos caminhos relativos do Pages.
+
+## Treino de habilidades na versão 0.8.7
+
+Durante a partida, abra **Habilidades** com **H** ou pelo menu de pausa. Escolha uma técnica e selecione **Treinar sem gastar Ecos**. As nove técnicas podem ser testadas, inclusive as bloqueadas. O treino usa uma cópia do equipamento, com a trilha escolhida até a técnica em teste. Para o Martelo e o Eco, o treino empresta o recurso necessário.
+
+1. Observe a demonstração curta ou pule com **E**, **RB** no controle ou o botão da tela.
+2. Repita a sequência indicada no alto da tela. O painel mostra o resultado do golpe. Use o mesmo botão para reiniciar ou abra **Pausa → Ver demonstração**.
+3. Pressione **H**, use **Exibir** no controle ou toque na couraça para voltar à árvore. Feche o arsenal para continuar a campanha.
+
+O treino usa o cenário do Mercado afogado e os mesmos efeitos da partida. Os alvos recuperam a vida após cada golpe e não concedem recompensas. Treinar não grava nada na campanha. Para aprender a habilidade em definitivo, cumpra os requisitos e confirme a compra na árvore.
 
 ## Habilidades e coleta de Ecos na versão 0.8.6
 

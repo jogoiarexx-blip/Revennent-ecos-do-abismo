@@ -175,3 +175,17 @@
  .mission,#bossInfo{left:54%;width:43vw;max-width:43vw}
  #combat{width:22vw}
 }
+
+/* O treino mantém a instrução junto ao objetivo, livre dos botões de toque. */
+#lessonTip,.practice #helpLine,.practice #abilities :is(.pull,.rage),.demonstrating #touch{display:none}
+.practice #lessonTip{display:block;color:#a2efe6;font-size:clamp(13px,1.25vw,19px);line-height:1.2;margin-top:3px}
+.practice .mission{border-block:1px solid;border-image:linear-gradient(90deg,transparent,#e4b96899,transparent) 1}
+.practice .mission.mastered #goal{color:#96ffda;font-weight:bold}
+.practice .mission.mastered #lessonTip{color:#fff0ca}
+.practice .mission.mastered #goal::before{content:"✓ "}
+.practice #hud #act{font-size:clamp(13px,1.15vw,18px);background:#041821e8;color:#ffde9d}
+@media(max-width:900px) and (orientation:landscape){
+ .practice .location{gap:5px;flex-wrap:wrap}
+ .practice #chapterNo{letter-spacing:.04em;padding-right:5px}
+ .practice .mission{line-height:1.1;padding:4px 8px}
+}
