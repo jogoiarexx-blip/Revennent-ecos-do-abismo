@@ -54,6 +54,7 @@ export function lightChapter(view, game) {
   view.rim.position.set(game.heart||game.forge?-6:7,game.fortress?4.2:2.7,game.archive?1.5:3)
   view.rim.intensity=game.forge?1.65:game.archive?1.85:1.5
   view.hemi.intensity=game.forge?1.35:1.53
+  view.skyLight={region:key,sun:intensity,hemi:view.hemi.intensity,rim:view.rim.intensity}
 }
 
 // A luz mantém a direção e o centro do mapa avança em texels inteiros.
@@ -68,4 +69,20 @@ export function followSun(sun,x,s){
  const dx=Math.round(right/step)*step-right,dy=Math.round(top/step)*step-top
  sun.target.position.set(x+rx*dx+ux*dy,uy*dy,z+rz*dx+uz*dy)
  sun.position.set(-9,16,-8).add(sun.target.position)
+}
+
+// Os mesmos três emissores mudam de intensidade conforme a posição no mapa.
+// O pulso quente nas Forjas vem da luz do solo. O Véu e a arma são independentes.
+export function daylight(view,p,time){
+ const {sun,hemi,rim,skyLight,scene}=view
+ const phase=p.s*.37+p.x*.22
+ const canopy=skyLight.region==='garden'
+ const hot=skyLight.region==='forge'||skyLight.region==='heart'
+ const shafts=.58*Math.sin(phase+time*.24)+.42*Math.cos(p.s*.92-p.x*.6-time*.33)
+ const pulse=hot?.08*Math.sin(time*3+phase)+.05*Math.sin(time*5.7):0
+ const sunScale=1+shafts*(canopy?.19:hot?.05:.095)
+ sun.intensity=skyLight.sun*sunScale
+ hemi.intensity=skyLight.hemi*(1+ pulse-.042*shafts)
+ rim.intensity=skyLight.rim*(1+.11*shafts+pulse)
+ scene.userData.exposure=1+(sunScale-1)*.56+pulse*.44
 }

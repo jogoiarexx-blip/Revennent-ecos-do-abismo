@@ -21,7 +21,7 @@ function meshData(geo){
  let n=indices[i];let col=new Color(c.array[n],c.array[n+1],c.array[n+2]).convertLinearToSRGB()
  shade[i]=col.r*255;shade[i+1]=col.g*255;shade[i+2]=col.b*255
  }
- return {pos:p.array,indices,projected,shade,norm:geo.attributes.normal.array}
+ return {pos:p.array,indices,projected,shade,norm:geo.attributes.normal?.array}
 }
 export class Compat {
  constructor(){
@@ -37,7 +37,7 @@ export class Compat {
  this.staticZ=new Float32Array(this.w*this.h);this.back=new Uint32Array(this.w*this.h)
  this.last=null;this.moving=[]
  }
- sea(cam,t,{deep,crest,glint,mist,lava}){
+ sea(cam,t,{deep,crest,glint,mist,lava,banks}){
  const level=lava?4.12:1.15
  const {w,h,pixels,z}=this,e=cam.matrixWorld.elements,m=cam.projectionMatrix.elements,px=cam.position.x,pz=cam.position.z
  for(let y=0;y<h;y++){
@@ -46,6 +46,10 @@ export class Compat {
  let depth=1/d,blendAlpha=min(1,(48-d)/25),a255=255*blendAlpha*blendAlpha*(3-2*blendAlpha)<<24
  let sz=pz+d*(b*e[6]-e[10]),sx=px+d*(b*e[4]-e[8]-e[0]/m[0]),inc=2*d/w/m[0],foam=max(0,(d-12)/36)
  let ph=sz*3.8+sin(t*.78+sz*2.3)*2,ph2=sz*1.27-t
+ const row=(floor(-sz)+3)*3
+ const coast=banks&&d<32&&row>=0&&row<banks.length
+ const left=coast?banks[row]:0,right=coast?banks[row+1]:0
+ const fade=coast?min(1,(32-d)/14):0
  for(let x=0;x<w;x+=2,sx+=inc*2){
  let j=y*w+x
  if(z[j]>=depth&&(x+1>=w||z[j+1]>=depth))continue
@@ -64,6 +68,15 @@ export class Compat {
  let col=pack(deep[0]*b0+crest[0]*b1+glint[0]*b2+mist[0]*foam,
               deep[1]*b0+crest[1]*b1+glint[1]*b2+mist[1]*foam,
               deep[2]*b0+crest[2]*b1+glint[2]*b2+mist[2]*foam)
+ if(coast){
+  const edge=abs(sx)-(sx<0?left:right)
+  if(edge>=0&&edge<3){
+   const froth=max(0,1-abs(edge-.22-.16*f)*3.7)
+   const lamp=banks[row+2]*max(0,1-abs(edge-.58+.3*f)*.85)
+   if(lamp>0)col=blend(col,0xff70c4ff,fade*lamp*min(1,max(0,.37+.59*f)))
+   if(froth>0)col=blend(col,0xffedffca,fade*froth*(.48+.16*f))
+  }
+ }
  if(z[j]<depth)pixels[j]=z[j]?col:(col&0xffffff)|a255
  if(x+1<w&&z[j+1]<depth)pixels[j+1]=z[j+1]?col:(col&0xffffff)|a255
  }}
@@ -95,6 +108,7 @@ export class Compat {
  this.fog=fog
  this.rim=scene.userData.rim
  this.balance=scene.userData.balance
+ this.exposure=scene.userData.exposure??1
  this.weaponLight=scene.userData.weaponLight
  const tint=scene.fog.color.getHex()
  this.fogR=tint>>16;this.fogG=(tint>>8)&255;this.fogB=tint&255
@@ -143,8 +157,9 @@ export class Compat {
  let M=this.local.multiplyMatrices(this.proj,obj.matrixWorld).elements,N=this.normal.getNormalMatrix(obj.matrixWorld).elements
  let {w,h,pixels,z}=this,mat=obj.material,plain=mat.isMeshBasicMaterial,base=mat.userData.trail?null:rgb(mat.color),colored=mat.vertexColors&&shade,alpha=mat.opacity,texture=!!mat.map,shadow=texture&&mat.transparent,tile=mat.userData.tile,uv=geo.attributes.uv?.array
  const balance=obj.userData.fixed&&!plain&&this.balance
- const tint=mat.userData.trail&&mat.color
+ const tint=(mat.userData.trail||plain&&colored)?mat.color:null
  const tr=tint?sqrt(tint.r):1,tg=tint?sqrt(tint.g):1,tb=tint?sqrt(tint.b):1
+ const exposure=mat.userData.figure?this.exposure:1
  const polished=mat.userData.figure&&mat.metalness>.3
  // A contribuição da arma é calculada por peça, sem luz extra por pixel.
  const light=mat.userData.figure&&this.weaponLight
@@ -155,7 +170,9 @@ export class Compat {
   const power=max(0,1-d2/(light.distance*light.distance))*(light.intensity-.36)*11/(1+d2*.38)
   lr=light.color.r*power;lg=light.color.g*power;lb=light.color.b*power
  }
- for(let i=0;i<pos.length;i+=3){
+ const end=min(I.length,geo.drawRange.count)
+ const limit=geo.userData.activeFloats??pos.length
+ for(let i=0;i<limit;i+=3){
  let x=pos[i],y=pos[i+1],u=pos[i+2],d=M[3]*x+M[7]*y+M[11]*u+M[15]
  v[i+2]=1/d
  v[i]=(.5+.5*(M[0]*x+M[4]*y+M[8]*u+M[12])/d)*w
@@ -188,16 +205,21 @@ export class Compat {
   }
  }return
  }
- for(let i=0;i<I.length;i+=3){
+ for(let i=0;i<end;i+=3){
  let a=I[i],b=I[i+1],c=I[i+2],az=v[a+2],bz=v[b+2],cz=v[c+2]
  if(az<=0||bz<=0||cz<=0||max(az,bz,cz)<.026)continue
  let ax=v[a],ay=v[a+1],bx=v[b],by=v[b+1],cx=v[c],cy=v[c+1]
  if(min(ax,bx,cx)>w||max(ax,bx,cx)<0||min(ay,by,cy)>h||max(ay,by,cy)<0)continue
  let area=(bx-ax)*(cy-ay)-(cx-ax)*(by-ay)
  if(abs(area)<.085||area>0&&mat.side===0)continue
- let nx=norm[a],ny=norm[a+1],nz=norm[a+2],dx=N[0]*nx+N[3]*ny+N[6]*nz,dy=N[1]*nx+N[4]*ny+N[7]*nz,dz=N[2]*nx+N[5]*ny+N[8]*nz
- let len=1/sqrt(dx*dx+dy*dy+dz*dz),dot=max(0,(-dx*.42+dy*.69-dz*.59)*len)
- let brightness=plain?1:.64+dy*len*.096+.62*dot
+ let dx,dy,dz,len,dot,brightness=1
+ if(!plain){
+  const nx=norm[a],ny=norm[a+1],nz=norm[a+2]
+  dx=N[0]*nx+N[3]*ny+N[6]*nz;dy=N[1]*nx+N[4]*ny+N[7]*nz;dz=N[2]*nx+N[5]*ny+N[8]*nz
+  len=1/sqrt(dx*dx+dy*dy+dz*dz)
+  dot=max(0,(-dx*.42+dy*.69-dz*.59)*len)
+  brightness=(.64+dy*len*.096+.62*dot)*exposure
+ }
  let fog=1-exp(-this.fog*(3/(az+bz+cz))**2)
  let r=colored?shade[i]:base[0],g=colored?shade[i+1]:base[1],bl=colored?shade[i+2]:base[2]
  if(mat.userData.trail){

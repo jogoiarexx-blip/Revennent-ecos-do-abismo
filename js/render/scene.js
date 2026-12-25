@@ -1,14 +1,15 @@
 import {wardrobe} from './wardrobe.js'
 import {compactShape,groundShadow,weaponLight} from './figure.js'
-import {slabGeometry,pavingTone,foliage} from './scenery.js'
+import {slabGeometry,pavingTone} from './scenery.js'
 import {Defeats,track,recoil as impact} from './enemy-motion.js'
 import {createHeart} from './heart-view.js'
 import {createFortress} from './fortress-view.js'
-import {makeTide} from './tides.js'
+import {flakes,reeds} from './breeze.js'
+import {makeTide,lamps as quayLamps} from './tides.js'
 import {sparkBatch,advanceSpark,launchFragment,collectFragment} from './sparks.js'
 import {animateMaul} from './maul.js'
 import {finishArcs,weaponTone,impactLight,contact,trailStrength,cameraPulse} from './combat.js'
-import {prepareSurface,lightChapter,followSun} from './finish.js'
+import {prepareSurface,lightChapter,daylight,followSun} from './finish.js'
 import {resizeSurface} from './resolution.js'
 import {createArchive} from './archive-view.js'
 import {caches,pad} from '../game/arsenal.js'
@@ -156,7 +157,30 @@ function banner(g,x,z,h){
  emblem(g,x,h-1.45,z+.07,.4,light)
  box(g,bronze,x,h,z,2.05,.09,.11)
 }
+// O halo em WebGL ocupa um único desenho. A ordem por profundidade permite
+// escolher o trecho visível sem reconstruir a lista de posições.
+function quayGlow(lit){
+ const halos=lit.children.filter(o=>o.isSprite&&o.scale.x===2.8)
+ halos.sort((a,b)=>b.position.z-a.position.z)
+ const geo=new T.BufferGeometry().setFromPoints(halos.map(o=>o.position))
+ const mat=new T.PointsMaterial({color:0xffa04c,map:white,opacity:.85,
+  transparent:true,blending:T.AdditiveBlending,depthWrite:false})
+ const points=new T.Points(geo,mat)
+ const depths=halos.map(o=>-o.position.z)
+ lit.remove(...halos)
+ lit.add(points)
+ return (s,camera,t)=>{
+  let first=0,end=0
+  while(first<depths.length&&depths[first]<=s-15)first++
+  end=first
+  while(end<depths.length&&depths[end]<s+40)end++
+  geo.setDrawRange(first,end-first)
+  points.visible=end>first
+  mat.size=(2.8+.08*sin(t*4.2)+.045*cos(t*7.4))*camera.projectionMatrix.elements[5]
+ }
+}
 function staticWorld(view){
+ const sites=[]
  let {scene}=view,stoneMat=surface(false,view),woodMat=surface(true,view),g=new T.Group(),deck=new T.Group(),lit=group(scene)
  view.stoneMat=stoneMat;view.woodMat=woodMat
  function section(){
@@ -181,7 +205,7 @@ function staticWorld(view){
    cyl(base,0x35565a,0,h/2,0,.73,1.06,h,6)
    cyl(base,0x718381,0,h+.11,0,.66,.74,.22,6)
    cyl(base,0xa9ab91,0,h+.237,0,.62,.66,.034,6)
-   if(h>1.46)foliage(base,bud,0,h+.25,0,true)
+   if(h>1.46)sites.push(base.localToWorld(new V(0,h+.25,0)))
   }
  }
  box(g,wood?0x463128:0x464c4b,0,-1.07,-s-.5,w*2,1.91,1)
@@ -210,7 +234,7 @@ function staticWorld(view){
  cyl(g,bronze,x,.72,-s,.155,.155,.13,7)
  if(width(s+1)<4){rod(g,0x594235,new V(x,.75,-s),new V(x,.54,-s-1),.048);rod(g,0x594235,new V(x,.54,-s-1),new V(x,.75,-s-2),.048)}
  }
- if(!wood&&s%5===2&&s!==57&&width(s+1)===w)foliage(g,bud,x,.17,-s-.5,true)
+ if(!wood&&s%5===2&&s!==57&&width(s+1)===w)sites.push(new V(x,.17,-s-.5))
  if(!wood&&s%5===0&&s!==60){
  let h=.63+rng()**2*3.64;column(g,x+a*.42,-s,h,.49)
  if(s%10===0)lamp(g,lit,x,-s,h+.17)
@@ -240,7 +264,7 @@ function staticWorld(view){
  }
 }
  for(let j=0;j<10;j++)box(plaza(58),0x835943,11,-.1,-57.2-.4*j,4,.21,.38)
- for(let s of [4,10,24,30,46,51,70,77,87,93]){
+ for(let s of quayLamps){
   for(let a of [-1,1])lamp(plaza(s),lit,a*(width(s)-.22),-s,1.3)
  }
  for(let s of [24,46,70,87]){
@@ -308,13 +332,16 @@ function staticWorld(view){
   flames.get(sector).add(item)
  }
  for(const cluster of flames.values())merged(cluster,fire)
- view.portLights=lit.children
+ if(!view.renderer.software)view.halos=quayGlow(lit)
+ view.portLights=lit.children.filter(o=>!o.isPoints)
  for(const m of view.portLights){
   if(m.isSprite)m.userData.depth=-m.position.z
   else m.userData.depth=-m.children[0].geometry.boundingSphere.center.z
  }
  view.port=group(scene)
  for(let obj of [...scene.children])if(obj!==view.port)view.port.add(obj)
+ view.coast=reeds(view.port,sites,true)
+ view.flakes=flakes(scene)
  view.water=makeTide(scene)
  let sun=new T.DirectionalLight(0xffd298,3.08)
  sun.position.set(-9,15,-10);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024)
@@ -1302,9 +1329,15 @@ export class View {
  this.scene.userData.weaponLight=this.aurora
  followSun(this.sun,p.x,p.s)
  this.scene.fog.density=(g.boss||falling||g.shatter>0)?this.haze*.76:this.haze
- this.water.update(g,cam,this.reduced?t*.24:t)
+ this.water.update(g,cam,this.reduced?t*.24:t,!!this.low)
  const drift=this.reduced?0:t
+ daylight(this,p,drift)
  const focus=g.boss?.special||g.boss?.state==='wind'||g.boss?.state==='rings'
+ if(this.port.visible){
+  this.coast.update(p.s,t,this.low,this.reduced)
+  this.halos?.(p.s,cam,drift)
+ }
+ this.flakes.update(g,t,this.low,this.reduced,focus)
  this.dust.material.opacity=focus?.29:.76
  this.dust.geometry.setDrawRange(0,focus?(this.low?96:240):this.low?240:650)
  this.dust.position.set(sin(drift*.2)*1.7,(g.forge?1.4:.6)*sin(drift*(g.forge?.85:.47)),cos(drift*.4))
@@ -1425,6 +1458,7 @@ function memorial(g,x,z,h){
  cyl(m,0xb3955e,0,h+.16,0,.021,.54,.55,4).rotation.y=PI/4
 }
 function grove(view){
+ const sites=[]
  const root=group(view.scene),stone=view.stoneMat
  for(let start=-3;start<158;start+=10){
   let g=group(root)
@@ -1448,7 +1482,7 @@ function grove(view){
     if(w<4)box(g,0xba9858,x*.86,.004,z,.052,.025,.98)
     if(s%4===0&&s<130)memorial(g,x+i*.15,z,1.4+rng()*1.73)
     if(s%3===1){
-     foliage(g,bud,x-i*.16,.17,z-.25)
+     sites.push(new V(x-i*.16,.17,z-.25))
      // Folhas afiladas com o caule preso à borda de pedra.
      for(let j=-2;j<=2;j+=2){
       const h=.46+.24*cos(j+s)
@@ -1552,13 +1586,13 @@ function grove(view){
   bough(bridge,new V(x,-.52,-156),new V(x,-.36,-164),.62,j%2?0x65452a:0x4e5231)
  }
  batch(bridge,view.woodMat)
- let leaves=Array.from({length:42},(_,j)=>ball(root,j%3?fire:glow,0,0,0,.067,.021,.034))
+ const meadow=reeds(root,sites,false)
  const foes=Array.from({length:5},()=>({dog:jackal(root),singer:choir(root),hit:warning(root,2.25),line:lineZone(root,.68,16)}))
  const bolts=Array.from({length:8},()=>{
   let shot=group(root);ball(shot,hot,0,0,0,.219,.219,.44,1);flare(shot,0,0,0,1.81,0xff5627);return shot
  })
  const tree=matriarch(root)
- return {root,show(g,t,dt){
+ return {root,meadow,show(g,t,dt){
   let b=g.boss,p=g.p
   walls.forEach((m,i)=>{
    let open=[g.stage>7||g.stage===7&&g.ready,g.stage>8||g.stage===8&&g.ready,g.pack,g.aligned,g.ring][i]
@@ -1575,10 +1609,7 @@ function grove(view){
    flame.visible=!!(i<2?g.lamps[i]:b?.flames[i-2])
    flame.scale.y=1+.14*sin(t*8+i);mark.visible=!flame.visible&&!g.bridge
   })
-  leaves.forEach((m,i)=>{
-   m.position.set(11*sin(i*13.6)+sin(t+i),7-((t*.66+i*1.48)%7),-p.s+sin(i*5.4)*13-5)
-   m.rotation.z=t*2+i
-  })
+  meadow.update(p.s,t,view.low,view.reduced)
   foes.forEach((slot,i)=>{
    let f=g.foes[i]
    slot.dog(f?.kind===2?f:null,t);slot.singer(f?.kind===3?f:null,t)

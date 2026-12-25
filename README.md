@@ -1,6 +1,6 @@
 # Revennent • Ecos do Abismo
 
-Jogo de ação 3D em Three.js. A versão 0.9.2 inclui o Porto de Namar, os Jardins Funerários, as Forjas do Abismo, o Arquivo Inferior, a Fortaleza do Abismo e o Coração do Abismo. Iram pode gravar dois segundos de movimento e um golpe para projetar um Eco, ativar mecanismos e atacar junto com ele.
+Jogo de ação 3D em Three.js. A versão 0.9.3 inclui o Porto de Namar, os Jardins Funerários, as Forjas do Abismo, o Arquivo Inferior, a Fortaleza do Abismo e o Coração do Abismo. Iram pode gravar dois segundos de movimento e um golpe para projetar um Eco, ativar mecanismos e atacar junto com ele.
 
 [Leia o GDD completo, versão 1.2](docs/GDD-Ecos-do-Abismo.md). O documento descreve a campanha planejada. O protótipo condensa os seis capítulos em percursos curtos. Os tempos de campanha do GDD são metas de produção.
 
@@ -13,6 +13,12 @@ Jogo de ação 3D em Three.js. A versão 0.9.2 inclui o Porto de Namar, os Jardi
 - `css/` contém os estilos. Imagens, texturas e fontes ficam em `assets/`.
 - `vendor/three/` contém o Three.js local. As licenças ficam em `licenses/`.
 - `tests/` reúne os testes, incluindo a verificação dos caminhos relativos do Pages.
+
+## Cenários na versão 0.9.3
+
+O vento movimenta a vegetação das margens do Porto e dos Jardins. A espuma acompanha o contorno dos cais e das passarelas dos baús. As lanternas do Porto refletem na água. Nos seis capítulos, a iluminação varia ao longo do caminho, com luz filtrada nos Jardins e reflexos quentes nas Forjas.
+
+Em **Opções → Gráficos → Leves**, a vegetação próxima é atualizada até 15 vezes por segundo. O lote de pétalas e brasas diminui de 42 para 14 elementos e cai para 4 durante os avisos de ataques de chefes. A simulação do combate continua a 60 passos por segundo. Com o tremor da câmera desligado, a vegetação fica parada, o lote é ocultado e a maré desacelera.
 
 ## Esquiva perfeita na versão 0.9.2
 

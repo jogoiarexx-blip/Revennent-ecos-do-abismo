@@ -887,3 +887,85 @@ test('Reflexos • os dois contra-ataques reutilizam a cena no modo Leve e no de
   }
  }
 })
+
+test('Brisa • raiz fixa, ponta móvel e nenhum envio extra em movimento reduzido',async()=>{
+ const {Group}=await import('../vendor/three/three.module.js')
+ const {reeds}=await import('../js/render/breeze.js')
+ const sites=Array.from({length:120},(_,i)=>({x:2,y:.17,z:-i}))
+ const field=reeds(new Group(),sites,false)
+ const geo=field.mesh.geometry,pos=geo.attributes.position
+ field.update(23,0,false,false)
+ const root=pos.array.slice(0,3),tip=pos.array.slice(9,12),full=geo.drawRange.count
+ field.update(23,.56,false,false)
+ assert.deepEqual(pos.array.slice(0,3),root)
+ assert.notDeepEqual(pos.array.slice(9,12),tip)
+ field.update(23,1,true,true)
+ assert.ok(geo.drawRange.count<full)
+ const version=pos.version
+ field.update(23,2,true,true)
+ assert.equal(pos.version,version)
+ for(let s=0;s<165;s++){
+  field.update(s,s/15,false,false)
+  assert.equal(pos,geo.attributes.position)
+  assert.ok(geo.userData.activeFloats<=pos.array.length)
+  assert.ok(geo.drawRange.count<=geo.index.count)
+ }
+ assert.equal(field.mesh.visible,false)
+})
+
+test('Partículas • um lote nos seis ambientes, menos partículas nos alertas e no modo Leve',async()=>{
+ const {Group}=await import('../vendor/three/three.module.js')
+ const {flakes}=await import('../js/render/breeze.js')
+ const root=new Group(),batch=flakes(root),geo=batch.mesh.geometry
+ const tones=new Set()
+ for(const zone of ['port','garden','archive','forge','heart','fortress']){
+  const g={p:{s:26},[zone]:true}
+  for(const [low,reduced,focus,n] of [[false,false,false,42],[true,false,false,14],[true,false,true,4],[false,true,false,0]]){
+   batch.update(g,2,low,reduced,focus)
+   assert.equal(root.children.length,1)
+   assert.equal(geo.drawRange.count,n*6)
+   assert.equal(batch.mesh.visible,n!==0)
+   assert.ok(geo.attributes.position.array.every(Number.isFinite))
+   tones.add(batch.mesh.material.color.getHex())
+  }
+ }
+ assert.equal(tones.size,6)
+})
+
+test('Margens • a espuma contorna os acessos laterais e o plano acompanha a câmera sem trocar o buffer',async()=>{
+ const {Scene,PerspectiveCamera}=await import('../vendor/three/three.module.js')
+ const {makeTide,tideFor}=await import('../js/render/tides.js')
+ const camera=new PerspectiveCamera(),water=makeTide(new Scene())
+ const u=water.plane.material.uniforms,rows=u.banks.value
+ for(const [g,s,left,right] of [[{},6,3.5,12.5],[{garden:true},6,12.5,3.7],[{},36,16.5,7.4],[{garden:true},112,11.2,20.5]]){
+  camera.position.z=-s+8
+  water.update(g,camera,1,true)
+  assert.equal(u.banks.value,rows)
+  assert.equal(u.shore.value,true)
+  assert.equal(u.lite.value,true)
+  const i=3*(s-u.origin.value)
+  assert.ok(Math.abs(rows[i]-left)<1e-4&&Math.abs(rows[i+1]-right)<1e-4)
+  assert.equal(rows[i+2],tideFor(g).banks[(s+3)*3+2])
+ }
+ water.update({forge:true},camera,2)
+ assert.equal(u.shore.value,false)
+ assert.equal(u.lava.value,1)
+})
+
+test('Luz ambiental • mantém os emissores e preserva o cenário em cache no modo compatível',async()=>{
+ const View=await loadView(),v=new View({replaceChildren(){}}),g=new Garden()
+ const lights=[v.sun,v.hemi,v.rim]
+ v.frame(g,0)
+ const sun=v.sun.intensity
+ v.frame(g,.54)
+ assert.notEqual(v.sun.intensity,sun)
+ v.reduced=true
+ v.frame(g,0)
+ const cache=v.renderer.last,version=v.grove.meadow.mesh.geometry.attributes.position.version
+ const levels=lights.map(l=>l.intensity)
+ v.frame(g,.8)
+ assert.deepEqual(lights.map(l=>l.intensity),levels)
+ assert.equal(v.grove.meadow.mesh.geometry.attributes.position.version,version)
+ assert.equal(v.renderer.last,cache)
+ assert.ok(lights.every(l=>v.scene.children.includes(l)))
+})
