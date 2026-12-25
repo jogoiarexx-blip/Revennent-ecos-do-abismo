@@ -1,6 +1,6 @@
 # Revennent • Ecos do Abismo
 
-Jogo de ação 3D em Three.js. A versão 0.8.2 inclui o Porto de Namar, os Jardins Funerários, as Forjas do Abismo, o Arquivo Inferior, a Fortaleza do Abismo e o Coração do Abismo. Iram pode gravar dois segundos de movimento e um golpe para projetar um Eco, ativar mecanismos e atacar junto com ele.
+Jogo de ação 3D em Three.js. A versão 0.8.3 inclui o Porto de Namar, os Jardins Funerários, as Forjas do Abismo, o Arquivo Inferior, a Fortaleza do Abismo e o Coração do Abismo. Iram pode gravar dois segundos de movimento e um golpe para projetar um Eco, ativar mecanismos e atacar junto com ele.
 
 [Leia o GDD completo, versão 1.2](docs/GDD-Ecos-do-Abismo.md). O documento descreve a campanha planejada. O protótipo condensa os seis capítulos em percursos curtos. Os tempos de campanha do GDD são metas de produção.
 
@@ -13,6 +13,13 @@ Jogo de ação 3D em Three.js. A versão 0.8.2 inclui o Porto de Namar, os Jardi
 - `css/` contém os estilos. Imagens, texturas e fontes ficam em `assets/`.
 - `vendor/three/` contém o Three.js local. As licenças ficam em `licenses/`.
 - `tests/` reúne os testes, incluindo a verificação dos caminhos relativos do Pages.
+
+## Cenários e iluminação na versão 0.8.3
+
+- O Porto e os Jardins ganharam plantas nas margens, ruínas costeiras e trepadeiras. As Forjas têm grelhas e chaminés iluminadas. O Arquivo ganhou cristais nas arcadas, a Fortaleza recebeu ciprestes e janelas, e o Coração ganhou adornos suspensos.
+- A luz refletida nas lajes é calculada uma vez na montagem do cenário. A densidade da névoa varia entre os capítulos e diminui nos confrontos com chefes. Desligar o tremor da câmera também desativa a paralaxe lateral do panorama.
+- As praças do Porto são agrupadas por trecho. O piso compartilha duas geometrias e os desenhos circulares usam anéis planos. A vegetação integra as malhas existentes.
+- No modo compatível, o total de triângulos enviados para desenho caiu 20,7% em 24 amostras. O teste em `tests/visual.test.mjs` usa resolução de 320 × 180, quatro posições por capítulo (entrada e deslocamentos de 4, 9 e 16 unidades) e redesenho completo após dois quadros de preparação. O resultado mede a carga de geometria. A taxa de quadros depende também da resolução e do dispositivo.
 
 ## Inimigos e chefes na versão 0.8.2
 

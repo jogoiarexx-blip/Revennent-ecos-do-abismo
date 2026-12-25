@@ -4,7 +4,7 @@ import {width,plate,receiver,sanctuary,core,memoryPlate,boat,gallery,sockets,sec
 const {PI,sin,cos,abs}=Math
 const gold=0xf2ba58,ink=0x1d1828,bronze=0x965534,ivory=0xffe2ae
 export function createHeart(view,kit){
- const {group,box,ball,cyl,tor,batch,disc,emblem,flare,warning,arcMat,glow,fire,bright,angry}=kit
+ const {group,box,paver,ball,cyl,tor,batch,disc,emblem,flare,warning,arcMat,glow,fire,bright,angry}=kit
  const root=group(view.scene),parts=[],arches=[]
  for(let start=0;start<160;start+=8){
   const floor=group(root),trim=group(root)
@@ -18,7 +18,7 @@ export function createHeart(view,kit){
     continue
    }
    box(floor,ink,0,-.85,z,w*2,1.4,1)
-   for(let x=-w;x<w;x+=2)box(floor,(x+s)%3?0x504757:0x3f384a,x+1,-.09,z,1.98,.18,.98)
+   for(let x=-w;x<w;x+=2)paver(floor,(x+s)%3?0x504757:0x3f384a,x+1,-.09,z,1.98,.18,.98,'heart',w-abs(x+1))
    for(const k of [-1,1]){
     box(trim,gold,k*(w-.23),.04,z,.18,.12,1)
     box(trim,bronze,k*1.64,.01,z,.076,.03,1)
@@ -44,6 +44,14 @@ export function createHeart(view,kit){
     const h=5+4*sin(j*4+s)
     cyl(frame,ink,x+k*j*3,h-7,-2,.85,1.4,14,5)
     cyl(frame,gold,x+k*j*3,h,-2,.05,.93,2,5)
+    box(frame,0xe99f53,x+k*j*3,h-2.22,-1.16,.18,3.8,.21)
+    box(frame,bronze,x+k*j*3,h-4.18,-1.1,.61,.61,.19).rotation.z=PI/4
+   }
+   // Adornos de bronze, suspensos entre as nervuras da máquina.
+   for(let j=0;j<3;j++){
+    box(frame,bronze,x+k*(2+j*1.42),3.71+sin(s+j),-.7,.052,6+j,.052)
+    const r=.24+.12*j
+    box(frame,gold,x+k*(2+j*1.42),.71+sin(s+j)-j*.5,-.7,r,r,r).rotation.z=PI/4
    }
    emblem(frame,x,3,1,.84,gold)
   }

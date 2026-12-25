@@ -460,3 +460,77 @@ test('Derrotas dos seis chefes preservam a vitória, os caminhos e o núcleo int
   assert.ok(v.defeats.pool.every(o=>!o.root.parent))
  }
 })
+
+test('Lajes compartilham a geometria e preservam a frente e as laterais expostas',async()=>{
+ const {slabGeometry,pavingTone}=await import('../js/render/scenery.js')
+ for(const border of [false,true]){
+  const mesh=slabGeometry(border)
+  assert.equal(mesh,slabGeometry(border))
+  assert.equal(mesh.index.count/3,border?8:4)
+  const normals=mesh.attributes.normal
+  assert.equal(normals.getY(0),1)
+  assert.equal(normals.getZ(4),1)
+  if(border){
+   assert.equal(normals.getX(8),1)
+   assert.equal(normals.getX(12),-1)
+  }
+ }
+ assert.ok(pavingTone('forge',0,2,0)[0]>pavingTone('forge',0,2,7)[0])
+ assert.ok(pavingTone('archive',0,.5,0)[2]>pavingTone('archive',0,.5,7)[2])
+})
+
+test('Os 40 pontos da jornada carregam nos dois modos gráficos e mantêm o mapa de pedra',async()=>{
+ const {Fortress}=await import('../js/game/fortress.js')
+ const {Heart}=await import('../js/game/heart.js')
+ const View=await loadView(),v=new View({replaceChildren(){}})
+ const stone=v.stoneMat,hazes=new Set()
+ for(const low of [false,true]){
+  v.low=low;v.reduced=low
+  globalThis.innerWidth=low?180:320
+  globalThis.innerHeight=low?320:180
+  v.resize()
+  for(let cp=0;cp<40;cp++){
+   const Chapter=cp<6?Game:cp<12?Garden:cp<18?Forge:cp<25?Archive:cp<30?Fortress:Heart
+   const g=new Chapter({save:{cp,fortress:Chapter===Fortress,heart:Chapter===Heart}})
+   assert.equal(g.stage,cp)
+   v.reset()
+   v.frame(g,.016)
+   checkTransforms(v)
+   assert.equal(v.stoneMat,stone)
+   assert.ok(v.renderer.pixels.some(pixel=>pixel!==0))
+   assert.ok(v.scene.fog.density>0&&v.scene.fog.density<=v.haze)
+   if(g.boss)assert.ok(v.scene.fog.density<v.haze)
+   hazes.add(v.haze)
+   assert.doesNotMatch(v.sky.style.transform,/NaN|Infinity/)
+  }
+ }
+ assert.equal(hazes.size,6)
+})
+
+test('Os setores reduzem os triângulos enviados ao modo compatível nos seis capítulos',async()=>{
+ const {Fortress}=await import('../js/game/fortress.js')
+ const {Heart}=await import('../js/game/heart.js')
+ const View=await loadView(),v=new View({replaceChildren(){}})
+ const r=v.renderer,draw=r.draw
+ let count=0
+ r.draw=function(mesh){
+  const geo=mesh.geometry
+  count+=(geo.index?.count??geo.attributes.position.count)/3
+  draw.call(this,mesh)
+ }
+ // Totais de referência da v0.8.2 em quatro posições por capítulo a 320 × 180.
+ for(const [Chapter,reference] of [[Game,224264],[Garden,158892],[Forge,163940],[Archive,124216],[Fortress,107836],[Heart,132576]]){
+  const g=new Chapter(),start=g.p.s
+  v.reset()
+  let total=0
+  for(const offset of [0,4,9,16]){
+   g.p.s=start+offset;v.snap=true
+   v.frame(g,1/60);v.frame(g,1/60)
+   count=0;r.last=null
+   v.frame(g,1/60)
+   assert.ok(count>0)
+   total+=count
+  }
+  assert.ok(total<reference,Chapter.name+' • '+total+' / '+reference)
+ }
+})

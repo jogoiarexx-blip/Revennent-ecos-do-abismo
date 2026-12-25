@@ -6,7 +6,7 @@ import {angle,dist} from '../game/game.js'
 const {PI,sin,cos,abs,min,max}=Math
 const ivory=0xeee2cc,gold=0xe4ae53,blood=0xad1732,ink=0x352938,steel=0x697486
 export function createFortress(view,kit){
- const {group,box,ball,cyl,tor,batch,disc,emblem,flare,shadow,warning,arcMat,glow,fire,hot,bright,angry}=kit
+ const {group,box,paver,ball,cyl,tor,batch,disc,emblem,flare,shadow,warning,arcMat,glow,fire,hot,bright,angry}=kit
  const root=group(view.scene),terrain=group(root),sectors=[],towers=[]
  // A altura da escada é relativa aos pés de Iram. As arenas são planas.
  for(let start=0;start<96;start+=8){
@@ -15,7 +15,7 @@ export function createFortress(view,kit){
    const w=span(s),h=altitude(s),z=-s-.5
    box(floor,0x68525b,0,h-1.5,z,2*w,2.64,1)
    for(let x=-w;x<w;x+=2){
-    box(floor,(s+x)%3?0xd9caba:0xb9afb0,x+1,h-.1,z,1.985,.2,.984)
+    paver(floor,(s+x)%3?0xd9caba:0xb9afb0,x+1,h-.1,z,1.985,.2,.984,'fortress',w-abs(x+1))
    }
    if(w<=6)box(trim,blood,0,h+.012,z,2.8,.025,.995)
    for(const k of [-1,1]){
@@ -36,6 +36,12 @@ export function createFortress(view,kit){
   const w=span(s)+1.52
   for(const k of [-1,1]){
    const x=k*w
+   if(s<70){
+    const u=x+k*2.35
+    box(stone,0x916e62,u,h-1.1,-s+1.4,1.91,2.77,1.86)
+    cyl(cloth,gold,u,h+.31,-s+1.4,1.17,1.06,.26,6)
+    for(let j=0;j<3;j++)cyl(stone,[0x273336,0x33483f,0x486050][j],u,h+1.93+j*.88,-s+1.4,.063,1.17-j*.24,3.09,6)
+   }
    cyl(stone,ivory,x,h+2,-s,1.05,1.52,12,8)
    for(const y of [.4,1,6.8,7.6])cyl(cloth,gold,x,h+y,-s,1.45,1.49,.28,8)
    cyl(stone,ink,x,h+9.9,-s,.05,1.6,4,8)
@@ -47,6 +53,10 @@ export function createFortress(view,kit){
     box(stone,0x9d8384,a,h-1,-s-2,3.1,2*v+2,3.1)
     cyl(stone,0x67354a,a,h+v+1.8,-s-2,.02,2.12,3.6,4).rotation.y=PI/4
     box(cloth,blood,a,h+v-2,-s-.4,.88,4,.06)
+    for(const d of [-1,1]){
+     box(stone,ink,a+d*.96,h+v-1.88,-s-.43,.39,2.42,.13)
+     box(cloth,0xefaa69,a+d*.96,h+v-1.73,-s-.35,.16,1.86,.06)
+    }
    }
   }
   if(s===44||s===96){

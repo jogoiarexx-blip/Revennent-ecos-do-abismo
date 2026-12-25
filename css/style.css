@@ -35,7 +35,7 @@ h1{margin:0;line-height:.92;text-transform:uppercase;letter-spacing:-.047em;font
 @media(orientation:landscape){#hud:has(#act:not([hidden])) #guide{display:none}#hud #act{bottom:8%;padding:8px 17px}}
 
 #world{background:#788789}
-#horizon{position:absolute;left:50%;width:max(107vw,174vh);height:77vh;transform:translate(-50%,-66%);background:url(../assets/images/horizonte.webp) center/100% 100% no-repeat;pointer-events:none}
+#horizon{position:absolute;top:0;left:50%;width:max(107vw,174vh);height:77vh;transform:translate(-50%,-66%);background:url(../assets/images/horizonte.webp) center/100% 100% no-repeat;pointer-events:none}
 #world canvas{position:relative;transform:translateZ(0);will-change:contents}
 #horizon,#hud,.vignette{will-change:transform}
 #world,#hud{contain:strict}
@@ -203,6 +203,11 @@ h1{margin:0;line-height:.92;text-transform:uppercase;letter-spacing:-.047em;font
 #app.heartMenu:not(.armory) #overlay{background:radial-gradient(ellipse,#392536e6,#0f0914fa)}
 #world:has(.heartSky){background:radial-gradient(ellipse at 50% 18%,#805035,#302338 55%,#120d18)}
 #horizon.heartSky{background:radial-gradient(ellipse at center,#da924944,transparent 60%)}
+#horizon::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 29% 36% at 35% 53%,#ffe09938,transparent)}
+#horizon.grove::after{background:radial-gradient(ellipse 31% 41% at 62% 46%,#f5ffab43,transparent)}
+#horizon.forgeSky::after{background:linear-gradient(to top,#eb5d2d80,transparent 45%)}
+#horizon.archiveSky::after{background:radial-gradient(ellipse at 45% 64%,#b9ecff40,transparent 46%)}
+#horizon.heartSky::after{background:radial-gradient(circle at 50% 60%,#ffbd6547,transparent 24%)}
 #choices:has(button:nth-child(9)){margin-top:4.5vh}
 @media(orientation:landscape) and (max-height:580px){
  #choices:has(button:nth-child(9)){margin-top:2vh;gap:.25vh}

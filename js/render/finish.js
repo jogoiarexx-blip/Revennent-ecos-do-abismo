@@ -27,9 +27,23 @@ const profiles = {
   archive: [0x67648e,0xfadfff,0xc5d8ff,0x80689d,0x83eaff]
 }
 
+// Densidade, intensidade do sol e balanço de cor no renderizador compatível.
+const lighting={
+ port:    [.028,3.16,[1,.99,.98]],
+ garden:  [.033,2.88,[.95,1.06,.96]],
+ forge:   [.032,2.94,[1.08,.95,.89]],
+ archive: [.030,3.03,[.94,.99,1.09]],
+ fortress:[.031,2.94,[1.03,.98,.97]],
+ heart:   [.034,3.26,[1.06,.99,.94]]
+}
+
 export function lightChapter(view, game) {
   const key=game.heart?'heart':game.fortress?'fortress':game.archive?'archive':game.forge?'forge':game.garden?'garden':'port'
   const [fog,sun,sky,ground,rim]=profiles[key]
+  const [haze,intensity,balance]=lighting[key]
+  view.haze=haze
+  view.sun.intensity=intensity
+  view.scene.userData.balance=balance
   view.scene.fog.color.setHex(fog)
   view.sun.color.setHex(sun)
   view.hemi.color.setHex(sky)

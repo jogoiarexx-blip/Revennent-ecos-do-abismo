@@ -2,7 +2,7 @@ import {track,recoil} from './enemy-motion.js'
 import * as A from '../game/archive.js'
 const {PI,sin,cos,min,max,abs}=Math,TAU=2*PI
 export function createArchive(view,kit){
- const {T,V,group,box,ball,cyl,tor,rod,flat,batch,disc,emblem,flare,shadow,warning,arcMat,normalMat,glow,fire,hot,bright,light,bronze,iron,dark,leather,ease}=kit
+ const {T,V,group,box,paver,inlay,ball,cyl,tor,rod,flat,batch,disc,emblem,flare,shadow,warning,arcMat,normalMat,glow,fire,hot,bright,light,bronze,iron,dark,leather,ease}=kit
  const root=group(view.scene),pearl=0xdecfea,ink=0x282443,blue=0x5379a0,violet=0x916dc2
  const amethyst=flat(0xc2a0ff),mint=flat(0x83fff8),ripple=arcMat(0x8af7ff,.28),unlit=new T.MeshBasicMaterial({vertexColors:true})
  const here=o=>group(root,o.x,0,-o.s)
@@ -17,7 +17,7 @@ export function createArchive(view,kit){
    box(mesh,ink,0,-.85,z,w*2,1.55,1)
    for(let x=-w,j=0;x<w;x+=2.5,j++){
     let dx=min(2.5,w-x)
-    box(mesh,[0x83869c,0x9798ae,0x9299a9,0x838a97][(j*13+s*7)%4],x+dx/2,-.09,z,dx-.016,.178,.989)
+    paver(mesh,[0x83869c,0x9798ae,0x9299a9,0x838a97][(j*13+s*7)%4],x+dx/2,-.09,z,dx-.016,.178,.989,'archive',w-abs(x+dx/2))
    }
    for(let k of [-1,1]){
     const edge=k*w
@@ -35,6 +35,15 @@ export function createArchive(view,kit){
      for(let h of [.2,1,5.8,6.28])cyl(metal,bronze,x,h,z,.875,.89,.24,8)
      cyl(mesh,pearl,x,7.52,z,.021,1.12,2.43,6)
      box(spark,amethyst,x-k*.74,3.32,z,.09,4.36,.11);count++
+     // Losangos de vidro fosco, encaixados no eixo de cada arcada.
+     for(const h of [2.4,4.6]){
+      box(metal,bronze,x-k*.68,h,z+.55,.82,.82,.16).rotation.z=PI/4
+      box(spark,0x9ad9f6,x-k*.69,h,z+.65,.57,.57,.07).rotation.z=PI/4
+     }
+     const back=x+k*8
+     cyl(mesh,ink,back,1,z-3,1.04,2.38,15,6)
+     cyl(mesh,blue,back,10,z-3,.02,1.41,3.2,6)
+     box(spark,0x75bcda,back,4.9,z-1.61,.32,4.86,.26)
      // Arcadas laterais com aduelas e fecho de cristal.
      for(const side of [-1,1]){
       for(let j=0;j<5;j++){
@@ -71,7 +80,7 @@ export function createArchive(view,kit){
  }
  for(let s of [16,41,68,88,121]){
   let g=group(root)
-  for(let r of [3.1,3.37,3.52])tor(g,r===3.37?light:bronze,0,.018,-s,r,.016).rotation.x=PI/2
+  for(let r of [3.1,3.37,3.52])inlay(g,r===3.37?light:bronze,.018,-s,r,.016)
   for(let j=0;j<16;j++){
    const a=j*PI/8
    box(g,light,3.83*sin(a),.024,-s+3.83*cos(a),.13,.025,.47).rotation.y=a

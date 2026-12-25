@@ -90,8 +90,11 @@ export class Compat {
  scene.updateMatrixWorld();cam.updateMatrixWorld()
  this.proj.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);this.fru.setFromProjectionMatrix(this.proj)
  this.moving.length=0;this.sprites.length=0;this.invisible.length=0
- this.fog=scene.fog.density**2
+ const fog=scene.fog.density**2
+ if(fog!==this.fog)this.last=null
+ this.fog=fog
  this.rim=scene.userData.rim
+ this.balance=scene.userData.balance
  this.pulse=scene.userData.pulse||0
  const tint=scene.fog.color.getHex()
  this.fogR=tint>>16;this.fogG=(tint>>8)&255;this.fogB=tint&255
@@ -139,6 +142,7 @@ export class Compat {
  let {pos,indices:I,projected:v,shade,norm}=attr
  let M=this.local.multiplyMatrices(this.proj,obj.matrixWorld).elements,N=this.normal.getNormalMatrix(obj.matrixWorld).elements
  let {w,h,pixels,z}=this,mat=obj.material,plain=mat.isMeshBasicMaterial,base=rgb(mat.color),colored=mat.vertexColors&&shade,alpha=mat.opacity,texture=!!mat.map,shadow=texture&&mat.transparent,tile=mat.userData.tile,uv=geo.attributes.uv?.array
+ const balance=obj.userData.fixed&&!plain&&this.balance
  const polished=mat.userData.figure&&mat.metalness>.3
  for(let i=0;i<pos.length;i+=3){
  let x=pos[i],y=pos[i+1],u=pos[i+2],d=M[3]*x+M[7]*y+M[11]*u+M[15]
@@ -170,6 +174,7 @@ export class Compat {
  let fog=1-exp(-this.fog*(3/(az+bz+cz))**2)
  let r=colored?shade[i]:base[0],g=colored?shade[i+1]:base[1],bl=colored?shade[i+2]:base[2]
  let red=r*brightness*(plain?1:.90+dot*.32),green=g*brightness,blue=bl*brightness*(plain?1:1.14-dot*.31)
+ if(balance){red*=balance[0];green*=balance[1];blue*=balance[2]}
  const fr=fog*this.fogR,fg=fog*this.fogG,fb=fog*this.fogB
  if(polished){
   // Brilho lateral aproximado por face, sem custo de iluminação por pixel.

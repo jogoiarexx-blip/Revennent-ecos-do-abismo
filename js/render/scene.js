@@ -1,3 +1,4 @@
+import {slabGeometry,pavingTone,foliage} from './scenery.js'
 import {Defeats,track,recoil as impact} from './enemy-motion.js'
 import {createHeart} from './heart-view.js'
 import {createFortress} from './fortress-view.js'
@@ -36,10 +37,27 @@ class SceneMesh extends T.Mesh{
 function group(p,...pos){return add(p,new SceneGroup(),...pos)}
 function mesh(p,g,c,x,y,z){return add(p,new SceneMesh(g,mat(c)),x,y,z)}
 function box(p,c,x,y,z,w,h,d){let a=mesh(p,geom('b',()=>new T.BoxGeometry()),c,x,y,z);a.scale.set(w,h,d);return a}
+// Um octaedro afilado serve para folhas, botões e pequenos seixos.
+function bud(p,c,x,y,z,w,h=w,d=w){
+ const m=mesh(p,geom('bud',()=>new T.OctahedronGeometry(1)),c,x,y,z)
+ m.scale.set(w,h,d)
+ return m
+}
+function paver(p,c,x,y,z,w,h,d,region,margin){
+ const m=mesh(p,slabGeometry(margin<=w*.5+.06),c,x,y,z)
+ m.scale.set(w,h,d)
+ m.userData.tint=pavingTone(region,x,-z,margin)
+ return m
+}
+function inlay(p,c,y,z,r,ratio){
+ const key='inlay'+ratio
+ const m=mesh(p,geom(key,()=>new T.RingGeometry(1-ratio,1+ratio,36)),c,0,y,z)
+ m.scale.setScalar(r);m.rotation.x=-PI/2
+}
 function ball(p,c,x,y,z,w,h=w,d=w,detail=0){let a=mesh(p,geom('s'+detail,()=>new T.IcosahedronGeometry(1,detail)),c,x,y,z);a.scale.set(w,h,d);return a}
 function cyl(p,c,x,y,z,a,b,h,n=10){const r=a/b;let m=mesh(p,geom('c'+n+'_'+r,()=>new T.CylinderGeometry(r,1,1,n)),c,x,y,z);m.scale.set(b,h,b);return m}
 function tor(p,c,x,y,z,r,w=.06,arc=tau,segments=r<.25?Math.max(9,Math.ceil(18*arc/tau)):32){
- let m=mesh(p,geom('t'+w+'_'+arc+'_'+segments,()=>new T.TorusGeometry(1,w,segments===10?4:5,segments,arc)),c,x,y,z)
+ let m=mesh(p,geom('t'+w+'_'+arc+'_'+segments,()=>new T.TorusGeometry(1,w,segments===7||segments===10||segments===14?4:5,segments,arc)),c,x,y,z)
  m.scale.setScalar(r);return m
 }
 function rod(p,c,a,b,r){let h=a.distanceTo(b),m=cyl(p,c,(a.x+b.x)/2,(a.y+b.y)/2,(a.z+b.z)/2,r,r,h,6);m.quaternion.setFromUnitVectors(up,b.clone().sub(a).normalize());return m}
@@ -60,7 +78,9 @@ function merged(obj,material){
  let col=m.material.color
  // Sombreado permanente nas laterais das tábuas e blocos.
  const tone=material.userData.surface ? .84+.16*nor.y : material.userData.figure ? .93+.16*nor.y : 1
- colors.push(col.r*tone,col.g*tone,col.b*tone)
+ const tint=m.userData.tint
+ if(tint)colors.push(col.r*tone*tint[0],col.g*tone*tint[1],col.b*tone*tint[2])
+ else colors.push(col.r*tone,col.g*tone,col.b*tone)
  if(material.userData.surface){
   let top=abs(nor.y)>.65,oak=material.userData.surface==='oak'
   let u=top||abs(nor.z)>.65?pos.x:pos.z
@@ -123,7 +143,7 @@ function lamp(g,lit,x,z,h){
  flare(lit,x,h+.53,z,2.8)
 }
 function emblem(g,x,y,z,size,c=glow){
- for(let i=0;i<2;i++){let r=tor(g,c,x,y,z,size,.092,PI*.81);r.rotation.z=i*PI+.31}
+ for(let i=0;i<2;i++){let r=tor(g,c,x,y,z,size,.092,PI*.81,size<.25?undefined:14);r.rotation.z=i*PI+.31}
  box(g,c,x,y,z,size*.61,size*.61,.052).rotation.z=PI/4
 }
 function banner(g,x,z,h){
@@ -138,6 +158,7 @@ function staticWorld(view){
  function section(){
   for(let part of [g,deck])if(part.children.length){
    let m=merged(part,part===deck?woodMat:stoneMat)
+   m.geometry.computeBoundingBox()
    m.castShadow=true;m.receiveShadow=true;m.userData.fixed=true;m.updateMatrix();m.matrixAutoUpdate=false;scene.add(part)
   }
   g=new T.Group();deck=new T.Group()
@@ -156,6 +177,7 @@ function staticWorld(view){
    cyl(base,0x35565a,0,h/2,0,.73,1.06,h,6)
    cyl(base,0x718381,0,h+.11,0,.66,.74,.22,6)
    cyl(base,0xa9ab91,0,h+.237,0,.62,.66,.034,6)
+   if(h>1.46)foliage(base,bud,0,h+.25,0,true)
   }
  }
  box(g,wood?0x463128:0x464c4b,0,-1.07,-s-.5,w*2,1.91,1)
@@ -164,7 +186,7 @@ function staticWorld(view){
  }else{
  for(let x=-w;x<w-.04;){let dx=min(w-x,1.02+Math.floor(rng()*4)*.46)
  if(w-x-dx<.65)dx=w-x
- let m=box(g,walls[Math.floor(rng()*walls.length)],x+dx/2,-.092-rng()*.008,-s-.5,dx-.025,.18,.973);m.rotation.y=(rng()-.5)*.01;x+=dx}
+ let m=paver(g,walls[Math.floor(rng()*walls.length)],x+dx/2,-.092-rng()*.008,-s-.5,dx-.025,.18,.973,'port',w-abs(x+dx/2));m.rotation.y=(rng()-.5)*.01;x+=dx}
  }
  for(let a of [-1,1]){
  let x=a*(w-.18)
@@ -184,6 +206,7 @@ function staticWorld(view){
  cyl(g,bronze,x,.72,-s,.155,.155,.13,7)
  if(width(s+1)<4){rod(g,0x594235,new V(x,.75,-s),new V(x,.54,-s-1),.048);rod(g,0x594235,new V(x,.54,-s-1),new V(x,.75,-s-2),.048)}
  }
+ if(!wood&&s%5===2&&s!==57&&width(s+1)===w)foliage(g,bud,x,.17,-s-.5,true)
  if(!wood&&s%5===0&&s!==60){
  let h=.63+rng()**2*3.64;column(g,x+a*.42,-s,h,.49)
  if(s%10===0)lamp(g,lit,x,-s,h+.17)
@@ -191,11 +214,15 @@ function staticWorld(view){
  }
  }
  section()
+ // Reúne objetos da mesma praça, preservando a ordem de geração das variações.
+ const plazas=Array.from({length:5},()=>new T.Group())
+ const plaza=s=>plazas[s<=24?0:s<=46?1:s<=70?2:s<=87?3:4]
  for(let s of [10,16,20,33,38,43,54,56,64,79,84,98,104]){
+ g=plaza(s)
  for(let a of [-1,1]){
  let xx=(width(s)-.59)*a
  for(let j=0;j<11;j++){let r=rng()*.29+.065
- ball(g,j%2?0x63574b:0x3b4744,xx-a*rng()**2,.06,-s+rng()*2,r,r*.47,r*.87).rotation.y=rng()*2}
+ bud(g,j%2?0x63574b:0x3b4744,xx-a*rng()**2,.06,-s+rng()*2,r,r*.47,r*.87).rotation.y=rng()*2}
  if(s===33||s===54||s===20||s===79){
  let pile=group(g,xx-a*.23,0,-s);pile.rotation.y=rng()*.5
  for(let j=0;j<2;j++){
@@ -208,10 +235,12 @@ function staticWorld(view){
  }}
  }
 }
- for(let j=0;j<10;j++)box(g,0x835943,11,-.1,-57.2-.4*j,4,.21,.38)
- section()
- for(let s of [4,10,24,30,46,51,70,77,87,93])for(let a of [-1,1])lamp(g,lit,a*(width(s)-.22),-s,1.3)
+ for(let j=0;j<10;j++)box(plaza(58),0x835943,11,-.1,-57.2-.4*j,4,.21,.38)
+ for(let s of [4,10,24,30,46,51,70,77,87,93]){
+  for(let a of [-1,1])lamp(plaza(s),lit,a*(width(s)-.22),-s,1.3)
+ }
  for(let s of [24,46,70,87]){
+ g=plaza(s)
  for(let a of [-1,1]){
  let x=a*3.68
  // Mísulas e vergas sobre os estandartes.
@@ -222,21 +251,29 @@ function staticWorld(view){
  column(g,x,-s,5,.78);banner(g,x,-s+1,4.68);box(g,0x585955,x+a*2.4,.95,-s,4,2,1.32)
  box(g,0xa58d66,x+a*2.4,2,-s,4,.18,1.5)
  }
- section()
  }
  for(let s of [15,35,55,80,100])for(let a of [-1,1]){
+ g=plaza(s)
  if(s===35&&a===-1)continue
  let x=width(s)*a
  for(let j=0;j<5;j++){let h=rng()+.27;ball(g,0x696966,x+(rng()-.45),.06, -s+rng()*2,h,h*.85,h)}
  }
- for(let s of [17,40,60,82,102])for(let r of [3.2,3.4,3.53]){
- let t=tor(g,r===3.4?bronze:0x625948,0,.001,-s,r,.013);t.rotation.x=PI/2}
- section()
+ for(let s of [17,40,60,82,102]){
+  for(let r of [3.2,3.4,3.53])inlay(plaza(s),r===3.4?bronze:0x625948,.014,-s,r,.013)
+ }
+ for(const part of plazas){g=part;section()}
  // Os detalhes do fundo ficam no panorama. Só o costão mais próximo exige paralaxe.
  for(let s of [8,23,36,51,67,82,96,111]){
   for(let a of [-1,1])for(let j=0;j<4;j++){
    let x=a*(15+rng()*6),z=-s-rng()*6
    ball(g,0x455557,x,-2.6,z,1.6+rng()*2,1.57+rng()*2.28,2+rng()*2,1).rotation.y=rng()*3
+   if(j===2){
+    // Ruínas do quebra-mar em uma segunda linha atrás dos barcos.
+    const h=4.7+2.55*sin(s*a)
+    box(g,0x42565b,x+a*5,h*.5-1,z,3.2,h+3,3.7)
+    box(g,0x8b8880,x+a*5,h+.57,z,3.7,.3,4.1)
+    for(let u=-1;u<=1;u++)box(g,0x687478,x+a*5+1.43*u,h+1,z+1.55,.71,.8,.89)
+   }
   }
   section()
  }
@@ -267,6 +304,11 @@ function staticWorld(view){
   flames.get(sector).add(item)
  }
  for(const cluster of flames.values())merged(cluster,fire)
+ view.portLights=lit.children
+ for(const m of view.portLights){
+  if(m.isSprite)m.userData.depth=-m.position.z
+  else m.userData.depth=-m.children[0].geometry.boundingSphere.center.z
+ }
  view.port=group(scene)
  for(let obj of [...scene.children])if(obj!==view.port)view.port.add(obj)
  view.water=makeTide(scene)
@@ -960,11 +1002,11 @@ export class View {
  const falling=this.defeats.bossFalling
  if(g.garden&&falling)tree=true
  this.vaults(g,t)
- if(g.heart&&!this.machine)this.machine=createHeart(this,{group,box,ball,cyl,tor,batch,disc,emblem,flare,warning,arcMat,glow,fire,bright,angry})
+ if(g.heart&&!this.machine)this.machine=createHeart(this,{group,box,paver,ball,cyl,tor,batch,disc,emblem,flare,warning,arcMat,glow,fire,bright,angry})
  if(this.machine)this.machine.root.visible=!!g.heart
- if(g.fortress&&!this.citadel)this.citadel=createFortress(this,{group,box,ball,cyl,tor,batch,disc,emblem,flare,shadow,warning,arcMat,glow,fire,hot,bright,angry})
+ if(g.fortress&&!this.citadel)this.citadel=createFortress(this,{group,box,paver,ball,cyl,tor,batch,disc,emblem,flare,shadow,warning,arcMat,glow,fire,hot,bright,angry})
  if(this.citadel)this.citadel.root.visible=!!g.fortress
- if(g.archive&&!this.stacks)this.stacks=createArchive(this,{T,V,group,box,ball,cyl,tor,rod,flat,batch,disc,emblem,flare,shadow,warning,arcMat,normalMat,glow,fire,hot,bright,light,bronze,iron,dark,leather,ease})
+ if(g.archive&&!this.stacks)this.stacks=createArchive(this,{T,V,group,box,paver,inlay,ball,cyl,tor,rod,flat,batch,disc,emblem,flare,shadow,warning,arcMat,normalMat,glow,fire,hot,bright,light,bronze,iron,dark,leather,ease})
  if(this.stacks)this.stacks.root.visible=!!g.archive
  this.scene.userData.archive=!!g.archive
  if(g.forge&&!this.foundry)this.foundry=forgeWorld(this)
@@ -1049,8 +1091,10 @@ export class View {
  cam.updateMatrixWorld();this.snap=false
  const eye=cam.matrixWorld.elements
  let hz=.5-.5*cam.projectionMatrix.elements[5]*eye[9]/eye[5]
- this.sky.style.top=(tree?max(.073,hz+.041):hz+.041)*100+'%'
- this.sky.style.marginLeft=(-p.x*3.1)+'px'
+ // Desloca apenas a camada do panorama, sem recalcular o layout.
+ const horizon=(tree?max(.073,hz+.041):hz+.041)*100
+ const shift=this.reduced?0:clamp(-p.x*3.1,-innerWidth*.033,innerWidth*.033)
+ this.sky.style.transform='translate3d(calc(-50% + '+shift+'px),calc(-66% + '+horizon+'vh),0)'
  this.flashTime=this.reduced?0:max(0,this.flashTime-dt)
  const flash=ease(this.flashTime/.21)
  this.aurora.position.set(p.x,p.y+1.02,-p.s+.4).lerp(this.flashAt,flash)
@@ -1060,6 +1104,7 @@ export class View {
  this.aurora.color.lerp(this.flashTint,flash)
  this.scene.userData.pulse=flash
  followSun(this.sun,p.x,p.s)
+ this.scene.fog.density=(g.boss||falling||g.shatter>0)?this.haze*.76:this.haze
  this.water.update(g,cam,this.reduced?t*.24:t)
  const drift=this.reduced?0:t
  const focus=g.boss?.state==='wind'||g.boss?.state==='rings'
@@ -1068,7 +1113,11 @@ export class View {
  this.dust.position.set(sin(drift*.2)*1.7,(g.forge?1.4:.6)*sin(drift*(g.forge?.85:.47)),cos(drift*.4))
  let gates=[g.stage>1||g.stage===1&&g.ready,g.plateOpen,g.stage>3||g.stage===3&&g.ready,!!g.gift]
  this.gates.forEach((m,i)=>{m.position.y+=(gates[i]?-4.3-m.position.y:-m.position.y)*min(1,dt*8);m.visible=m.position.y>-4&&abs(m.position.z+p.s)<34})
- this.scene.fog.density=b?.022:.025;this.player.show(p,t);if(e.ghost)e.ghost.gear=g.arsenal;this.echo.show(e.ghost,t)
+ if(this.port.visible)for(const light of this.portLights){
+  const distance=light.userData.depth-p.s
+  light.visible=distance>-15&&distance<40
+ }
+ this.player.show(p,t);if(e.ghost)e.ghost.gear=g.arsenal;this.echo.show(e.ghost,t)
  if(b?.hp<=0)b=null
  this.boss.show(b,t)
  this.mass.position.y=g.counter?-2:0;this.pad.visible=g.counter;this.padGlow.scale.setScalar(3.8+.56*sin(t*3))
@@ -1146,8 +1195,12 @@ export class View {
  }else if(e.life>0&&e.obj!==e.link){e.obj.children[0].material.opacity=e.life/e.total*.85;e.obj.rotation.y-=dt*4.5}
  }
  if(!g.heart&&!g.fortress&&!g.forge&&!g.archive)for(let item of (g.garden?this.grove.root:this.port).children)if(item.children[0]?.userData.fixed){
-  let bounds=item.children[0].geometry.boundingSphere,ds=-bounds.center.z-p.s
-  item.visible=ds-bounds.radius<30&&ds+bounds.radius>-12
+  // A largura das copas e dos penhascos não deve aumentar a distância de desenho.
+  const part=item.children[0],geo=part.geometry
+  if(!geo.boundingBox)geo.computeBoundingBox()
+  const bounds=geo.boundingBox,s=p.s+item.position.z
+  const reach=item.userData.treeLine?37:33
+  item.visible=-bounds.max.z<s+reach&&-bounds.min.z>s-12
   if(item.userData.treeLine&&item.userData.treeLine<p.s-1.14)item.visible=false
  }
  this.renderer.render(this.scene,cam)
@@ -1184,7 +1237,7 @@ function grove(view){
     let len=min(1.55+rng()*1.35,w-x)
     if(w-x-len<.59)len=w-x
     let col=[0x888576,0x797e69,0x7d846f,0x96937a][Math.floor(rng()*4)]
-    box(g,col,x+len/2,-.091,-s-.499,len-.016,.18,.982);x+=len
+    paver(g,col,x+len/2,-.091,-s-.499,len-.016,.18,.982,'garden',w-abs(x+len/2));x+=len
    }
    for(let i of [-1,1]){
     let x=i*w,z=-s-.5
@@ -1197,8 +1250,9 @@ function grove(view){
     if(w<4)box(g,0xba9858,x*.86,.004,z,.052,.025,.98)
     if(s%4===0&&s<130)memorial(g,x+i*.15,z,1.4+rng()*1.73)
     if(s%3===1){
+     foliage(g,bud,x-i*.16,.17,z-.25)
      // Folhas afiladas com o caule preso à borda de pedra.
-     for(let j=-2;j<=2;j++){
+     for(let j=-2;j<=2;j+=2){
       const h=.46+.24*cos(j+s)
       const leaf=cyl(g,[0x527936,0x80a449,0xaeb94c,0x668339,0x2d633f][j+2],
        x+i*.17,.16+h*.41,z+j*.112,.008,.114,h,4)
@@ -1206,13 +1260,13 @@ function grove(view){
      }
      for(let j=0;j<4;j++){
       let size=.16+rng()*.33
-      ball(g,j%2?sage:moss,x-i*rng()*.27,.21,z+rng(),size,.23+size*.5,size)
-      if(j%2)ball(g,j===1?0xffac34:ivory,x-i*.38,.526,z+rng(),.098)
+      bud(g,j%2?sage:moss,x-i*rng()*.27,.21,z+rng(),size,.23+size*.5,size)
+      if(j%2)bud(g,j===1?0xffac34:ivory,x-i*.38,.526,z+rng(),.098)
      }
     }
    }
   }
-  batch(g,stone,true)
+  batch(g,stone,true).geometry.computeBoundingBox()
  }
  for(let s of [5,13,24,36,54,65,81,92,106,119,128,143,154]){
   let g=group(root)
@@ -1230,7 +1284,11 @@ function grove(view){
      // Cada ramo nasce dentro de uma copa e acompanha o mesmo setor.
      const {x:u,y:h,z:v}=crown.position,l=1.72+.54*cos(s+j*1.41+n)
      cyl(g,j?0x46733e:0x77913a,u,h-l/2,v,.124,.027,l,4)
-     ball(g,j?0x9eaf50:0xe6b85d,u,h-l,v,.081,.149,.083)
+     bud(g,j?0x9eaf50:0xe6b85d,u,h-l,v,.081,.149,.083)
+     if(!j)for(let leaf=1;leaf<5;leaf++){
+      const side=leaf%2?1:-1
+      bud(g,leaf%2?0x6d973e:0x94ab45,u+.114*side,h-l*leaf/5,v,.181,.079,.09).rotation.z=-side*.58
+     }
     }
    }
    for(let j=0;j<4;j++)bough(g,new V(x,.71,z),new V(x-i*(1.3+j*.47),-.64,z+j*.68),.34)
@@ -1240,17 +1298,17 @@ function grove(view){
     ball(g,0x214731,x2,h*.25,z+j*2,.9,2,.88)
    }
   }
-  g.userData.treeLine=s;batch(g,stone,true)
+  g.userData.treeLine=s;batch(g,stone,true).geometry.computeBoundingBox()
  }
  for(let s of [19,41,64,86,111,143]){
   let floor=group(root,0,.012,-s)
-  for(let r of [3.14,3.31,4.02])tor(floor,r===3.31?bronze:0xb99c61,0,0,0,r,.012).rotation.x=PI/2
+  for(let r of [3.14,3.31,4.02])inlay(floor,r===3.31?bronze:0xb99c61,0,0,r,.012)
   for(let j=0;j<24;j++){
    let a=j*PI/12
    let m=box(floor,j%3===0?light:0x524d37,3.67*sin(a),0,3.67*cos(a),.13,.02,j%3===0?.52:.18)
    m.rotation.y=a
   }
-  batch(floor)
+  batch(floor,normalMat,true).geometry.computeBoundingBox()
  }
  let walls=[28,48,73,95,121].map((s,n)=>{
   let post=group(root),vines=group(root,0,0,-s)
@@ -1263,7 +1321,7 @@ function grove(view){
     bough(vines,h,h.clone().add(new V(a*.4,.89,.19)),.125,bronze)
    }
   }
-  batch(post,stone,true);batch(vines,view.woodMat)
+  batch(post,stone,true).geometry.computeBoundingBox();batch(vines,view.woodMat)
   emblem(vines,0,1.62,.69,.62,n%2?fire:glow)
   return vines
  })
@@ -1782,7 +1840,7 @@ function forgeWorld(view){
    box(floor,coal,(r-l)/2,-.84,-s-.5,l+r,1.5,1)
    for(let x=-l;x<r;x+=2){
     let dx=min(2,r-x)
-    box(floor,(s+Math.floor(x))%3?0x84706a:0x665452,x+dx/2,-.109,-s-.5,dx-.023,.217,.98)
+    paver(floor,(s+Math.floor(x))%3?0x84706a:0x665452,x+dx/2,-.109,-s-.5,dx-.023,.217,.98,'forge',min(x+dx/2+l,r-x-dx/2))
    }
    for(let d of [-1,1]){
     const x=d<0?-l:r
@@ -1795,6 +1853,8 @@ function forgeWorld(view){
      cyl(frame,copper,duct,-1.92,-s,.38,.38,3.73,8)
      for(const y of [-3.26,-1.29,-.32])cyl(frame,iron,duct,y,-s,.47,.47,.16,8)
      box(frame,iron,xx,-.23,-s,1.86,.29,.73)
+     box(frame,iron,x-d*.39,-.013,-s,.81,.04,1.47)
+     for(let i=-2;i<=2;i++)box(heat,0xff9e48,x-d*.39,.014,-s+.26*i,.57,.018,.096)
      for(let j=-1;j<=1;j++)box(heat,fire,duct+j*.15,-.071,-s,.066,.038,.47)
      cyl(frame,iron,xx,.27,-s,.31,.51,2.8,8)
      cyl(frame,bronze,xx,1.52,-s,.43,.43,.25,8)
@@ -1802,10 +1862,16 @@ function forgeWorld(view){
     }
     if(s%9===4){
      const xx=d*(17+s%5)
+     // Silhuetas de chaminés e canais incandescentes atrás das correntes.
+     const stack=xx+d*6.4,h=8+4*sin(s*.41+d)
+     cyl(frame,coal,stack,h*.5-3,-s-3,1.52,2.65,h+6,6)
+     cyl(heat,0xff8037,stack,h,-s-3,1.61,1.61,.4,6)
+     box(frame,iron,xx+d*3.2,2.2,-s-3,7,.7,1.24)
+     for(const k of [-1,1])box(heat,0xeb6929,stack+k*.55,h-2.2,-s-1.47,.29,3.4,.34)
      cyl(frame,dark,xx,1,-s,1.67,2.5,14,9)
      for(let j=0;j<4;j++)cyl(frame,bronze,xx,j*2,-s,2.47-j*.13,2.5-j*.13,.35,9)
      cyl(heat,fire,xx,8,-s,1.37,1.49,.97,9)
-     for(let j=0;j<12;j++)tor(frame,iron,xx-d*3,j*.98-3,-s,.64,.25,tau,10).rotation.y=j*PI/2
+     for(let j=0;j<10;j++)tor(frame,iron,xx-d*3,j*1.13-3,-s,.71,.23,tau,7).rotation.y=j*PI/2
      box(heat,fire,xx-d*2,1,-s,.22,9,.32)
      for(let j=-1;j<=1;j++){
       box(heat,0xff9637,xx+j*.73,3.04,-s+2.15,.31,4.62,.28)
@@ -1820,7 +1886,7 @@ function forgeWorld(view){
  }
  for(let s of [16,36,65,89,120,149]){
   const trim=group(root)
-  for(let r of [3.6,3.83,4.6])tor(trim,r===3.83?light:bronze,0,.024,-s,r,.009).rotation.x=PI/2
+  for(let r of [3.6,3.83,4.6])inlay(trim,r===3.83?light:bronze,.024,-s,r,.009)
   for(let j=0;j<24;j++){
    const a=j*PI/12
    box(trim,j%3?bronze:light,sin(a)*4.22,.022,-s+cos(a)*4.22,.087,.02,j%3?.28:.61).rotation.y=a
