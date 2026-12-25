@@ -534,3 +534,156 @@ test('Os setores reduzem os triângulos enviados ao modo compatível nos seis ca
   assert.ok(total<reference,Chapter.name+' • '+total+' / '+reference)
  }
 })
+
+test('Modo Leve troca as peças, preserva o retrato e reutiliza o modelo do Eco',async()=>{
+ const View=await loadView(),v=new View({replaceChildren(){}}),g=new Game()
+ v.frame(g,0)
+ const chest=actor=>{
+  let biggest=null
+  actor.root.traverse(m=>{
+   const pair=m.userData.variants
+   if(pair&&(!biggest||pair.full.index.count>biggest.userData.variants.full.index.count))biggest=m
+  })
+  return biggest
+ }
+ const player=chest(v.player),echo=chest(v.echo)
+ const {full,lite}=player.userData.variants
+ assert.ok(lite.index.count<full.index.count)
+ for(const low of [true,false,true]){
+  v.low=low;v.resize();v.frame(g,.016)
+  assert.equal(player.geometry,low?lite:full)
+  assert.equal(player.geometry,echo.geometry)
+  assert.equal(chest(v.foes[0].shield).geometry,chest(v.foes[1].shield).geometry)
+  v.portrait(g.arsenal,150)
+  assert.equal(chest(v.model.hero).geometry,full)
+ }
+})
+
+test('A sombra projetada aponta para longe do sol durante giros, saltos e esquivas',async()=>{
+ const {Vector3}=await import('../vendor/three/three.module.js')
+ const View=await loadView(),v=new View({replaceChildren(){}}),g=new Game()
+ const root=v.player.root,shadow=root.children.find(m=>m.material?.map)
+ const direction=new Vector3(9,0,8).normalize()
+ for(const dir of [0,.45,Math.PI/2,Math.PI,-2.31]){
+  Object.assign(g.p,{dir,y:0})
+  v.frame(g,.016)
+  const axis=new Vector3(1,0,0).transformDirection(shadow.matrixWorld)
+  assert.ok(axis.distanceTo(direction)<1e-6)
+  const base=shadow.getWorldPosition(new Vector3())
+  g.p.y=1
+  v.frame(g,.016)
+  const delta=shadow.getWorldPosition(new Vector3()).sub(base)
+  assert.ok(delta.dot(direction)>.4)
+ }
+})
+
+test('A luz acompanha o golpe, muda de cor e volta ao repouso sem pulsar em movimento reduzido',async()=>{
+ const View=await loadView(),v=new View({replaceChildren(){}}),g=new Game()
+ const light=v.aurora
+ g.p.dir=Math.PI/2
+ g.p.action={type:'heavy',t:.32,impact:.32,len:.72}
+ v.frame(g,.016)
+ assert.ok(light.position.x>2&&light.intensity>4)
+ assert.equal(light.color.getHex(),0xffb653)
+ const strips=()=>{
+  const list=[]
+  v.player.root.traverseVisible(m=>{if(m.material?.userData.trail)list.push(m)})
+  return list
+ }
+ const heavy=strips()
+ assert.equal(heavy.length,4)
+ const colors=heavy[0].geometry.attributes.color
+ assert.ok(colors.getX(0)>colors.getX(colors.count-2))
+ g.p.action={type:'light',t:.13,impact:.13,len:.38}
+ v.frame(g,.016)
+ assert.equal(light.color.getHex(),0x55fff4)
+ assert.equal(strips().length,2)
+ assert.ok(strips().every(m=>heavy.includes(m)))
+ v.reduced=true
+ v.frame(g,.016)
+ assert.equal(light.position.x,g.p.x)
+ assert.equal(light.intensity,.36)
+ g.p.action=null
+ v.frame(g,.016)
+ assert.equal(strips().length,0)
+})
+
+test('No modo compatível, o brilho do impacto fica restrito ao alcance da arma',async()=>{
+ const View=await loadView(),v=new View({replaceChildren(){}}),g=new Game()
+ v.frame(g,0)
+ const r=v.renderer
+ const draw=()=>{
+  r.pixels.fill(0);r.z.fill(0)
+  v.player.root.traverseVisible(m=>{if(m.material?.userData.figure)r.draw(m)})
+  return r.pixels.slice()
+ }
+ const normal=draw()
+ assert.ok(normal.some(Boolean))
+ v.aurora.intensity=5
+ const near=draw()
+ assert.ok(near.some((color,i)=>color!==normal[i]))
+ v.aurora.position.x+=15
+ assert.ok(draw().every((color,i)=>color===normal[i]))
+})
+
+test('O modo Leve reduz a geometria nos seis capítulos e na arena de treino',async()=>{
+ const {Fortress}=await import('../js/game/fortress.js')
+ const {Heart}=await import('../js/game/heart.js')
+ const View=await loadView(),v=new View({replaceChildren(){}}),r=v.renderer
+ const draw=r.draw
+ let count=0
+ r.draw=function(mesh){
+  count+=(mesh.geometry.index?.count??mesh.geometry.attributes.position.count)/3
+  draw.call(this,mesh)
+ }
+ // A decoração varia entre instâncias. Compare os modos na mesma cena,
+ // a 320 × 180, com redesenho completo após dois quadros por posição.
+ const detailed=new Map()
+ for(const low of [false,true]){
+  v.low=low;v.resize()
+  for(const training of [false,true]){
+   const games=training?[new Game({stress:true})]:[new Game(),new Garden(),new Forge(),new Archive(),new Fortress(),new Heart()]
+   count=0
+   let total=0
+   for(const game of games){
+    const start=game.p.s
+    v.reset()
+    for(const offset of [0,4,9,16]){
+     game.p.s=start+offset;v.snap=true
+     v.frame(game,1/60);v.frame(game,1/60)
+     count=0;r.last=null
+     v.frame(game,1/60)
+     assert.ok(count>0)
+     total+=count
+    }
+   }
+   if(!low)detailed.set(training,total)
+   else assert.ok(total<detailed.get(training)*(training?.90:.93),
+    'Triângulos no Leve '+total+' e no Detalhado '+detailed.get(training))
+  }
+ }
+})
+
+test('Fragmentos seguem Iram, usam o lote existente e não reaparecem depois do reinício',async()=>{
+ const View=await loadView(),v=new View({replaceChildren(){}})
+ const g=new Game({},(id,val)=>{if(id==='fx')v.fx(val)})
+ const pool=v.particles
+ v.low=true;v.resize()
+ v.frame(g,0)
+ const count=v.scene.children.length
+ g.reward('gem',30,null,{x:5,s:7})
+ const group=pool.filter(p=>p.collect)
+ assert.equal(group.length,8)
+ assert.equal(g.arsenal.coins,30)
+ const first=group[0]
+ for(let i=0;i<6;i++){g.p.x+=.22;v.frame(g,.1)}
+ assert.ok(Math.abs(first.m.position.x-g.p.x)<.3)
+ assert.equal(v.scene.children.length,count)
+ assert.equal(pool.length,120)
+ v.reset();v.frame(g,.01)
+ assert.ok(group.every(p=>!p.m.visible))
+ v.reduced=true
+ g.reward('gem2',40,null,g.p)
+ assert.equal(g.arsenal.coins,70)
+ assert.ok(!pool.some(p=>p.collect&&p.life>0))
+})

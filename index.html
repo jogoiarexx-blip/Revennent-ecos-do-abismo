@@ -2,12 +2,12 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#09171c"><title>Revennent • Ecos do Abismo | V0.8.5</title>
-<link rel="stylesheet" href="./css/style.css?v=0.8.5">
+<meta name="theme-color" content="#09171c"><title>Revennent • Ecos do Abismo | V0.8.6</title>
+<link rel="stylesheet" href="./css/style.css?v=0.8.6">
 <link rel="preload" href="./assets/images/porto.webp" as="image" fetchpriority="high">
 <link rel="preload" href="./assets/fonts/CormorantGaramond_700Bold.ttf" as="font" type="font/ttf" crossorigin>
-<link rel="stylesheet" href="./css/hud.css?v=0.8.5">
-<link rel="stylesheet" href="./css/arsenal.css?v=0.8.5">
+<link rel="stylesheet" href="./css/hud.css?v=0.8.6">
+<link rel="stylesheet" href="./css/arsenal.css?v=0.8.6">
 </head>
 <body>
 <svg style="width:0;height:0;position:absolute" xmlns="http://www.w3.org/2000/svg"><defs>
@@ -24,6 +24,7 @@
 <symbol id="shrink" viewBox="0 0 24 24"><path d="M10 4v6H4m10-6v6h6m-6 10v-6h6m-10 6v-6H4"/></symbol>
 <symbol id="pause" viewBox="0 0 24 24"><path stroke-width="3" d="M8 5v14M16 5v14"/></symbol>
 <symbol id="play" viewBox="0 0 24 24"><path d="M6 4l13 8-13 8Z"/></symbol>
+<symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></symbol>
 <symbol id="blade" viewBox="0 0 24 24"><path d="M7 14L17 4l5-2-2 5-10 10M4 12l8 8M2 22l6-6M3 19l2 2"/></symbol>
 <symbol id="guard" viewBox="0 0 24 24"><path d="M3 5l9-3 9 3c0 10-3 14-9 17C6 19 3 15 3 5ZM12 5v13"/></symbol>
 <symbol id="heavy" viewBox="0 0 24 24"><path d="M3 21l12-12M13 4l8 8 2-4-6-6-4 2Zm0 0-4 2 10 10 2-4M4 14l6 6"/></symbol>
@@ -72,33 +73,35 @@
 <script type="importmap">
 {
   "imports": {
-    "./js/audio.js": "./js/audio.js?v=0.8.5",
-    "./js/game/archive.js": "./js/game/archive.js?v=0.8.5",
-    "./js/game/arsenal.js": "./js/game/arsenal.js?v=0.8.5",
-    "./js/game/forge.js": "./js/game/forge.js?v=0.8.5",
-    "./js/game/fortress.js": "./js/game/fortress.js?v=0.8.5",
-    "./js/game/game.js": "./js/game/game.js?v=0.8.5",
-    "./js/game/garden.js": "./js/game/garden.js?v=0.8.5",
-    "./js/game/motion.js": "./js/game/motion.js?v=0.8.5",
-    "./js/game/tactics.js": "./js/game/tactics.js?v=0.8.5",
-    "./js/touch.js": "./js/touch.js?v=0.8.5",
-    "./js/hud.js": "./js/hud.js?v=0.8.5",
-    "./js/render/archive-view.js": "./js/render/archive-view.js?v=0.8.5",
-    "./js/render/combat.js": "./js/render/combat.js?v=0.8.5",
-    "./js/render/compat.js": "./js/render/compat.js?v=0.8.5",
-    "./js/render/finish.js": "./js/render/finish.js?v=0.8.5",
-    "./js/render/fortress-view.js": "./js/render/fortress-view.js?v=0.8.5",
-    "./js/game/heart.js": "./js/game/heart.js?v=0.8.5",
-    "./js/render/heart-view.js": "./js/render/heart-view.js?v=0.8.5",
-    "./js/render/enemy-motion.js": "./js/render/enemy-motion.js?v=0.8.5",
-    "./js/render/maul.js": "./js/render/maul.js?v=0.8.5",
-    "./js/render/resolution.js": "./js/render/resolution.js?v=0.8.5",
-    "./js/render/scenery.js": "./js/render/scenery.js?v=0.8.5",
-    "./js/render/scene.js": "./js/render/scene.js?v=0.8.5",
-    "./js/render/sparks.js": "./js/render/sparks.js?v=0.8.5",
-    "./js/render/tides.js": "./js/render/tides.js?v=0.8.5"
+    "./js/audio.js": "./js/audio.js?v=0.8.6",
+    "./js/game/archive.js": "./js/game/archive.js?v=0.8.6",
+    "./js/game/arsenal.js": "./js/game/arsenal.js?v=0.8.6",
+    "./js/game/forge.js": "./js/game/forge.js?v=0.8.6",
+    "./js/game/fortress.js": "./js/game/fortress.js?v=0.8.6",
+    "./js/game/game.js": "./js/game/game.js?v=0.8.6",
+    "./js/game/garden.js": "./js/game/garden.js?v=0.8.6",
+    "./js/game/motion.js": "./js/game/motion.js?v=0.8.6",
+    "./js/game/skills.js": "./js/game/skills.js?v=0.8.6",
+    "./js/game/tactics.js": "./js/game/tactics.js?v=0.8.6",
+    "./js/touch.js": "./js/touch.js?v=0.8.6",
+    "./js/hud.js": "./js/hud.js?v=0.8.6",
+    "./js/render/archive-view.js": "./js/render/archive-view.js?v=0.8.6",
+    "./js/render/combat.js": "./js/render/combat.js?v=0.8.6",
+    "./js/render/compat.js": "./js/render/compat.js?v=0.8.6",
+    "./js/render/figure.js": "./js/render/figure.js?v=0.8.6",
+    "./js/render/finish.js": "./js/render/finish.js?v=0.8.6",
+    "./js/render/fortress-view.js": "./js/render/fortress-view.js?v=0.8.6",
+    "./js/game/heart.js": "./js/game/heart.js?v=0.8.6",
+    "./js/render/heart-view.js": "./js/render/heart-view.js?v=0.8.6",
+    "./js/render/enemy-motion.js": "./js/render/enemy-motion.js?v=0.8.6",
+    "./js/render/maul.js": "./js/render/maul.js?v=0.8.6",
+    "./js/render/resolution.js": "./js/render/resolution.js?v=0.8.6",
+    "./js/render/scenery.js": "./js/render/scenery.js?v=0.8.6",
+    "./js/render/scene.js": "./js/render/scene.js?v=0.8.6",
+    "./js/render/sparks.js": "./js/render/sparks.js?v=0.8.6",
+    "./js/render/tides.js": "./js/render/tides.js?v=0.8.6"
   }
 }
 </script>
-<script type="module" src="./js/main.js?v=0.8.5"></script>
+<script type="module" src="./js/main.js?v=0.8.6"></script>
 </body></html>

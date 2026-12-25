@@ -1,9 +1,10 @@
+import {compactShape,groundShadow,weaponLight} from './figure.js'
 import {slabGeometry,pavingTone,foliage} from './scenery.js'
 import {Defeats,track,recoil as impact} from './enemy-motion.js'
 import {createHeart} from './heart-view.js'
 import {createFortress} from './fortress-view.js'
 import {makeTide} from './tides.js'
-import {sparkBatch,advanceSpark} from './sparks.js'
+import {sparkBatch,advanceSpark,launchFragment,collectFragment} from './sparks.js'
 import {animateMaul} from './maul.js'
 import {impactLight,contact,trailStrength,cameraPulse} from './combat.js'
 import {prepareSurface,lightChapter,followSun} from './finish.js'
@@ -64,20 +65,20 @@ function rod(p,c,a,b,r){let h=a.distanceTo(b),m=cyl(p,c,(a.x+b.x)/2,(a.y+b.y)/2,
 function flat(c,opacity=1){return new T.MeshBasicMaterial({color:c,opacity,transparent:opacity<1,depthWrite:opacity===1,side:T.DoubleSide})}
 const bronze=0xb57842,light=0xe8b968,iron=0x354449,dark=0x20252a,teal=0x126168,leather=0x472a21,skin=0xa86440,red=0x872a25,cloth=0x15353c,limestone=0x988874
 const glow=flat(0x75fff3),fire=flat(0xffd77e),angry=flat(0xff5020)
-function merged(obj,material){
+function merged(obj,material,compact=false){
  const positions=[],normals=[],colors=[],uv=[],indices=[],pos=new V(),nor=new V()
  obj.updateWorldMatrix(true,true)
  let inv=obj.matrixWorld.clone().invert(),mx=new T.Matrix4(),nm=new T.Matrix3()
  obj.traverse(m=>{
  if(!m.isMesh)return
- let g=m.geometry,attr=g.attributes,base=positions.length/3
+ let g=compact?compactShape(m.geometry):m.geometry,attr=g.attributes,base=positions.length/3
  mx.multiplyMatrices(inv,m.matrixWorld);nm.getNormalMatrix(mx)
  for(let i=0;i<attr.position.count;i++){
  pos.fromBufferAttribute(attr.position,i).applyMatrix4(mx);nor.fromBufferAttribute(attr.normal,i).applyMatrix3(nm).normalize()
  positions.push(pos.x,pos.y,pos.z);normals.push(nor.x,nor.y,nor.z)
  let col=m.material.color
  // Sombreado permanente nas laterais das tábuas e blocos.
- const tone=material.userData.surface ? .84+.16*nor.y : material.userData.figure ? .93+.16*nor.y : 1
+ const tone=material.userData.surface ? .84+.16*nor.y : material.userData.figure ? .92+.22*nor.y+.065*abs(nor.x) : 1
  const tint=m.userData.tint
  if(tint)colors.push(col.r*tone*tint[0],col.g*tone*tint[1],col.b*tone*tint[2])
  else colors.push(col.r*tone,col.g*tone,col.b*tone)
@@ -85,14 +86,16 @@ function merged(obj,material){
   let top=abs(nor.y)>.65,oak=material.userData.surface==='oak'
   let u=top||abs(nor.z)>.65?pos.x:pos.z
   uv.push(u/(oak?5.7:3.8), (top?-pos.z:pos.y)/(oak?3.6:3.8))
- }else uv.push(attr.uv.getX(i),attr.uv.getY(i))
+ }else if(!material.userData.figure)uv.push(attr.uv.getX(i),attr.uv.getY(i))
  }
  if(g.index)for(let i of g.index.array)indices.push(i+base)
  else for(let i=0;i<attr.position.count;i++)indices.push(i+base)
  })
  const geo=new T.BufferGeometry()
- for(let [key,a,n] of [['position',positions,3],['normal',normals,3],['color',colors,3],['uv',uv,2]])geo.setAttribute(key,new T.Float32BufferAttribute(a,n))
- geo.setIndex(indices);geo.computeBoundingSphere();obj.clear()
+ for(let [key,a,n] of [['position',positions,3],['normal',normals,3],['color',colors,3],['uv',uv,2]])if(a.length)geo.setAttribute(key,new T.Float32BufferAttribute(a,n))
+ geo.setIndex(indices);geo.computeBoundingSphere()
+ if(compact)return geo
+ obj.clear()
  return mesh(obj,geo,material,0,0,0)
 }
 function texture(size,paint){let el=document.createElement('canvas');el.width=el.height=size;paint(el.getContext('2d'),size);let tex=new T.CanvasTexture(el);tex.colorSpace=T.SRGBColorSpace;return tex}
@@ -344,7 +347,16 @@ function ribbon(root,color,opacity){
  for(let i=0;i<segments;i++){let j=i*2;idx.push(j,j+1,j+2,j+1,j+3,j+2)}
  geo.setAttribute('position',attr);geo.setAttribute('normal',new T.BufferAttribute(new Float32Array(positions.length).fill(.577),3))
  geo.setIndex(idx)
+ // Gradiente fixo do fio claro até a cauda. Só as posições mudam no golpe.
+ const colors=[]
+ for(let i=0;i<=segments;i++){
+  const value=1-.93*(i/segments)**1.35
+  colors.push(value,value,value,value*.57,value*.78,value)
+ }
+ geo.setAttribute('color',new T.Float32BufferAttribute(colors,3))
  let strip=mesh(root,geo,arcMat(color,opacity),0,0,0)
+ strip.material.vertexColors=true
+ strip.material.userData.trail=true
  strip.frustumCulled=false;strip.renderOrder=4
  return {strip,attr,segments}
 }
@@ -389,7 +401,7 @@ function resonance(root,arm,i,bake,ghost){
   }
   bake(tooth,'fin'+level);teeth.push(tooth)
  }
- ball(head,glow,0,0,0,.117,.117,.115,1)
+ bud(head,glow,0,0,0,.134,.153,.14)
  const cord=cyl(root,glow,0,0,0,.025,.025,1,5),spark=flare(head,0,0,0,.79,chroma)
  const wake=ribbon(root,chroma,.48),edge=ribbon(root,0xfff3cc,.97)
  const hand=new V(),end=new V(),line=new V()
@@ -411,7 +423,9 @@ function resonance(root,arm,i,bake,ghost){
   wake.strip.visible=edge.strip.visible=false
   const strength=q?.power?trailStrength(a,q.power,q.heavy):0
   if(strength>0){
-   wake.strip.material.color.setHex(q.heavy&&!ghost?0xffb54a:chroma)
+   const fireTrail=!ghost&&(o.rage||q.heavy)
+   wake.strip.material.color.setHex(fireTrail?0xffaa3d:a.move==='riposte'?0x94ffea:chroma)
+   edge.strip.material.color.setHex(fireTrail?0xfff0ac:0xd9ffff)
    drawTrail(wake,edge,a,o.chain,i,y,hand,strength)
   }
  }
@@ -433,7 +447,15 @@ function iram(root,body,chest,bake,ghost){
   }
  }
  box(chest,light,0,-.058,-.26,.146,.093,.04)
- for(let k of [-1,1])emblem(chest,0,.216,k*.28,.16,light)
+ // A insígnia acompanha a inclinação do peito, sem entrar na gola.
+ for(const k of [-1,1]){
+  const badge=group(chest,0,.209,k*.342)
+  badge.rotation.x=.23*k
+  emblem(badge,0,0,0,.16,light)
+  bud(badge,0xffdb8c,0,0,k*.03,.044,.194,.024)
+  bud(badge,light,0,0,k*.03,.156,.039,.024)
+  bud(badge,0x39bdbc,0,0,k*.057,.041,.064,.026)
+ }
  ball(chest,skin,0,.5,0,.134,.166,.117,1)
  cyl(chest,teal,0,.459,0,.206,.347,.142,11).scale.z=.26
  cyl(chest,navy,0,.526,0,.201,.268,.078,11).scale.z=.208
@@ -455,13 +477,13 @@ function iram(root,body,chest,bake,ghost){
  box(chest,skin,0,.672,-.218,.051,.073,.045)
  // Argolas de navegante, mechas da barba, bandoleira e bainha bordada.
  for(let d of [-1,1]){
-  tor(chest,light,.185*d,.646,-.028,.032,.21)
-  ball(chest,0xf3c789,.063*d,.71,-.22,.012,.008,.008)
+  tor(chest,light,.185*d,.646,-.028,.032,.21,tau,10)
+  bud(chest,0xffdc97,.063*d,.71,-.22,.012,.008,.008)
   box(chest,bronze,.266*d,-.104,-.118,.109,.126,.145).rotation.y=-d*.37
   for(let j=0;j<3;j++){
    let braid=cyl(chest,j===2?0x463128:hair,d*(.016+.029*j),.535+.008*j,-.184,.036,.019,.122-.019*j,6)
    braid.rotation.x=.38
-   ball(chest,light,.126*d,.195+j*.098,-.266,.013)
+   bud(chest,light,.126*d,.195+j*.098,-.266,.013)
   }
   for(let j=0;j<4;j++){
    let flap=box(chest,j%2?0x31545a:navy,d*(.046+j*.084),-.209,-.225+.012*j*j,.085,.183,.06)
@@ -489,7 +511,14 @@ function iram(root,body,chest,bake,ghost){
  armor(chest,'chest')
  const dress=wardrobe(chest,bake,ghost)
  const crest=group(chest)
- for(let k of [-1,1])emblem(crest,0,.216,k*.301,.114,glow)
+ for(const k of [-1,1]){
+  const ring=group(crest,0,.206,k*.361)
+  ring.rotation.x=.23*k
+  for(const i of [-1,1]){
+   const arc=tor(ring,glow,0,0,0,.114,.099,PI*.72,7)
+   arc.rotation.z=i*PI/2-.36*PI
+  }
+ }
  if(avCache.crest){crest.clear();mesh(crest,avCache.crest,glow,0,0,0)}
  else avCache.crest=merged(crest,glow).geometry
  const tails=[]
@@ -502,6 +531,11 @@ function iram(root,body,chest,bake,ghost){
    strip.rotation.z=j*.014
    // Divisa bordada na ponta de cada faixa, fundida ao tecido.
    box(f,j===0?0x89ebda:light,j*.053,-l+.069+.026*abs(j),.024+.016*cos(j),.055,.032,.012).rotation.z=-j*.25
+  }
+  // Duas divisas em relevo acompanham cada ponta do casaco.
+  for(const k of [-1,1]){
+   const line=box(f,k<0?light:0x70d7ce,0,-length*.55+k*.052,.04,.042,.21,.017)
+   line.rotation.z=i*PI/3
   }
   armor(f,'tail'+i);tails.push(f)
   let thigh=group(body,i*.164,.98,0)
@@ -524,7 +558,7 @@ function iram(root,body,chest,bake,ghost){
     let m=cyl(arm,j===1?light:metal,-.039,-.041*j,0,.197,.24-j*.009,.105,9)
     m.rotation.z=-.17
    }
-   for(let j=-1;j<=1;j++)ball(arm,light,-.218,-.065,j*.093,.029)
+   for(let j=-1;j<=1;j++)bud(arm,light,-.218,-.065,j*.093,.029)
   }else cyl(arm,leather,.024,-.064,0,.165,.175,.064,10)
   ball(arm,skin,0,-.218,0,.128,.218,.141,1)
   cyl(arm,leather,0,-.278,0,.134,.122,.083,9)
@@ -563,8 +597,8 @@ function iram(root,body,chest,bake,ghost){
   if(!ghost){
    const liftOff=unit(y*.58)
    sh.material.opacity=.88-.59*liftOff
-   sh.scale.set(2.2+.42*liftOff,1.38+.34*liftOff,1)
-   sh.position.z=-.25*drive
+   groundShadow(sh,root.rotation.y,2.2,1.38,y,root.userData.projectShadow)
+   sh.position.z-=.25*drive
   }
   body.rotation.x=turn
   body.rotation.y=a?.move==='sweep'?tau*ease(a.t/a.len):0
@@ -612,8 +646,14 @@ function actor(scene,type){
  const key=type==='echo'?'hero':type
  function bake(obj,id){let key2=key+id,material=ghost?ghostMat:finish(id,hero)
  let m
- if(avCache[key2]){obj.clear();m=mesh(obj,avCache[key2],material,0,0,0)}
- else {m=merged(obj,material);avCache[key2]=m.geometry}
+ if(avCache[key2]){obj.clear();m=mesh(obj,avCache[key2].full,material,0,0,0)}
+ else {
+  const simplify=!boss&&!id.startsWith('fin')&&!id.startsWith('tail')
+  const lite=simplify?merged(obj,material,true):null
+  m=merged(obj,material)
+  avCache[key2]={full:m.geometry,lite}
+ }
+ if(avCache[key2].lite)m.userData.variants=avCache[key2]
  m.userData.finish=material
  m.castShadow=!ghost&&!id.startsWith('fin');m.receiveShadow=!ghost;return m}
  if(hero)return iram(root,body,chest,bake,ghost)
@@ -701,7 +741,9 @@ function actor(scene,type){
  box(arm,iron,.14,-.55,-.37,.85,1.39,.174)
  for(let a of [-1,1])box(arm,light,.14+a*.39,-.55,-.462,.056,1.38,.046)
  box(arm,metal,.14,-.55,-.48,.51,.51,.092).rotation.z=PI/4
- tor(arm,light,.14,-.55,-.541,.215,.093)
+ tor(arm,light,.14,-.55,-.541,.215,.093,tau,14)
+ bud(arm,0xffd382,.14,-.55,-.565,.095,.39,.057)
+ bud(arm,0x9b3326,.14,-.55,-.615,.064,.115,.032)
  for(const k of [-1,1]){
   box(arm,bronze,.14,-.55+k*.624,-.46,.77,.068,.056)
   box(arm,red,.14,-.55+k*.485,-.48,.172,.172,.067).rotation.z=PI/4
@@ -745,6 +787,7 @@ function actor(scene,type){
  track(o,root,hammer)
  root.position.set(o.x,0,-o.s);root.rotation.y=-o.dir
  let w=sin(o.step)*o.run
+ if(!boss)groundShadow(sh,root.rotation.y,shield?2.75:2.3,shield?1.68:1.34,0,root.userData.projectShadow)
  const sidestep=o.evadeTime?sin(PI*o.evadeTime/.23):0
  let stunned=o.mode==='stun',recoil=impact(o)*(shield?.68:1),sag=stunned?ease(o.t/.17):0
  let wind=o.mode==='warn'?ease((1-o.t/o.period)*1.7):0
@@ -903,9 +946,31 @@ export class View {
  resize(){
  let w=max(1,innerWidth),h=max(1,innerHeight);this.camera.aspect=w/h;this.camera.fov=w/h<.9?65:53;this.camera.updateProjectionMatrix()
  resizeSurface(this.renderer,w,h,devicePixelRatio||1,this.low,this.auto)
+ const lite=!!this.low
+ if(this.lite!==lite){
+  this.lite=lite
+  const change=m=>{
+   const pair=m.userData.variants
+   if(pair)m.geometry=lite?pair.lite:pair.full
+  }
+  // O retrato usa sempre a versão completa, fora da cena da partida.
+  for(const actor of [this.player,this.echo,...this.foes.flatMap(f=>[f.man,f.shield])]){
+   actor.root.traverse(change)
+   actor.root.userData.projectShadow=lite||!!this.renderer.software
+  }
+ }
  }
  fx(info){
  const {kind,k,other}=info
+ if(kind==='gold'&&other?.fragments&&!this.reduced){
+  const count=this.low||this.renderer.software?4:other.fragments>=100?9:6
+  for(let i=0;i<count;i++)for(let tail=0;tail<2;tail++){
+   const particle=this.particles[this.pt++%this.particles.length]
+   launchFragment(particle,info,i,count,tail)
+   particle.m.material=i%3?(tail?glow:bright):fire
+  }
+  return
+ }
  if(kind==='fall'&&other?.defeated)this.defeats.capture(other.defeated)
  const {x,s,y}=contact(info)
  const flash=impactLight(kind,other?.hammer)
@@ -953,6 +1018,8 @@ export class View {
  const angle=directional?Math.atan2(x-other.x,other.s-s):0
  for(let j=0;j<num;j++){
  let v=this.particles[this.pt++%this.particles.length],a=directional&&j%3?angle+(rng()-.5)*1.6:rng()*tau,r=rng()*4
+ if(v.collect&&v.life>0)continue
+ v.collect=false
  v.life=.15+rng()*.46;v.rebound=ground&&!this.reduced&&j%2===0
  v.vx=sin(a)*r;v.vz=cos(a)*r;v.vy=rng()*5
  v.streak=block||hit||kind==='smash'||kind==='crush'||kind==='sever'
@@ -1097,12 +1164,12 @@ export class View {
  this.sky.style.transform='translate3d(calc(-50% + '+shift+'px),calc(-66% + '+horizon+'vh),0)'
  this.flashTime=this.reduced?0:max(0,this.flashTime-dt)
  const flash=ease(this.flashTime/.21)
- this.aurora.position.set(p.x,p.y+1.02,-p.s+.4).lerp(this.flashAt,flash)
- this.aurora.color.setHex(p.rage?0xff8833:0x55fff4)
- const basePower=p.rage?5:e.rec?3.7+sin(t*8):p.action?1+3.8*sin(PI*p.action.t/p.action.len):.36
+ const basePower=weaponLight(this.aurora,p,e,t,this.reduced)
+ this.aurora.position.lerp(this.flashAt,flash)
  this.aurora.intensity=basePower+(this.flashPower-basePower)*flash
  this.aurora.color.lerp(this.flashTint,flash)
  this.scene.userData.pulse=flash
+ this.scene.userData.weaponLight=this.aurora
  followSun(this.sun,p.x,p.s)
  this.scene.fog.density=(g.boss||falling||g.shatter>0)?this.haze*.76:this.haze
  this.water.update(g,cam,this.reduced?t*.24:t)
@@ -1180,8 +1247,9 @@ export class View {
  else set(b.type==='onda'?5:4,b)
  }
  for(const v of this.particles){
-  if(v.life>0)advanceSpark(v,dt,up,this.spray)
-  else v.m.visible=false
+  if(v.life<=0)v.m.visible=false
+  else if(v.collect)collectFragment(v,this.reduced?v.total:dt,p,up,this.spray)
+  else advanceSpark(v,dt,up,this.spray)
  }
  this.sparks?.sync()
  for(let e of this.effects){

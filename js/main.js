@@ -1,3 +1,4 @@
+import {paths,skillPlan} from './game/skills.js'
 import {Heart,validHeart} from './game/heart.js'
 import {Fortress,validFortress} from './game/fortress.js'
 import {chapterNumber,bossStatus,ratio,skillStatus,followUp,impactPool} from './hud.js'
@@ -155,6 +156,8 @@ function controls(back,tab=config.touch?'touch':'pc'){
  let touch=tab==='touch',pad=tab==='pad'
  let labels=['Movimento','Ataque leve','Ataque pesado','Defesa e aparo','Esquiva','Salto','Elo de Atração','Gravar ou projetar Eco','Ação ou finalização','Pulso de Cinzas','Fúria do Eco','Véu de Ressonância','Arsenal','Pausa']
  let keys=touch?[config.leftHand?'Analógico direito':'Analógico esquerdo','Espada','Martelo','Escudo','Duas setas','Setas para cima','Gancho','Símbolo do Eco','Botão na tela','Chama','Raio','Olho','Couraça no alto','Canto superior']:pad?['Analógico esquerdo','X','Y','LB','B','A','RT','LT','RB','Direcional ←','Direcional →','R3','Exibir','Menu']:['WASD ou setas','Clique esquerdo ou J','Clique direito ou K','Manter Q','Shift','Espaço','F','T','E','R','C','V','I','Esc']
+ labels.splice(-1,0,'Habilidades')
+ keys.splice(-1,0,touch?'Arsenal → Habilidades':pad?'Menu → Habilidades':'H')
  let next=touch?'pad':pad?'pc':'touch'
  panel('COMO JOGAR',touch?'Tela de toque':pad?'Controle':'Teclado e mouse','<div class="list">'+labels.map((l,i)=>'<div class="row"><span>'+l+'</span><span>'+keys[i]+'</span></div>').join('')+'</div><p>Grave dois segundos e um golpe com o Eco. Repita o comando para projetá-lo. Finalize inimigos feridos de perto. Com a barra cheia, a Fúria dá 35% de dano extra por 8 s ou 10 s após a melhoria. Dois leves e um pesado fazem a Maré circular. Use um leve no salto para o Corte aéreo ou após aparar para a Resposta do Eco.</p>',[['Voltar',back],[touch?'Ver controle':pad?'Ver teclado':'Ver toque',()=>controls(back,next)]],back,'controls')
 }
@@ -194,7 +197,7 @@ function confirmRetry(){
 function pause(){
  if(!game||game.done||loading)return
  if(game.visit)return panel('EXPLORAÇÃO',game.visit.name,'<p>A jornada está pausada. Tudo que encontrar aqui vai para o arsenal.</p>',[['Continuar explorando',resume],['Voltar à jornada',returnToJourney],['Controles',()=>controls(pause)]],resume,'pause')
- panel(game.heart?'O CORAÇÃO DO ABISMO':game.fortress?'FORTALEZA DO ABISMO':game.archive?'ARQUIVO INFERIOR':game.forge?'FORJAS DO ABISMO':game.garden?'JARDINS FUNERÁRIOS':'PORTO DE NAMAR','Jogo pausado',pauseSummary(game),[['Retomar',resume],...(!game.stress?[['Arsenal',()=>inventory(pause)]]:[]),['Controles',()=>controls(pause)],['Opções',()=>options(pause)],['Reiniciar trecho',confirmRetry],['Menu principal',home]],resume,'pause')
+ panel(game.heart?'O CORAÇÃO DO ABISMO':game.fortress?'FORTALEZA DO ABISMO':game.archive?'ARQUIVO INFERIOR':game.forge?'FORJAS DO ABISMO':game.garden?'JARDINS FUNERÁRIOS':'PORTO DE NAMAR','Jogo pausado',pauseSummary(game),[['Retomar',resume],...(!game.stress?[['Arsenal',()=>inventory(pause)],['Habilidades',()=>inventory(pause,3)]]:[]),['Controles',()=>controls(pause)],['Opções',()=>options(pause)],['Reiniciar trecho',confirmRetry],['Menu principal',home]],resume,'pause')
 }
 function resume(){
  $('app').classList.remove('armory');mode='game';page='';$('overlay').hidden=true;clearInput();buttons=[];tools();clock=performance.now();renderedAt=measureSince=clock;frames=0;resolution.streak=0;acc=0;ignoreUntil=clock+100
@@ -431,7 +434,7 @@ function draw(dt){
  let recent=g.lastDrop&&g.time-g.lastDrop.at<2.4
  $('drop').hidden=!recent
  if(recent&&$('drop').dataset.at!==g.lastDrop.at+'-'+g.arsenal.coins){
-  $('drop').dataset.at=g.lastDrop.at+'-'+g.arsenal.coins;$('drop').innerHTML=icon('fragment')+'+'+g.lastDrop.n+'  ·  '+g.arsenal.coins
+  $('drop').dataset.at=g.lastDrop.at+'-'+g.arsenal.coins;$('drop').innerHTML=icon('fragment')+'+'+g.lastDrop.total+' Ecos · '+g.arsenal.coins
  }
  let what=g.interact;$('act').hidden=!what;label($('act'),(config.touch?'':'[E]  ')+what)
  floaters.forEach((node,i)=>{
@@ -460,12 +463,21 @@ window.addEventListener('keydown',e=>{
  if(mode==='game'){
  if(map[e.code]||e.code==='Escape')e.preventDefault()
  if(e.repeat)return
- if(e.code==='KeyI'&&!game.stress)inventory(resume)
+ if(e.code==='KeyH'&&!game.stress)inventory(resume,3)
+ else if(e.code==='KeyI'&&!game.stress)inventory(resume)
  else if(e.code==='Escape'||e.code==='KeyP')pause()
  else trigger(map[e.code],true)
  }else if(['home','overlay'].includes(mode)&&!e.repeat){
  if(e.code==='Tab')return
- if((page==='arsenal'||page==='review')&&e.code==='KeyI'){after();return}
+ if((page==='arsenal'||page==='review')&&['KeyI','KeyH'].includes(e.code)){after();return}
+ if(page==='arsenal'&&buttons[active]?.classList.contains('skillNode')&&['ArrowLeft','ArrowRight'].includes(e.code)){
+  e.preventDefault()
+  const step=e.code==='ArrowLeft'?-3:3
+  const start=buttons.findIndex(b=>b.classList.contains('skillNode'))
+  select(start+(active-start+step+9)%9)
+  buttons[active].scrollIntoView({block:'nearest'})
+  return
+ }
  let k={ArrowDown:'down',KeyS:'down',ArrowUp:'up',KeyW:'up',Enter:'select',Space:'select',Escape:'back'}[e.code]
  if(k){e.preventDefault();choice(k)}
  }
@@ -582,7 +594,7 @@ function inventory(back,tab=0,sel=0,msg='',ownedOnly=false){
  const row=(ico,title,text,cost)=>'<i>'+icon(ico)+'</i><span><b>'+title+'</b><em>'+text+'</em></span><strong>'+cost+'</strong>'
  const exit=button('leave','‹ &nbsp; Voltar',close)
  const rotate=button('turn',icon('turn')+' Girar Iram',()=>{portraitYaw+=Math.PI*.5;portraitAt=0})
- const tabs=['Forja','Inventário','Exploração'].map((name,i)=>button('tab',name,index=>inventory(back,i,index),'aria-pressed="'+(i===tab)+'"')).join('')
+ const tabs=['Forja','Inventário','Exploração','Habilidades'].map((name,i)=>button('tab',name,index=>inventory(back,i,index),'aria-pressed="'+(i===tab)+'"')).join('')
  let list='',hint=''
  const icons={hammer:'heavy',elos:'sigil',rage:'rageRune',ash:'ashRune'}
  if(tab===0){
@@ -615,6 +627,41 @@ function inventory(back,tab=0,sel=0,msg='',ownedOnly=false){
     inventory(back,tab,idx,lock||(!plan?'Nível máximo alcançado.':'Faltam '+(-plan.balance)+' fragmentos.'))
    })
   }
+ }else if(tab===3){
+  hint='Escolha uma habilidade para ver o efeito e o custo. Aprenda de cima para baixo.'
+  function reviewSkill(id,index){
+   const {path,skill,state,reason}=skillPlan(a,id,game)
+   const scroll=pane.querySelector('.armBody').scrollTop
+   const restore=msg=>{
+    inventory(back,3,index,msg)
+    pane.querySelector('.armBody').scrollTop=scroll
+   }
+   const cancel=()=>restore('')
+   const actions=[[state==='ready'?'Cancelar':'Voltar',cancel]]
+   if(state==='ready')actions.push(['Aprender por '+skill.cost,()=>{
+    if(page!=='review'||!a.learn(id,game))return
+    sound('gold')
+    restore(skill.name+' aprendida. Saldo de '+a.coins+' fragmentos.')
+   }])
+   const cost=state==='owned'?'Aprendida':icon('fragment')+skill.cost
+   const balance=state==='ready'?a.coins+' → '+(a.coins-skill.cost):a.coins
+   panel('HABILIDADES  ·  '+path.name.toUpperCase(),skill.name,
+    '<div class="compare skillReview"><p>'+skill.detail+'</p><div><span>Custo</span><b>'+cost+'</b></div>'+
+    '<div><span>Saldo de fragmentos</span><b>'+balance+'</b></div></div>'+
+    (reason?'<p>'+reason+'</p>':''),actions,cancel,'review')
+  }
+  list='<div class="skillTree">'
+  for(const path of paths){
+   list+='<section class="skillPath"><h3>'+path.name+'</h3>'
+   for(const skill of path.steps){
+    const {state}=skillPlan(a,skill.id,game)
+    const status=state==='owned'?'✓ Aprendida':state==='locked'?icon('lock')+' Bloqueada':icon('fragment')+skill.cost
+    list+=button('skillNode '+state,'<i>'+icon(skill.icon)+'</i><b>'+skill.name+'</b><span>'+status+'</span>',
+     idx=>reviewSkill(skill.id,idx))
+   }
+   list+='</section>'
+  }
+  list+='</div>'
  }else if(tab===1){
   hint='Use uma proteção e um amuleto. Escolha um item em uso para removê-lo.'
   list+=button('filterGear','Obtidos · '+a.owned.size+' / '+Object.keys(gear).length+' <b>'+(ownedOnly?'Mostrar todos':'Só obtidos')+'</b>',idx=>inventory(back,tab,idx,'',!ownedOnly),'aria-pressed="'+ownedOnly+'"')
@@ -629,7 +676,8 @@ function inventory(back,tab=0,sel=0,msg='',ownedOnly=false){
     if(item.slot!==slot)continue
     const has=a.owned.has(id),using=a[slot]===id
     if(ownedOnly&&!has)continue
-    const detail=has?item.effect+(!using&&a[slot]?' Substitui '+gear[a[slot]].name+'.':''):item.where
+    const effect=id==='prism'&&a.skills.has('resonance')?'Com Sintonia, o Eco repete 95% do dano.':item.effect
+    const detail=has?effect+(!using&&a[slot]?' Substitui '+gear[a[slot]].name+'.':''):item.where
     list+=button('gearRow compact '+(using?'worn':''),row(slot==='armor'?'outfit':'fragment',item.name,detail,using?'Em uso':has?'Usar':'Buscar'),idx=>{
      if(!has){inventory(back,2,4,item.name+'  ·  '+item.where);return}
      a.wear(id);sound('open');inventory(back,tab,idx,item.name+(using?' saiu do conjunto.':' agora está em uso.'),ownedOnly)
@@ -656,8 +704,8 @@ function inventory(back,tab=0,sel=0,msg='',ownedOnly=false){
   for(let [k,v] of [['scales','Derrote a Sentinela no Mercado afogado.'],['ember','Derrote o Cantor no Jardim dos Mastins.']])
    list+='<div class="gearRow compact">'+row('blade',gear[k].name,v,a.owned.has(k)?'Obtido':'—')+'</div>'
  }
- const stats='<div class="armStats"><span>'+icon('blade')+'Elos '+Math.round(a.damage*100)+'%</span><span>'+icon('hook')+a.chain+' golpes</span><span>'+icon('rageRune')+a.seconds+' s de Fúria</span></div>'
- const title='<div class="armTitle"><div><small>ECOS DO ABISMO &nbsp; · &nbsp; V0.8.5</small><h2>Arsenal</h2></div><div class="wallet">'+icon('fragment')+'<div>'+a.coins+'<em>Fragmentos de Eco</em></div></div></div>'
+ const stats=tab===3?'<div class="armStats"><span>'+icon('sigil')+a.skills.size+' / 9 aprendidas</span><span>'+icon('fragment')+'Saldo compartilhado com a Forja</span></div>':'<div class="armStats"><span>'+icon('blade')+'Elos '+Math.round(a.damage*100)+'%</span><span>'+icon('hook')+a.chain+' golpes</span><span>'+icon('rageRune')+a.seconds+' s de Fúria</span></div>'
+ const title='<div class="armTitle"><div><small>ECOS DO ABISMO &nbsp; · &nbsp; V0.8.6</small><h2>'+(tab===3?'Habilidades':'Arsenal')+'</h2></div><div class="wallet">'+icon('fragment')+'<div>'+a.coins+'<em>Fragmentos de Eco</em></div></div></div>'
  const body='<div class="portraitControls">'+exit+rotate+'</div><div class="armSheet">'+title+stats+'<div class="armTabs">'+tabs+'</div><div class="armBody">'+list+'</div><div role="status" class="armHint '+(msg?'response':'')+'">'+(arsenalFailed?'O navegador bloqueou a gravação. Progresso apenas nesta sessão.':msg||hint)+'</div></div>'
  app.classList.add('armory')
  panel('','','',[],close,'arsenal')
@@ -665,6 +713,6 @@ function inventory(back,tab=0,sel=0,msg='',ownedOnly=false){
  let all=[...pane.querySelectorAll('button')]
  all.forEach((b,i)=>b.onclick=()=>{begin();sound('select');actions[i]()})
  menu(pane,[],sel||tab+2,all)
- if(sel>=5)pane.querySelector('.armBody').scrollTop=prev
+ if(sel>=6)pane.querySelector('.armBody').scrollTop=prev
  portraitAt=0;view.portrait(a,performance.now(),portraitYaw,game.hammer)
 }

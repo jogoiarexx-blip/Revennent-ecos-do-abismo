@@ -1,3 +1,4 @@
+import {restoreSkills,skillPlan} from './skills.js'
 // O arsenal pertence ao jogador, enquanto cada capítulo guarda o próprio percurso.
 export const forge=[
  {id:'hammer',name:'Martelo do Limiar',cost:[100,180],tips:['+12% de dano no martelo','+12% de dano e ruptura dupla','+24% de dano · ruptura dupla']},
@@ -29,6 +30,7 @@ export class Arsenal{
   save=save||{}
   this.write=write
   this.coins=Number.isSafeInteger(save.coins)?Math.max(0,save.coins):0
+  this.skills=restoreSkills(save.skills)
   this.claims=new Set(Array.isArray(save.claims)?save.claims:[])
   this.owned=new Set((Array.isArray(save.owned)?save.owned:[]).filter(k=>gear[k]))
   this.armor='';this.charm=''
@@ -52,10 +54,21 @@ export class Arsenal{
  get chain(){return this.elos===4?5:this.elos>=2?4:3}
  get seconds(){return this.rage===2?10:8}
  get reach(){return this.ash===2?10:7}
- get echo(){return this.charm==='prism'?.8:.35}
+ get echo(){
+  const prism=this.charm==='prism'
+  return this.skills.has('resonance')?(prism?.95:.5):(prism?.8:.35)
+ }
+ learn(id,game){
+  const plan=skillPlan(this,id,game)
+  if(plan?.state!=='ready')return false
+  this.coins-=plan.skill.cost
+  this.skills.add(id)
+  this.write(this.save())
+  return true
+ }
  save(){
   const {coins,armor,charm,elos,rage,ash,hammer}=this
-  return {coins,armor,charm,elos,rage,ash,hammer,claims:[...this.claims],owned:[...this.owned]}
+  return {coins,armor,charm,elos,rage,ash,hammer,skills:[...this.skills],claims:[...this.claims],owned:[...this.owned]}
  }
  credit(key,n,id){
   if(this.claims.has(key))return false

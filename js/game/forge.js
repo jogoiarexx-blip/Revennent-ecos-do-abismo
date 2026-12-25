@@ -93,7 +93,7 @@ export class Forge extends Game{
  get fireTarget(){return null}
  strike(a,type,damage,ghost=false){
   if(type!=='heavy'||!this.hammer||a.action?.move==='sweep')return super.strike(a,type,damage,ghost)
-  this.pulse(ghost?'eslash':'smash',a,a.dir)
+  this.pulse(ghost?'eslash':'smash',a,a.dir,{hammer:true})
   if(!ghost&&this.stage===13&&!this.vigor&&dist(a,seal)<2.6){
    this.vigor=true;this.p.hp=this.hpmax;this.reward('forge-seal',80,null,seal);this.check();this.emit('say','Selo partido • +15 de vida')
   }
@@ -101,8 +101,13 @@ export class Forge extends Game{
    if(this.held){this.cooled=true;this.check();this.pulse('gold',valve);this.emit('say','Passarela refrigerada. A galeria à direita está aberta.')}
    else this.emit('say','Projete o Eco na placa esquerda antes de golpear.')
   }
-  for(const f of [...this.foes,this.boss])if(f&&dist(a,f)<1.8+(f.smith?2.25:f.kind===5?1.12:.68)){
-   this.impact=true;this.wound(f,damage,a,true,.85);this.impact=false
+  const quake=!ghost&&this.arsenal.skills.has('quake')
+  if(quake)this.pulse('impact',a,1,{radius:3.8})
+  for(const f of [...this.foes,this.boss]){
+   if(!f||f.hp<=0)continue
+   if(dist(a,f)<1.8+(f.smith?2.25:f.kind===5?1.12:.68)){
+    this.impact=true;this.hammerHit(f,a,damage,.85);this.impact=false
+   }else if(quake&&f!==this.boss&&dist(a,f)<3.8)this.wound(f,22,a,false,.28)
   }
  }
  wound(f,dmg,src,bypass=false,stun=.34){

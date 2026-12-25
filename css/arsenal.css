@@ -53,3 +53,58 @@
  #pane:has(.brief){grid-auto-flow:dense}
  .compare>div{padding:.4em}
 }
+
+/* Cada coluna é uma sequência de técnicas da mesma arma. */
+.armTabs .tab{min-width:0;flex:1 1 auto;letter-spacing:normal}
+.skillTree{
+ display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
+ padding:0 2px 4px;gap:clamp(5px,1vw,15px);text-align:center
+}
+.skillPath{display:flex;flex-direction:column;gap:clamp(10px,1.65vh,19px)}
+.skillPath h3{margin:.1em 0 0;font:700 1.38em/1 Corm,Georgia;color:#ffe4b4}
+.skillNode{
+ --tint:#eec785;
+ position:relative;display:grid;grid-template-columns:1fr;justify-items:center;
+ gap:4px;width:100%;min-height:5.6em;align-content:center;padding:.55em .1em;
+ background:linear-gradient(145deg,#17444c7a,#06192199);
+ color:var(--tint);border:1px solid #e9c98e61;touch-action:pan-y
+}
+.skillNode+.skillNode:before{
+ position:absolute;content:'';bottom:100%;width:1px;height:calc(clamp(10px,1.65vh,19px) + 2px);
+ left:50%;background:var(--tint);opacity:.55
+}
+.skillNode>i{display:grid;place-items:center;width:1.68em;height:1.68em}
+.skillNode i svg{width:100%;height:100%;stroke-width:1.4}
+.skillNode b{font:700 1.17em/1.06 Corm,Georgia;color:#ffeaca}
+.skillNode span,.skillReview b{display:flex;align-items:center;gap:.3em}
+.skillNode span{font-size:.82em;line-height:1.12}
+.skillNode span svg,.skillReview b svg{width:1em;height:1em}
+.skillNode.ready{border-color:#efc37dc4;background:radial-gradient(ellipse at top,#bf853e30,transparent),#162927}
+.skillNode.owned{--tint:#83fff1;border-color:#81e1d4a3;background:linear-gradient(140deg,#245755b8,#0c2b31a8)}
+.skillNode.owned b{color:#bbfff1}
+.skillNode.locked{--tint:#abc3c7;border-color:#92b9c632;background:#05182069}
+.skillNode.locked b{color:#c0cdce}
+.skillNode.short span{color:#ffb384}
+.armory .skillNode:is(.selected,:hover,:focus-visible){outline:2px solid #ffdb91;outline-offset:-2px}
+.skillReview p{font-size:1em;color:#e9f1e8;line-height:1.45}
+.skillReview.compare>div{grid-template-columns:1fr auto}
+.skillReview b{justify-content:flex-end}
+@media(max-width:850px){
+ .armTabs .tab{font-size:clamp(11px,3.3vw,14px);padding-inline:.12em}
+ .armSheet .armTabs{gap:0}
+ .skillNode b{font-size:1.06em}
+ .skillNode span{font-size:.8em}
+ .skillNode{min-height:5.5em}
+}
+@media(max-height:600px){
+ .skillNode{min-height:3.5em;padding-block:.32em}
+ .skillNode>i{display:none}
+ .skillPath h3{font-size:1.2em}
+ .skillTree .skillPath{gap:8px}
+ .skillNode+.skillNode:before{height:10px}
+}
+@media(max-width:420px){
+ #pane .armSheet:has(.skillTree) h2{font-size:clamp(25px,8.5vw,35px)}
+ .armSheet:has(.skillTree) .armStats{display:none}
+ .skillNode{min-height:6.2em}
+}

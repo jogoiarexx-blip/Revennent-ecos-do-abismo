@@ -15,7 +15,7 @@ function rgb(c){let col=palette.get(c);if(!col){let v=c.clone().convertLinearToS
 function meshData(geo){
  let p=geo.attributes.position,c=geo.attributes.color,idx=geo.index?.array
  let length=idx?idx.length:p.count
- let indices=new Uint32Array(length),projected=new Float32Array(p.count*3),shade=c?new Uint8Array(length):null
+ let indices=new Uint32Array(length),projected=new Float32Array(p.count*3),shade=c?new Uint8ClampedArray(length):null
  for(let i=0;i<length;i++){indices[i]=(idx?idx[i]:i)*3}
  if(shade)for(let i=0;i<length;i+=3){
  let n=indices[i];let col=new Color(c.array[n],c.array[n+1],c.array[n+2]).convertLinearToSRGB()
@@ -95,7 +95,7 @@ export class Compat {
  this.fog=fog
  this.rim=scene.userData.rim
  this.balance=scene.userData.balance
- this.pulse=scene.userData.pulse||0
+ this.weaponLight=scene.userData.weaponLight
  const tint=scene.fog.color.getHex()
  this.fogR=tint>>16;this.fogG=(tint>>8)&255;this.fogB=tint&255
  // Reutiliza cor e profundidade dos elementos imóveis se a câmera parou.
@@ -141,9 +141,20 @@ export class Compat {
  if(!attr){attr=meshData(geo);this.cache.set(geo,attr)}
  let {pos,indices:I,projected:v,shade,norm}=attr
  let M=this.local.multiplyMatrices(this.proj,obj.matrixWorld).elements,N=this.normal.getNormalMatrix(obj.matrixWorld).elements
- let {w,h,pixels,z}=this,mat=obj.material,plain=mat.isMeshBasicMaterial,base=rgb(mat.color),colored=mat.vertexColors&&shade,alpha=mat.opacity,texture=!!mat.map,shadow=texture&&mat.transparent,tile=mat.userData.tile,uv=geo.attributes.uv?.array
+ let {w,h,pixels,z}=this,mat=obj.material,plain=mat.isMeshBasicMaterial,base=mat.userData.trail?null:rgb(mat.color),colored=mat.vertexColors&&shade,alpha=mat.opacity,texture=!!mat.map,shadow=texture&&mat.transparent,tile=mat.userData.tile,uv=geo.attributes.uv?.array
  const balance=obj.userData.fixed&&!plain&&this.balance
+ const tint=mat.userData.trail&&mat.color
+ const tr=tint?sqrt(tint.r):1,tg=tint?sqrt(tint.g):1,tb=tint?sqrt(tint.b):1
  const polished=mat.userData.figure&&mat.metalness>.3
+ // A contribuição da arma é calculada por peça, sem luz extra por pixel.
+ const light=mat.userData.figure&&this.weaponLight
+ let lr=0,lg=0,lb=0
+ if(light&&light.intensity>.36){
+  const e=obj.matrixWorld.elements,p=light.position
+  const d2=(p.x-e[12])**2+(p.y-e[13])**2+(p.z-e[14])**2
+  const power=max(0,1-d2/(light.distance*light.distance))*(light.intensity-.36)*11/(1+d2*.38)
+  lr=light.color.r*power;lg=light.color.g*power;lb=light.color.b*power
+ }
  for(let i=0;i<pos.length;i+=3){
  let x=pos[i],y=pos[i+1],u=pos[i+2],d=M[3]*x+M[7]*y+M[11]*u+M[15]
  v[i+2]=1/d
@@ -155,10 +166,26 @@ export class Compat {
  if(min(v[2],v[5],v[8],v[11])<=0)return
  const left=min(v[0],v[3],v[6],v[9]),right=max(v[0],v[3],v[6],v[9])
  const top=min(v[1],v[4],v[7],v[10]),bottom=max(v[1],v[4],v[7],v[10])
- const sx=2/(right-left),sy=2/(bottom-top),depth=max(v[2],v[5],v[8],v[11])*1.02
- for(let y=max(0,floor(top));y<min(h,bottom);y++)for(let x=max(0,floor(left));x<min(w,right);x++){
- let q=1-((x-left)*sx-1)**2-((y-top)*sy-1)**2
- if(q>0){let j=y*w+x;if(z[j]<depth)pixels[j]=blend(pixels[j],0xff141109,q*q*alpha*.86)}
+ // Os quatro vértices do plano formam dois eixos em perspectiva.
+ // Inverta os eixos uma vez por sombra, mantendo a inclinação do sol.
+ const cx=(v[0]+v[3]+v[6]+v[9])*.25,cy=(v[1]+v[4]+v[7]+v[10])*.25
+ const ax=(v[3]+v[9]-v[0]-v[6])*.25,ay=(v[4]+v[10]-v[1]-v[7])*.25
+ const bx=(v[6]+v[9]-v[0]-v[3])*.25,by=(v[7]+v[10]-v[1]-v[4])*.25
+ const det=ax*by-ay*bx
+ if(abs(det)<.01)return
+ const du=by/det,dv=-ay/det
+ const depth=(v[2]+v[5]+v[8]+v[11])*.25
+ const da=(v[5]+v[11]-v[2]-v[8])*.25,db=(v[8]+v[11]-v[2]-v[5])*.25
+ const start=max(0,floor(left)),end=min(w,right)
+ for(let y=max(0,floor(top));y<min(h,bottom);y++){
+  let u=(start-cx)*du-(y-cy)*bx/det,t=(start-cx)*dv+(y-cy)*ax/det
+  for(let x=start;x<end;x++,u+=du,t+=dv){
+   const q=1-u*u-t*t
+   if(q>0){
+    const j=y*w+x
+    if(z[j]<(depth+da*u+db*t)*1.012)pixels[j]=blend(pixels[j],0xff141109,q*q*alpha*.86)
+   }
+  }
  }return
  }
  for(let i=0;i<I.length;i+=3){
@@ -173,6 +200,10 @@ export class Compat {
  let brightness=plain?1:.64+dy*len*.096+.62*dot
  let fog=1-exp(-this.fog*(3/(az+bz+cz))**2)
  let r=colored?shade[i]:base[0],g=colored?shade[i+1]:base[1],bl=colored?shade[i+2]:base[2]
+ if(mat.userData.trail){
+  // A cor do material muda com a Fúria, o gradiente continua em cache.
+  r*=tr;g*=tg;bl*=tb
+ }
  let red=r*brightness*(plain?1:.90+dot*.32),green=g*brightness,blue=bl*brightness*(plain?1:1.14-dot*.31)
  if(balance){red*=balance[0];green*=balance[1];blue*=balance[2]}
  const fr=fog*this.fogR,fg=fog*this.fogG,fb=fog*this.fogB
@@ -183,8 +214,8 @@ export class Compat {
   red+=shine*.76;green+=shine*.94;blue+=shine
  }
  if(this.rim&&mat.userData.figure){
-  const edge=max(0,1-abs(dz*len)),amount=edge*edge*(polished?37:19)+this.pulse*23
-  red+=amount*this.rim[0];green+=amount*this.rim[1];blue+=amount*this.rim[2]
+  const edge=max(0,1-abs(dz*len)),amount=edge*edge*(polished?40:20)
+  red+=amount*this.rim[0]+lr;green+=amount*this.rim[1]+lg;blue+=amount*this.rim[2]+lb
  }
  let col=pack(red*(1-fog)+fr,green*(1-fog)+fg,blue*(1-fog)+fb)
  let ux,uy,u0,vx,vy,v0,detail=tile&&fog<.74

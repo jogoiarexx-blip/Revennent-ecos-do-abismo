@@ -162,7 +162,9 @@ export class Game{
  }
  reward(key,n,id,place){
   if(this.stress||!this.arsenal.credit(key,n,id))return
-  this.lastDrop={at:this.time,n,id};this.pulse('gold',place)
+  const recent=this.lastDrop&&this.time-this.lastDrop.at<.8
+  this.lastDrop={at:this.time,n,id,total:n+(recent?this.lastDrop.total:0)}
+  this.pulse('gold',place,1,{fragments:n})
   if(id)this.emit('say',gear[id].name+(this.arsenal[gear[id].slot]===id?' • Em uso':' no arsenal'))
  }
  drop(f){
@@ -222,7 +224,7 @@ export class Game{
  if(e.ghost&&puzzle){this.e={cd:0};return}
  if(e.rec||e.cd>0||e.ghost)return
  if(e.frames){
- e.play=0;e.ghost={...base(0,0)};Object.assign(e.ghost,e.frames[0]);e.cd=puzzle?0:12;this.pulse('echo',e.ghost);return}
+ e.play=0;e.ghost={...base(0,0)};Object.assign(e.ghost,e.frames[0]);e.cd=puzzle?0:this.arsenal.skills.has('reprise')?9:12;this.pulse('echo',e.ghost);return}
  this.e={rec:true,cd:0,frames:[],age:0,attack:null};this.pulse('echo',p)
  }
  stepEcho(dt){
@@ -261,11 +263,19 @@ export class Game{
  }
  const loss=min(f.hp,dmg)
  f.hp=max(0,f.hp-dmg);f.flash=.14
+ if(loss>0&&src===this.e.ghost&&this.arsenal.skills.has('siphon'))this.p.hp=min(this.hpmax,this.p.hp+5)
  if(src===this.p){if(!src.rage&&dmg>0)src.fury=min(100,src.fury+min(15,Math.ceil(dmg*.36))+(this.arsenal.charm==='ember'?5:0))
  this.p.n=this.p.combo>0?this.p.n+1:1;this.p.combo=2;this.p.mana=min(100,this.p.mana+4)}
  this.pulse('hit',f,dmg>23?1.5:1,{x:src.x,s:src.s,giant:!!f.phase,loss,echo:src===this.e.ghost})
  if(f.hp<=0){this.drop(f);this.pulse('fall',f,1,{defeated:f});if(f===this.boss){if(f.voice)return;else if(f.glass){this.shatter=1.35;this.boss=null;this.emit('say','O espelho se partiu. O caminho da fortaleza está livre.')}else if(f.smith){this.boss=null;this.emit('say','O elevador está livre.')}else if(f.tree)this.uproot();else{this.done='won';this.emit('finish',this.done)}}
  else{this.kills++;this.p.hp=min(this.hpmax,this.p.hp+(this.arsenal.armor==='leaves'?15:7))}}
+ }
+ // A onda secundária não recebe os bônus do impacto direto.
+ hammerHit(f,a,damage,stun){
+  const before=f.hp,skills=this.arsenal.skills
+  if(skills.has('sentence')&&before<=f.max*.35)damage*=1.2
+  this.wound(f,damage,a,true,stun)
+  if(a===this.p&&f.hp<before&&skills.has('emberFlow'))a.mana=min(100,a.mana+6)
  }
  strike(a,type,damage,ghost=false){
  const move=a.action?.move,sweep=move==='sweep',riposte=move==='riposte'
@@ -274,12 +284,16 @@ export class Game{
   this.cracked=true;this.pulse('fall',this.cache);this.emit('say','O lacre se partiu.')
  }
  this.pulse(ghost?'eslash':heavy?'smash':'slash',a,a.dir,a.action?.hammer?{hammer:true}:undefined)
+ const quake=!ghost&&a.action?.hammer&&this.arsenal.skills.has('quake')
+ if(quake)this.pulse('impact',a,1,{radius:3.8})
  for(let f of [...this.foes,this.boss]){
  if(!f||f.hp<=0)continue
  if(dist(a,f)<reach+(f===this.boss?1.9:.35)&&(sweep||facing(a,f)>(heavy?-.5:-.12)||dist(a,f)<1)){
- this.wound(f,damage,a,heavy||riposte,heavy||riposte?.64:.31)
+ if(a.action?.hammer)this.hammerHit(f,a,damage,.64)
+ else this.wound(f,damage,a,heavy||riposte,heavy||riposte?.64:.31)
  if(sweep&&f.hp>0&&f!==this.boss&&f.kind!==5){const u=angle(a,f);f.dx=sin(u)*10;f.dz=cos(u)*10;f.knock=.28}
- }}
+ }else if(quake&&f!==this.boss&&dist(a,f)<3.8)this.wound(f,22,a,false,.28)
+ }
  }
  hurt(src,dmg,parry=true){
  let p=this.p;if(this.done||p.inv>0||p.dodge>.16&&p.dodge<.52)return
@@ -334,6 +348,8 @@ export class Game{
   p.action.hammer=true;p.action.impact=.48;p.action.len=.93
   p.action.damage=88*this.arsenal.hammerDamage*(this.arsenal.charm==='claw'?1.2:1)*(this.gift==='forca'?1.3:1)*(p.rage?1.35:1)
  }
+ if(p.action.move&&this.arsenal.skills.has(p.action.move))
+  p.action.damage*=p.action.move==='riposte'?1.30:1.25
  this.queue={};this.emit('sound',heavy?'heavy':'light')
  }
  let a=p.action

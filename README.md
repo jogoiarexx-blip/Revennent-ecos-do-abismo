@@ -1,6 +1,6 @@
 # Revennent • Ecos do Abismo
 
-Jogo de ação 3D em Three.js. A versão 0.8.5 inclui o Porto de Namar, os Jardins Funerários, as Forjas do Abismo, o Arquivo Inferior, a Fortaleza do Abismo e o Coração do Abismo. Iram pode gravar dois segundos de movimento e um golpe para projetar um Eco, ativar mecanismos e atacar junto com ele.
+Jogo de ação 3D em Three.js. A versão 0.8.6 inclui o Porto de Namar, os Jardins Funerários, as Forjas do Abismo, o Arquivo Inferior, a Fortaleza do Abismo e o Coração do Abismo. Iram pode gravar dois segundos de movimento e um golpe para projetar um Eco, ativar mecanismos e atacar junto com ele.
 
 [Leia o GDD completo, versão 1.2](docs/GDD-Ecos-do-Abismo.md). O documento descreve a campanha planejada. O protótipo condensa os seis capítulos em percursos curtos. Os tempos de campanha do GDD são metas de produção.
 
@@ -13,6 +13,27 @@ Jogo de ação 3D em Three.js. A versão 0.8.5 inclui o Porto de Namar, os Jardi
 - `css/` contém os estilos. Imagens, texturas e fontes ficam em `assets/`.
 - `vendor/three/` contém o Three.js local. As licenças ficam em `licenses/`.
 - `tests/` reúne os testes, incluindo a verificação dos caminhos relativos do Pages.
+
+## Habilidades e coleta de Ecos na versão 0.8.6
+
+Pressione **H** durante a partida ou abra **Pausa → Habilidades**. No celular, também é possível tocar na couraça e escolher **Habilidades**. Escolha uma técnica para consultar o efeito, o custo e o saldo restante antes de confirmar. As trilhas são independentes e cada uma avança de cima para baixo.
+
+| Trilha | Primeira técnica | Segunda técnica | Terceira técnica |
+| --- | --- | --- | --- |
+| Elos | Corte celeste · 20 | Ressaca · 70 | Revide · 120 |
+| Martelo | Brasa viva · 60 | Sentença · 100 | Abalo · 140 |
+| Eco | Sintonia · 40 | Retorno · 80 | Vínculo vital · 120 |
+
+Os custos são em Fragmentos de Eco, a mesma moeda da Forja. O martelo e a projeção precisam estar disponíveis para as respectivas trilhas. Cada compra vale para todos os capítulos do mesmo navegador. O treino não altera o arsenal.
+
+Ao receber uma recompensa inédita, fragmentos dourados e turquesa voam até Iram. O crédito ocorre antes da animação. Os fragmentos reutilizam o lote de 120 partículas, com quatro pares de luz e rastro no modo Leve ou compatível. Desligar o tremor da câmera substitui o voo por faíscas curtas.
+
+## Personagens e luz na versão 0.8.6
+
+- O casaco de Iram ganhou uma rosa dos ventos de latão com pedra turquesa e bordados nas faixas. O escudo das sentinelas recebeu um relevo central.
+- Os rastros dos Elos e do Martelo do Limiar perdem brilho até a ponta. A mesma luz acompanha os ataques e ilumina as peças próximas ao impacto. Desligar o tremor da câmera também reduz as variações dessa luz.
+- Em **Opções → Gráficos → Leves**, Iram, o Eco e os guardas do Porto usam versões simplificadas das peças arredondadas. Os modelos compartilham as malhas e o Arsenal conserva o retrato detalhado. As sombras de Iram e dos guardas seguem a direção do sol também sem mapa de sombras.
+- Na comparação com a v0.8.5, o modo Leve passou de 722.776 para 649.560 triângulos nas 24 amostras da campanha e de 211.892 para 186.446 nas quatro amostras do treino. Medição com o renderizador compatível em 320 × 180, nas posições inicial e a 4, 9 e 16 unidades adiante, com redesenho completo após dois quadros. O teste em `tests/visual.test.mjs` compara os modos na mesma cena para controlar a variação da decoração. A contagem mede a carga geométrica. A taxa de quadros depende do aparelho.
 
 ## Combate e controles na versão 0.8.5
 
