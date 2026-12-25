@@ -713,3 +713,32 @@ test('Treino • as nove técnicas usam a mesma cena e os mesmos efeitos ao volt
  assert.ok(stacks.root.visible)
  assert.deepEqual(campaign.save(),checkpoint)
 })
+
+test('Finalizações • reduz o pico de faíscas, respeita movimento reduzido e limpa o próximo pulso',async()=>{
+ const {FinishPractice}=await import('../js/game/practice.js')
+ const View=await loadView(),v=new View({replaceChildren(){}}),gear=new Game().arsenal
+ v.low=true;v.resize()
+ const rings=v.inferno.children.slice()
+ for(const reduced of [false,true])for(const index of [0,1,2]){
+  v.reduced=reduced;v.reset()
+  const g=new FinishPractice(gear,index,(key,val)=>{if(key==='fx')v.fx(val)})
+  v.frame(g,0)
+  for(let i=0;i<60&&!g.result;i++){
+   g.step(1/60,{press:{act:i===0}})
+   if(i%5===0)v.frame(g,1/60)
+  }
+  assert.ok(g.result)
+  v.frame(g,.04)
+  checkTransforms(v)
+  assert.ok(v.inferno.visible)
+  assert.ok(v.particles.filter(p=>p.life>0).length<=(reduced?18:32))
+  if(reduced)assert.equal(v.camera.zoom,1)
+  const slot=v.defeats.pool[0]
+  assert.equal(slot.root.position.z===slot.z,reduced)
+  v.fx({kind:'ash',x:0,s:57,k:1,y:0})
+  v.frame(g,.04)
+  assert.equal(v.inferno.children[0],rings[0])
+  assert.equal(rings[0].rotation.x,0)
+  assert.equal(rings[0].children[0].material.color.getHex(),0xff6216)
+ }
+})

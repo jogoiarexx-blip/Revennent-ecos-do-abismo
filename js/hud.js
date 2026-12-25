@@ -79,7 +79,7 @@ export function impactLabel(fx){
  if(fx.kind!=='hit'||!(fx.other?.loss>0))return null
  const loss=fx.other.loss
  const amount=loss<1?'<1':String(Math.round(loss))
- return {text:amount,tone:fx.other.echo?'echo':fx.k>1?'heavy':'light'}
+ return {text:amount,tone:fx.other.finish?'execution':fx.other.echo?'echo':fx.k>1?'heavy':'light'}
 }
 
 // Oito impactos bastam até para a arena de treino. Reutilize os mesmos nós

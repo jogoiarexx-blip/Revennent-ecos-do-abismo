@@ -44,7 +44,8 @@ export function sound(id){
  case 'ash':air(3220,54,.73,1.17,.064);tone(246,48,.58,.36);break
  case 'rage':air(510,1695,.72,.89);[73,110,220,330].forEach((f,i)=>tone(f,f*1.06,1.7,.18,'triangle',i*.087));break
  case 'spit':tone(771,162,.39,.17,'triangle');air(1700,320,.4,.68);break
- case 'crush':case 'sever':air(3650,82,.59,1.21);tone(99,28,.8,.64);tone(812,542,.45,.145,'triangle');break
+ case 'sever':air(6900,930,.29,.98);tone(1510,439,.34,.12,'triangle');tone(188,53,.35,.42);break
+ case 'crush':air(3650,82,.59,1.21);tone(99,28,.8,.64);tone(812,542,.45,.145,'triangle');break
  case 'plank':tone(147,68,.16,.106,'triangle');air(1300,356,.134,.33);break
  case 'step':air(2400,651,.1,.36);tone(102,44,.1,.091);break
  case 'eslash':air(1670,240,.33,.71,.044);tone(830,320,.4,.09);break

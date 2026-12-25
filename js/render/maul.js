@@ -1,5 +1,5 @@
 import {Vector3,Quaternion,Matrix4} from '../../vendor/three/three.module.js'
-import {hammerPose} from './combat.js'
+import {hammerPose,weaponTone} from './combat.js'
 import {ease} from '../game/motion.js'
 
 const down=new Vector3(0,-1,0)
@@ -38,7 +38,11 @@ export function animateMaul(m,arms,gem,ghost,trail){
   if(!m.visible)return
   rest.y=.54+.045*Math.abs(w)
   m.position.copy(rest);m.quaternion.copy(stowed)
-  gem.scale.setScalar(.86)
+  const tone=weaponTone(o.gear,true,ghost)
+  gem.material.color.setHex(tone.edge)
+  trail.strip.material.color.setHex(tone.core)
+  const size=ghost?.86:.86+.13*((o.gear?.hammer||1)-1)
+  gem.scale.setScalar(size)
   if(!a?.hammer)return
   const {grip,load,weight,lift,angle,recover}=hammerPose(a)
   chest.rotation.x+=.16*load-.055*weight
@@ -50,7 +54,7 @@ export function animateMaul(m,arms,gem,ghost,trail){
   m.rotation.set(-angle,0,0)
   swing.copy(m.quaternion)
   m.quaternion.slerpQuaternions(stowed,swing,u)
-  gem.scale.setScalar(.86+(ghost?.45:1.5)*weight)
+  gem.scale.setScalar(size+(ghost?.45:1.5)*weight)
   const dt=a.t-a.impact
   // Distância do canto mais baixo da cabeça ao piso durante uma passada.
   // Corrige o cabo antes de resolver os braços, inclusive em uma finalização.

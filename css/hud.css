@@ -189,3 +189,11 @@
  .practice #chapterNo{letter-spacing:.04em;padding-right:5px}
  .practice .mission{line-height:1.1;padding:4px 8px}
 }
+
+/* Apenas o alvo que a ação realmente alcança recebe o marcador dourado. */
+.foe.readyFinish em{bottom:9px;color:#ffebbd;background:#211608ed;border:1px solid #efa950;border-radius:3px;padding:2px 8px}
+.foe.readyFinish em::before{content:"◆ ";color:#ffc570}
+.foe.readyFinish b{background:#ffd075}
+#impacts .execution{color:#fff1bc;font-size:clamp(30px,3vw,44px)}
+#impacts .execution::before{content:"✦ ";font-size:.65em}
+.finishing #touch{display:none}

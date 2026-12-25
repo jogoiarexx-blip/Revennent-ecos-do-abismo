@@ -127,3 +127,48 @@ export class Practice extends Game{
   return ['Grave e projete um golpe',echo+' → '+light+' → aguarde 2 s → '+echo]
  }
 }
+
+// O Mercado tem os modelos do guarda e da sentinela. A Queda prismática
+// continua exclusiva dos alvos voadores do Arquivo.
+const rounds=[
+ {kind:0,elos:2,label:'Elos II'},
+ {kind:1,elos:4,label:'Elos IV'},
+ {kind:1,hammer:3,label:'Martelo III'}
+]
+export class FinishPractice extends Game{
+ constructor(source,index,emit){
+  const round=rounds[index]
+  super({stress:true,save:{marketClear:true},arsenal:new Arsenal({...source.save(),elos:round.elos,hammer:round.hammer})})
+  this.emit=(event,val)=>{
+   if(event==='fx'||event==='sound')emit?.(event,val)
+  }
+  this.round=index
+  this.next=(index+1)%rounds.length
+  this.counter=this.marketClear=false
+  this.hammer=this.p.hammer=!!round.hammer
+  this.p.s=57;this.p.mana=20
+  this.spawn(round.kind,.85,59.9)
+  const f=this.foes[0]
+  f.hp=Math.floor(f.max*.36)
+  this.skill={name:this.finisherName(f),detail:'Use o comando de ação para finalizar o alvo marcado. As armas são emprestadas e não há gastos nem recompensas.'}
+  this.weapon=round.label
+  this.result=''
+ }
+ get interact(){
+  if(this.p.action)return ''
+  return this.result?'Próxima finalização':'Finalizar'
+ }
+ instructions(){
+  const status=this.result?'Use a ação para trocar de arma':this.p.action?'Finalizando…':'Use a ação perto do alvo marcado'
+  return [this.result||this.weapon,status]
+ }
+ step(dt,input){
+  this.time+=dt;this.elapsed+=dt
+  const act=input.press?.act&&!this.p.action&&!this.result
+  this.hero(dt,{press:{act}})
+  if(this.foes[0]?.hp<=0){
+   this.foes.length=0
+   this.result=this.weapon+' · Finalização concluída'
+  }
+ }
+}

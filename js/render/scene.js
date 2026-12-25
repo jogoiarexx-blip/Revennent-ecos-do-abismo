@@ -6,7 +6,7 @@ import {createFortress} from './fortress-view.js'
 import {makeTide} from './tides.js'
 import {sparkBatch,advanceSpark,launchFragment,collectFragment} from './sparks.js'
 import {animateMaul} from './maul.js'
-import {impactLight,contact,trailStrength,cameraPulse} from './combat.js'
+import {finishArcs,weaponTone,impactLight,contact,trailStrength,cameraPulse} from './combat.js'
 import {prepareSurface,lightChapter,followSun} from './finish.js'
 import {resizeSurface} from './resolution.js'
 import {createArchive} from './archive-view.js'
@@ -403,6 +403,8 @@ function resonance(root,arm,i,bake,ghost){
  }
  bud(head,glow,0,0,0,.134,.153,.14)
  const cord=cyl(root,glow,0,0,0,.025,.025,1,5),spark=flare(head,0,0,0,.79,chroma)
+ // A textura é compartilhada. Só a cor muda em cada arma.
+ spark.material=spark.material.clone()
  const wake=ribbon(root,chroma,.48),edge=ribbon(root,0xfff3cc,.97)
  const hand=new V(),end=new V(),line=new V()
  return (o,y)=>{
@@ -417,15 +419,17 @@ function resonance(root,arm,i,bake,ghost){
    end.z+=(q.z-end.z)*q.power
   }
   head.position.copy(end);head.rotation.set(q?q.sweep*PI:0,i*.46+(q?q.sweep*1.4:0),i*.42)
-  spark.scale.setScalar(.59+(q?.power||0)*.78)
+  const tone=weaponTone(o.gear,false,ghost)
+  spark.material.color.setHex(tone.core)
+  spark.scale.setScalar(.59+(q?.power||0)*.78+(ghost?0:.08*((o.gear?.elos||1)-1)))
   cord.position.copy(hand).lerp(end,.5);line.subVectors(end,hand)
   cord.scale.y=line.length();cord.quaternion.setFromUnitVectors(up,line.normalize())
   wake.strip.visible=edge.strip.visible=false
   const strength=q?.power?trailStrength(a,q.power,q.heavy):0
   if(strength>0){
-   const fireTrail=!ghost&&(o.rage||q.heavy)
-   wake.strip.material.color.setHex(fireTrail?0xffaa3d:a.move==='riposte'?0x94ffea:chroma)
-   edge.strip.material.color.setHex(fireTrail?0xfff0ac:0xd9ffff)
+   const fireTrail=!ghost&&(o.rage||q.heavy&&!(o.gear?.elos>1))
+   wake.strip.material.color.setHex(fireTrail?0xffaa3d:a.move==='riposte'&&!ghost?0x94ffea:tone.core)
+   edge.strip.material.color.setHex(fireTrail?0xfff0ac:tone.edge)
    drawTrail(wake,edge,a,o.chain,i,y,hand,strength)
   }
  }
@@ -606,7 +610,10 @@ function iram(root,body,chest,bake,ghost){
   chest.rotation.set(-.136*run-.17*settle-(guard?.24:0)-tuck*.85+.29*recoil+pose.bend+.019*cos(t*2.67),pose.twist+w*.206,.052*w-.105*side+recoil*.23,'YXZ')
   if(a?.move==='sky')chest.rotation.x+=.38*lift-.47*drive
   if(a?.move==='riposte')body.position.z-=.36*drive
-  if(a?.finish&&a.move==='sky')body.position.y+=.93*sin(PI*a.t/a.len)
+  if(a?.finish&&a.move==='sky'){
+   const jump=ease(a.t/(a.impact*.58))*(1-ease((a.t-a.impact*.58)/(a.impact*.44)))
+   body.position.y+=.98*jump
+  }
   const lag=a?sin(PI*unit(a.t/a.len))*sin(PI*(a.t-a.impact)/a.len):0
   for(let j=0;j<2;j++){
    let i=j?1:-1,{arm,elbow}=arms[j],{thigh,knee}=legs[j],q=a?swing(a,o.chain,i):null
@@ -625,7 +632,10 @@ function iram(root,body,chest,bake,ghost){
     let sweep=q.sweep
     arm.rotation.x+=power*(q.heavy?3.04-2.28*ease(sweep*1.87):1.34)
     arm.rotation.z+=i*power*(q.heavy?.25:.83)
-    arm.rotation.y+=(q.pair&&!q.heavy?1:i)*power*(sweep-.5)*1.94
+    if(a.finish&&!q.heavy){
+     arm.rotation.y+=i*power*(sweep-.5)*2.14
+     arm.rotation.z-=i*power*ease(sweep*1.72)*1.27
+    }else arm.rotation.y+=(q.pair&&!q.heavy?1:i)*power*(sweep-.5)*1.94
     const reach=.49+.63*lift-.38*power+.82*drive*(1-power)
     elbow.rotation.x+=(reach-elbow.rotation.x)*q.load*(1-q.release)
    }
@@ -971,9 +981,13 @@ export class View {
   }
   return
  }
- if(kind==='fall'&&other?.defeated)this.defeats.capture(other.defeated)
+ if(kind==='fall'&&other?.defeated)this.defeats.capture(other.defeated,other)
+ // A execução já tem um efeito próprio. Preserve a queda e o número de dano.
+ if(other?.finish&&(kind==='fall'||kind==='hit'))return
+ const final=kind==='crush'||kind==='sever'
+ const tone=final?weaponTone(other?.gear,other?.hammer):null
  const {x,s,y}=contact(info)
- const flash=impactLight(kind,other?.hammer)
+ const flash=final?{power:6.4,color:tone.light}:impactLight(kind,other?.hammer)
  if(flash&&!this.reduced&&flash.power>=this.flashPower*(this.flashTime/.21)){
   this.flashPower=flash.power;this.flashTime=.21
   this.flashAt.set(x,max(.66,y+.95),-s)
@@ -981,12 +995,17 @@ export class View {
  }
  const block=kind==='guard'||kind==='parry'
  const ground=kind==='smash'||kind==='impact'
- if(!this.reduced&&(kind==='hit'||kind==='parry'||kind==='smash')){
-  const force=kind==='parry'?.034:kind==='smash'?.026:k>1?.021:.012
+ if(!this.reduced&&(final||kind==='hit'||kind==='parry'||kind==='smash')){
+  const force=final?.038:kind==='parry'?.034:kind==='smash'?.026:k>1?.021:.012
   if(this.pulseAge>.09||force>=this.pulsePower){this.pulseAge=0;this.pulsePower=force}
  }
  if(['ash','crush','sever','rage'].includes(kind)){
   this.burst=.41;this.spin=kind;this.inferno.position.set(x,.08,-s);this.inferno.rotation.y=-k
+  this.inferno.children.forEach((m,j)=>{
+   m.children[0].material.color.setHex(final?(j?tone.edge:tone.core):(j?0xffee95:0xff6216))
+   m.position.y=j*.32+.056
+   m.rotation.set(0,0,j*.093)
+  })
   if(!this.reduced)this.shake=.146
  }
  if(['hit','hurt','impact','fall','parry'].includes(kind))this.shake=this.reduced?0:max(this.shake,kind==='hit'?.078*k:.157)
@@ -1033,7 +1052,17 @@ export class View {
   v.m.position.y=y+.18;v.life+=.12
  }
  if(kind==='wave'){v.m.position.x=rng()*16-8;v.vz=26}
- v.m.material=hit&&j%3===0?bright:kind==='hurt'||kind==='badslash'?angry:['echo','dash','slash','eslash','parry','wave'].includes(kind)?glow:fire
+ if(final){
+  // A pancada espalha brasas baixas. O corte lança dois leques diagonais.
+  if(kind==='crush'){v.vy*=.52;v.rebound=!this.reduced}
+  else{
+   const across=(j%2?1:-1)*(2+r)
+   v.vx=across*cos(k)+sin(k)*r
+   v.vz=across*sin(k)-cos(k)*r
+   v.vy=other?.sky?-r:r
+  }
+  v.m.material=j%3===0?bright:kind==='sever'?glow:fire
+ }else v.m.material=hit&&j%3===0?bright:kind==='hurt'||kind==='badslash'?angry:['echo','dash','slash','eslash','parry','wave'].includes(kind)?glow:fire
  }}
  screen(f,off=2.55){
  let pos=new V(f.x,off,-f.s).project(this.camera)
@@ -1102,9 +1131,12 @@ export class View {
  this.burst=max(0,(this.burst||0)-dt);this.inferno.visible=this.burst>0
  if(this.burst){
   let u=1-this.burst/.41
-  this.inferno.scale.setScalar(.74+(this.spin==='ash'?g.arsenal.reach-.72:3.3)*u)
-  for(let m of this.inferno.children)m.children[0].material.opacity=1-u
-  if(this.spin!=='ash')this.inferno.rotation.y+=dt*13
+  if(this.spin==='sever'||this.spin==='crush')finishArcs(this.inferno,this.spin,u,this.reduced)
+  else{
+   this.inferno.scale.setScalar(.74+(this.spin==='ash'?g.arsenal.reach-.72:3.3)*u)
+   for(let m of this.inferno.children)m.children[0].material.opacity=1-u
+   if(this.spin!=='ash'&&!this.reduced)this.inferno.rotation.y+=dt*13
+  }
  }
  this.aura.visible=p.rage>0;this.aura.position.set(p.x,p.y,-p.s);this.aura.scale.setScalar(1+sin(t*9)*.116)
  let a=this.snap?1:1-Math.exp(-dt*7.5)
@@ -1138,9 +1170,12 @@ export class View {
   mid=p.s+(g.boss?clamp((g.boss.s-p.s)*.46,-3,3):3.4)
   if(g.stage===25&&p.s<9){intro=ease((9-p.s)/6);high-=2.7*intro}
  }
+ let focusX=0
  if(p.action?.finish&&!this.reduced&&!tree&&!b){
-  let z=sin(PI*p.action.t/p.action.len)
-  high-=z*2.85;offset-=z*1.56;mid-=1.26*z
+  const action=p.action,z=ease(action.t/action.impact)*(1-ease((action.t-action.impact)/(action.len-action.impact)))
+  high-=z*(action.hammer?2.22:2.85);offset-=z*1.56
+  mid+=(p.s+cos(p.dir)*action.reach*.5-mid)*z
+  focusX=sin(p.dir)*action.reach*.5*z
  }
  let branch=g.cache&&abs(p.s-g.cache.s)<2.35&&Math.sign(g.cache.x)*p.x>g.cache.edge-.65
  if(branch){high=max(high,6);intro=0;mid=p.s+1.65}
@@ -1148,7 +1183,8 @@ export class View {
  cam.position.lerp(target,a)
  if(!this.at)this.at=new V()
  if(g.archive&&g.boss&&!g.crossing)target.x=p.x*.76+g.boss.x*.24
- this.at.lerp(new V(g.archive&&g.boss&&!g.crossing?target.x:p.x*(branch?1:tree?.53:b?.46:.91),tree?2.05:b?3.14:.85+.97*intro,-mid),a)
+ const aimX=g.archive&&g.boss&&!g.crossing?target.x:p.x*(branch?1:tree?.53:b?.46:.91)
+ this.at.lerp(new V(aimX+focusX,tree?2.05:b?3.14:.85+.97*intro,-mid),a)
  this.pulseAge+=dt
  if(this.reduced){this.shake=0;this.pulsePower=0}
  const zoom=1+cameraPulse(this.pulseAge,this.pulsePower)
@@ -1793,6 +1829,7 @@ function makeMaul(root,bake,arms,ghost){
  }
  bake(m,'limiar')
  const gem=flare(m,0,0,0,1.4,0x56ffef)
+ gem.material=gem.material.clone()
  return animateMaul(m,arms,gem,ghost,ribbon(root,ghost?0x67fff1:0xffcb73,.52))
 }
 function furnaceActor(root,beetle,boss){

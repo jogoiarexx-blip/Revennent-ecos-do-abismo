@@ -48,3 +48,34 @@ export function impactLight(kind,hammer){
  if(kind==='hit')return {power:3.1,color:0xffd091}
  if(kind==='echo')return {power:3.6,color:0x63fff0}
 }
+
+// As cores são compartilhadas pelo retrato, pelo rastro e pela luz do golpe.
+const links=[
+ {core:0x36e6e7,edge:0xd9ffff,light:0x55fff4},
+ {core:0x55a4ff,edge:0xbefaff,light:0x69baff},
+ {core:0xb28bff,edge:0xffd7ff,light:0xc299ff},
+ {core:0xffc263,edge:0xf2ffff,light:0xffda87}
+]
+const mauls=[
+ {core:0xffcb73,edge:0x56ffef,light:0xffb653},
+ {core:0xff763d,edge:0xffaa4c,light:0xff823e},
+ {core:0xffe18a,edge:0xffe5a0,light:0xffdf78}
+]
+const spectral={core:0x6bffff,edge:0xd9ffff,light:0x63fff0}
+export function weaponTone(gear,hammer,ghost=false){
+ if(ghost)return spectral
+ return hammer?mauls[gear?.hammer-1]||mauls[0]:links[gear?.elos-1]||links[0]
+}
+
+// Os dois arcos já existentes cruzam o alvo ou se espalham pelo chão.
+export function finishArcs(group,kind,u,reduced){
+ const cut=kind==='sever'
+ const spread=ease(u/.82)
+ group.scale.setScalar(cut?.66+1.28*spread:.65+2.48*spread)
+ for(let j=0;j<2;j++){
+  const m=group.children[j],side=j?1:-1
+  m.position.y=cut?.65-.32*spread:.04+.025*j
+  m.rotation.set(cut?Math.PI/2:0,cut?0:j*Math.PI,cut?side*(.68+(reduced?0:.28*spread)):0,'ZXY')
+  m.children[0].material.opacity=(1-u)**1.4
+ }
+}

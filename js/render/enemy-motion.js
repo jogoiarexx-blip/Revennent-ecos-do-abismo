@@ -24,7 +24,7 @@ export class Defeats{
  reset(){
   for(const slot of this.pool)slot.root.removeFromParent()
  }
- capture(f){
+ capture(f,hit){
   const rig=rigs.get(f)
   if(!rig?.root.visible)return
   rigs.delete(f)
@@ -43,6 +43,9 @@ export class Defeats{
   slot.yaw=rig.root.rotation.y
   slot.side=f.ix%2?1:-1
   root.position.setFromMatrixPosition(rig.root.matrixWorld)
+  slot.x=root.position.x;slot.z=root.position.z
+  slot.push=hit?.finish&&!slot.giant?(hit.heavy?.58:1.18):0
+  slot.dir=hit?.dir??0
   root.position.y=0
   root.rotation.set(0,slot.yaw,0,'YXZ')
   root.scale.setScalar(1)
@@ -81,6 +84,12 @@ export class Defeats{
    root.rotation.set(roll||spirit?0:motion*(giant?.56:1.42),
     yaw+motion*side*(spirit?2.8:.15),motion*side*(roll?1.65:.14),'YXZ')
    root.position.y=-(giant?2.4:.42)*sink+(spirit?.6:roll?.3:0)*motion
+   if(slot.push&&!reduced){
+    const travel=slot.push*(1-(1-u)**3)
+    root.position.x=slot.x+Math.sin(slot.dir)*travel
+    root.position.z=slot.z-Math.cos(slot.dir)*travel
+    root.position.y+=slot.push*.28*4*u*(1-u)
+   }
    root.scale.setScalar(1-.98*sink)
    if(giant)root.scale.y*=1-.47*tip
   }

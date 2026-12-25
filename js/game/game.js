@@ -112,6 +112,9 @@ export class Game{
    f.armor=0
   }
   if(f.kind===6)Object.assign(p.action,{move:'sky',impact:.36,len:.82})
+  // O alvo continua à frente de Iram durante o recolhimento da corrente.
+  p.action.reach=p.action.hammer?1.8:clamp(dist(p,f),1.25,2.15)
+  p.y=p.vy=0
   f.mode='stun';f.t=1;f.knock=0;f.y=0;this.queue={}
   this.pulse('link',p,1,f);this.emit('sound',p.action.type)
  }
@@ -119,13 +122,14 @@ export class Game{
   let p=this.p,a=p.action,f=a.finish
   a.t+=dt
   if(!a.hit){
-   let gap=dist(p,f),d=max(0,gap-2.15)*min(1,dt*13)
-   f.x-=sin(p.dir)*d;f.s-=cos(p.dir)*d
+   const pull=min(1,dt/max(dt,a.impact-a.t))
+   f.x+=(p.x+sin(p.dir)*a.reach-f.x)*pull
+   f.s+=(p.s+cos(p.dir)*a.reach-f.s)*pull
    if(a.t>=a.impact){
     a.hit=true
     if(f.hp>0){
      this.wound(f,f.hp+1,p,true)
-     this.pulse(a.type==='heavy'?'crush':'sever',f,p.dir)
+     this.pulse(a.type==='heavy'?'crush':'sever',f,p.dir,{hammer:!!a.hammer,gear:this.arsenal,sky:a.move==='sky'})
      p.mana=min(100,p.mana+18)
      if(!p.rage)p.fury=min(100,p.fury+19)
      this.emit('say',a.name+'   +18 de essência')
@@ -266,8 +270,9 @@ export class Game{
  if(loss>0&&src===this.e.ghost&&this.arsenal.skills.has('siphon'))this.p.hp=min(this.hpmax,this.p.hp+5)
  if(src===this.p){if(!src.rage&&dmg>0)src.fury=min(100,src.fury+min(15,Math.ceil(dmg*.36))+(this.arsenal.charm==='ember'?5:0))
  this.p.n=this.p.combo>0?this.p.n+1:1;this.p.combo=2;this.p.mana=min(100,this.p.mana+4)}
- this.pulse('hit',f,dmg>23?1.5:1,{x:src.x,s:src.s,giant:!!f.phase,loss,echo:src===this.e.ghost})
- if(f.hp<=0){this.drop(f);this.pulse('fall',f,1,{defeated:f});if(f===this.boss){if(f.voice)return;else if(f.glass){this.shatter=1.35;this.boss=null;this.emit('say','O espelho se partiu. O caminho da fortaleza está livre.')}else if(f.smith){this.boss=null;this.emit('say','O elevador está livre.')}else if(f.tree)this.uproot();else{this.done='won';this.emit('finish',this.done)}}
+ const finish=src===this.p&&src.action?.finish===f
+ this.pulse('hit',f,dmg>23?1.5:1,{x:src.x,s:src.s,giant:!!f.phase,loss,echo:src===this.e.ghost,finish})
+ if(f.hp<=0){this.drop(f);this.pulse('fall',f,1,{defeated:f,finish,dir:src.dir,heavy:src.action?.type==='heavy'});if(f===this.boss){if(f.voice)return;else if(f.glass){this.shatter=1.35;this.boss=null;this.emit('say','O espelho se partiu. O caminho da fortaleza está livre.')}else if(f.smith){this.boss=null;this.emit('say','O elevador está livre.')}else if(f.tree)this.uproot();else{this.done='won';this.emit('finish',this.done)}}
  else{this.kills++;this.p.hp=min(this.hpmax,this.p.hp+(this.arsenal.armor==='leaves'?15:7))}}
  }
  // A onda secundária não recebe os bônus do impacto direto.

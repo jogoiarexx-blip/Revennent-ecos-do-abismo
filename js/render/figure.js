@@ -1,3 +1,4 @@
+import {weaponTone} from './combat.js'
 import {CylinderGeometry,IcosahedronGeometry,TorusGeometry} from '../../vendor/three/three.module.js'
 
 // As primitivas de cada peça são reduzidas antes de unir a malha. Conservamos
@@ -44,6 +45,9 @@ export function weaponLight(light,p,echo,time,reduced){
  light.position.x+=Math.sin(p.dir)*reach
  light.position.z-=Math.cos(p.dir)*reach
  light.position.y+=u*(heavy?-.34:.32)
- if(heavy&&!p.rage)light.color.setHex(0xffb653)
+ if(!p.rage){
+  const classic=heavy&&!a.hammer&&!(p.gear?.elos>1)
+  light.color.setHex(classic?0xffb653:weaponTone(p.gear,a.hammer).light)
+ }
  return Math.max(power,.36+u*(heavy?5:3.9))
 }
