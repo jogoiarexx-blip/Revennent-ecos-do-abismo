@@ -51,7 +51,7 @@ h1{margin:0;line-height:.92;text-transform:uppercase;letter-spacing:-.047em;font
 #choices:has(button:nth-child(5)){margin-top:3.4vh}
 #choices:has(button:nth-child(5)) .option{height:6.2vh;min-height:32px}
 #pane small{letter-spacing:.14em}
-#app.groveMenu #overlay:has(#pane){background:linear-gradient(90deg,#00150daf,#031511e6 42%,#031610db 62%,#00180dc4)}
+#app.groveMenu:not(.armory) #overlay{background:linear-gradient(90deg,#00150daf,#031511e6 42%,#031610db 62%,#00180dc4)}
 .fury.bar{height:6px;width:78%;background:#1a110a;margin-top:3px}
 .fury.bar i{background:linear-gradient(90deg,#e15d1b,#ffd36b)}
 #echoState,#furyState{position:relative;white-space:nowrap;font-size:clamp(12px,1.06vw,16px)}
@@ -160,7 +160,7 @@ h1{margin:0;line-height:.92;text-transform:uppercase;letter-spacing:-.047em;font
 .archiveMenu #cover{background:linear-gradient(90deg,#030917af,transparent 66%),linear-gradient(0deg,#020615c7,transparent 22%),url(../assets/images/archive.webp) 58% center/cover}
 #horizon.archiveSky{background-image:url(../assets/images/archive.webp)}
 #world:has(.archiveSky){background:#53587d}
-#app.archiveMenu #overlay:has(#pane){background:linear-gradient(90deg,#090e21a8,#0c1124ed 40%,#0c1124ed 60%,#080b20a8)}
+#app.archiveMenu:not(.armory) #overlay{background:linear-gradient(90deg,#090e21a8,#0c1124ed 40%,#0c1124ed 60%,#080b20a8)}
 #abilities .veil{left:0;bottom:109%;background:#251b43d9;color:#e8d9ff;border-color:#cea7ff}
 #abilities .veil.lit{background:#6542a8;box-shadow:0 0 18px #c9acff}
 #veilState,#moveName{position:absolute;color:#f2dcff;right:var(--x);top:26%;font:400 17px Jost;text-shadow:0 1px 4px #160536,0 1px 7px #000}
@@ -188,7 +188,7 @@ h1{margin:0;line-height:.92;text-transform:uppercase;letter-spacing:-.047em;font
 .fortressMenu #cover{background:linear-gradient(90deg,#220913e6,transparent 72%),linear-gradient(0deg,#320613bb,transparent 60%),url(../assets/images/porto.webp) 66% center/cover}
 #horizon.fortressSky{background-image:linear-gradient(0deg,#a85554ac,transparent),url(../assets/images/horizonte.webp);filter:sepia(.42) hue-rotate(-26deg)}
 #world:has(.fortressSky){background:#a67876}
-#app.fortressMenu #overlay{background:radial-gradient(ellipse,#3b1923de,#120810f5)}
+#app.fortressMenu:not(.armory) #overlay{background:radial-gradient(ellipse,#3b1923de,#120810f5)}
 #front:has(button:nth-child(8)) .crest{display:none}
 #choices:has(button:nth-child(8)) .option{height:5vh;min-height:29px}
 @media(orientation:landscape) and (max-height:580px){
@@ -200,7 +200,7 @@ h1{margin:0;line-height:.92;text-transform:uppercase;letter-spacing:-.047em;font
 }
 
 .heartMenu #cover{background:linear-gradient(90deg,#120e1bfa,#29152c55 75%),linear-gradient(0deg,#271426b0,transparent 70%),url(../assets/images/porto.webp) 66% center/cover;filter:sepia(.65)}
-#app.heartMenu #overlay{background:radial-gradient(ellipse,#392536e6,#0f0914fa)}
+#app.heartMenu:not(.armory) #overlay{background:radial-gradient(ellipse,#392536e6,#0f0914fa)}
 #world:has(.heartSky){background:radial-gradient(ellipse at 50% 18%,#805035,#302338 55%,#120d18)}
 #horizon.heartSky{background:radial-gradient(ellipse at center,#da924944,transparent 60%)}
 #choices:has(button:nth-child(9)){margin-top:4.5vh}
