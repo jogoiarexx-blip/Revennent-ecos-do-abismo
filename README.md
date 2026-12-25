@@ -1,6 +1,6 @@
 # Revennent • Ecos do Abismo
 
-Jogo de ação 3D em Three.js. A versão 0.9.1 inclui o Porto de Namar, os Jardins Funerários, as Forjas do Abismo, o Arquivo Inferior, a Fortaleza do Abismo e o Coração do Abismo. Iram pode gravar dois segundos de movimento e um golpe para projetar um Eco, ativar mecanismos e atacar junto com ele.
+Jogo de ação 3D em Three.js. A versão 0.9.2 inclui o Porto de Namar, os Jardins Funerários, as Forjas do Abismo, o Arquivo Inferior, a Fortaleza do Abismo e o Coração do Abismo. Iram pode gravar dois segundos de movimento e um golpe para projetar um Eco, ativar mecanismos e atacar junto com ele.
 
 [Leia o GDD completo, versão 1.2](docs/GDD-Ecos-do-Abismo.md). O documento descreve a campanha planejada. O protótipo condensa os seis capítulos em percursos curtos. Os tempos de campanha do GDD são metas de produção.
 
@@ -13,6 +13,18 @@ Jogo de ação 3D em Three.js. A versão 0.9.1 inclui o Porto de Namar, os Jardi
 - `css/` contém os estilos. Imagens, texturas e fontes ficam em `assets/`.
 - `vendor/three/` contém o Three.js local. As licenças ficam em `licenses/`.
 - `tests/` reúne os testes, incluindo a verificação dos caminhos relativos do Pages.
+
+## Esquiva perfeita na versão 0.9.2
+
+Entre em **Pausa → Treinar reflexos**. Observe a demonstração e esquive quando a barra chegar à faixa dourada. O treino avisa se você saiu cedo, se demorou ou se deixou passar o contra-ataque. Uma nova tentativa começa sozinha após um erro. Use **E** para pular a demonstração ou repetir. A campanha e os Ecos ficam preservados.
+
+| Ação | Teclado | Controle | Toque |
+| --- | --- | --- | --- |
+| Esquivar pouco antes do impacto | Shift | B | Duas setas |
+| Presa da maré, golpe direto com os Elos | J | X | Espada |
+| Redemoinho, ataque em volta de Iram | K | Y | Martelo |
+
+Inicie a esquiva cerca de 0,03 a 0,2 segundo antes de receber o golpe inimigo. A barra turquesa indica a oportunidade de usar um dos golpes, inclusive durante o rolamento. Os golpes têm alcance limitado. Em **Opções**, você pode desligar **Câmera lenta na esquiva** sem perder os contra-ataques.
 
 ## Equipamento e combate na versão 0.9.1
 

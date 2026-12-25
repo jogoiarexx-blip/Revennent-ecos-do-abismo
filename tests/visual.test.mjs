@@ -867,3 +867,23 @@ test('A luz única acompanha cada mão, o martelo carregado e a trajetória no a
   assert.ok(light.intensity>3)
  }
 })
+
+test('Reflexos • os dois contra-ataques reutilizam a cena no modo Leve e no detalhado',async()=>{
+ const {ReflexPractice}=await import('../js/game/practice.js')
+ const View=await loadView(),v=new View({replaceChildren(){}})
+ for(const low of [false,true]){
+  v.low=low;v.resize()
+  for(const key of ['light','heavy']){
+   const g=new ReflexPractice(new Game().arsenal,false,(k,val)=>{if(k==='fx')v.fx(val)})
+   v.reset();v.frame(g,0)
+   const count=v.scene.children.length
+   for(let i=1;i<=170;i++){
+    const t=i-g.hitAt
+    g.step(1/60,{press:{dodge:t===-7,[key]:t===9}})
+    if(t>=-12&&t%6===0){v.frame(g,.1);checkTransforms(v)}
+   }
+   assert.ok(g.result)
+   assert.equal(v.scene.children.length,count)
+  }
+ }
+})

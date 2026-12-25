@@ -131,7 +131,7 @@ export class Fortress extends Game{
     if(dist(f.aim,p)<2.7&&p.y<.8)this.hurt(f,21,false)
    }else{
     this.pulse('badslash',f,f.dir)
-    if(d<4&&facing(f,p)>0)this.hurt(f,16)
+    this.melee(f,4,0,Infinity,16)
    }
    if(f.mode==='warn'){f.mode='recover';f.t=mage?.72:1.16}
   }else if(f.t<=0){f.mode='walk';f.t=.26}

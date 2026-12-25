@@ -2,7 +2,7 @@
 const {min,max,hypot}=Math
 const distance=(p,f)=>hypot(f.x-p.x,f.s-p.s)
 export const launchable=f=>!!f&&f.hp>0&&!f.phase&&!f.armor&&f.kind!==5&&f.kind!==6
-export const names={sweep:'Maré circular',sky:'Corte aéreo',riposte:'Resposta do Eco',
+export const names={pierce:'Presa da maré',vortex:'Redemoinho',sweep:'Maré circular',sky:'Corte aéreo',riposte:'Resposta do Eco',
  rise:'Ascensão',flurry:'Corte suspenso',dive:'Queda da maré'}
 
 export function holdStrike(a,held,dt,emit){

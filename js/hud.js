@@ -1,3 +1,4 @@
+import {windowTime} from './game/reflex.js'
 import {profile} from './game/boss.js'
 import {warnings as voice} from './game/heart.js'
 import {warnings} from './game/fortress.js'
@@ -74,7 +75,9 @@ export function stickAxes(x,y,radius){
 
 // As janelas usam o relógio da simulação para acompanhar pausas e impactos.
 export function followUp(p){
- if(p.action?.finish||p.dodge>0||p.stun>0)return null
+ if(p.action?.finish||p.stun>0)return null
+ if(p.reflex>0&&!p.action)return {skill:'both',name:'Esquiva perfeita',left:ratio(p.reflex,windowTime)}
+ if(p.dodge>0)return null
  if(p.action?.charge)return {skill:'heavy',name:p.action.charged?'Solte agora':'Carregando',left:p.action.charge}
  const f=p.airTarget
  if(f?.hp>0&&f.air&&p.action?.move!=='dive')return f.cuts>=1?

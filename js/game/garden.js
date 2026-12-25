@@ -190,7 +190,7 @@ export class Garden extends Game{
    f.y=1.25*sin(q*PI)
    if(f.t<=0){
     f.mode='recover';f.t=1.2;f.y=0;this.pulse('impact',f)
-    if(near(f,p,2.25)&&p.y<1.23)this.hurt(f,16,false)
+    this.melee(f,2.25,-2,1.23,16,false)
    }
   }else if(f.t<=0&&f.mode!=='warn'){f.mode='walk';f.wait=dog?.75:1.26}
   if(f.mode!=='leap'&&f.mode!=='warn')for(let o of [...this.foes,p])if(o!==f){

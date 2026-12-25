@@ -144,7 +144,8 @@ export class Forge extends Game{
    }else if(!heavy&&d>2.2)approach(this,f,f.dir,d,dt,3.45,true)
   }else if(f.mode==='warn'&&f.t<=0){
    if(!heavy){f.x=f.aim.x;f.s=f.aim.s}
-   if(heavy?d<4.2&&facing(f,p)>-.2:dist(f,p)<1.95&&p.y<.65)this.hurt(f,heavy?24:12,!heavy)
+   if(heavy)this.melee(f,4.2,-.2,Infinity,24,false)
+   else this.melee(f,1.95,-2,.65,12)
    this.pulse('badslash',f,f.dir)
    if(f.mode==='warn'){f.mode='recover';f.t=heavy?1.4:1.1}
   }else if(f.t<=0){f.mode='walk';f.t=.38}

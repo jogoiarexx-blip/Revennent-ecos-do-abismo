@@ -1,3 +1,4 @@
+import {perfect,openReflex,closeReflex,counterStrike} from './reflex.js'
 import {telegraph,resolveSpecial} from './boss.js'
 import {flight,airAction,airborneHit,launchable,holdStrike,names} from './aerial.js'
 import {canWindUp,approach,evade,salvo} from './tactics.js'
@@ -288,8 +289,8 @@ export class Game{
   }
  }
  strike(a,type,damage,ghost=false){
- const move=a.action?.move,sweep=move==='sweep',riposte=move==='riposte'
- let heavy=type==='heavy',reach=sweep?4.3:move==='sky'?4.5:a.action?.hammer?1.8:heavy?3.9:3.35
+ const move=a.action?.move,sweep=move==='sweep'||move==='vortex',riposte=move==='riposte'||move==='pierce'
+ let heavy=type==='heavy',reach=move==='pierce'||move==='vortex'?a.action.reach:sweep?4.3:move==='sky'?4.5:a.action?.hammer?1.8:heavy?3.9:3.35
  if(heavy&&this.cache?.id==='claw'&&!this.cracked&&!this.arsenal.owned.has('claw')&&dist(a,this.cache)<reach){
   this.cracked=true;this.pulse('fall',this.cache);this.emit('say','O lacre se partiu.')
  }
@@ -299,7 +300,7 @@ export class Game{
  if(quake)this.pulse('impact',a,1,{radius:3.8})
  for(let f of [...this.foes,this.boss]){
  if(!f||f.hp<=0)continue
- if(dist(a,f)<reach+(f===this.boss?1.9:.35)&&(sweep||facing(a,f)>(heavy?-.5:-.12)||dist(a,f)<1)){
+ if(dist(a,f)<reach+(f===this.boss?1.9:.35)&&(sweep||facing(a,f)>(move==='pierce'?.85:heavy?-.5:-.12)||dist(a,f)<1)){
  if(a.action?.hammer)this.hammerHit(f,a,damage,.64)
  else{
   this.wound(f,damage,a,heavy||riposte,heavy||riposte?.64:.31)
@@ -309,8 +310,21 @@ export class Game{
  }else if(quake&&f!==this.boss&&dist(a,f)<3.8)this.wound(f,22,a,false,.28)
  }
  }
+ // O recuo pode sair do arco no primeiro passo. A posição inicial também
+ // pode abrir a resposta, mas nunca recebe dano após a saída do arco.
+ melee(f,range,cone,height,damage,parry=true){
+  const p=this.p
+  if(p.y>=height)return
+  if(dist(f,p)<range&&facing(f,p)>cone)this.hurt(f,damage,parry)
+  else if(perfect(p)&&p.origin&&dist(f,p.origin)<range&&facing(f,p.origin)>cone)openReflex(this,f)
+ }
  hurt(src,dmg,parry=true){
- let p=this.p;if(this.done||p.inv>0||p.dodge>.16&&p.dodge<.52)return
+ let p=this.p;if(this.done||p.inv>0)return
+ if(p.dodge>.16&&p.dodge<.52){
+  if(dmg>0)openReflex(this,src)
+  return
+ }
+ if(p.reflex)closeReflex(p)
  if(p.guard&&parry){
  if(p.block<=.17){p.riposte=.75;this.pulse('parry',p);p.inv=.38;if(src!==this.boss)this.wound(src,22,p,true,1.6);else{src.state='weak';src.t=3.3}return}
  this.pulse('guard',p);dmg*=.2
@@ -322,6 +336,7 @@ export class Game{
  flight(this,dt)
  let p=this.p,m=input.press||{},x=input.x||0,s=input.s||0,l=hypot(x,s)
  for(let k of ['dodge','inv','flash','pull','stun','chainTime','combo','ash','rage'])p[k]=max(0,p[k]-dt)
+ if(p.reflex>0&&(p.reflex-=dt)<=0)closeReflex(p)
  p.mana=min(100,p.mana+dt*(this.arsenal.armor==='scales'?7:3.5))
  if(p.action?.finish){this.execution(dt);return}
  if(m.rage){
@@ -337,23 +352,31 @@ export class Game{
  if(m.light||m.heavy)this.queue={type:m.heavy?'heavy':'light',ttl:p.airTarget?.34:.21}
  this.queue.ttl-=dt
  if(m.dodge&&p.dodge<=0&&!p.stun&&(!p.action||p.action.charge||p.action.t>p.action.impact)){
+ closeReflex(p);p.origin={x:p.x,s:p.s}
  p.dodge=.55;p.action=null;p.roll=l>.1?atan2(x,s):p.dir+PI;this.pulse('dash',p)
  }
+ const counter=p.reflex>0&&(m.light||m.heavy)&&!p.stun&&!p.action&&!input.guard
+ if(counter){p.dodge=p.chainTime=0}
  let movable=!p.stun&&!p.dodge
- if(m.jump&&p.y<=0&&movable&&!p.action?.charge){p.vy=8.4;this.emit('sound','jump')}
+ if(!counter&&m.jump&&p.y<=0&&movable&&!p.action?.charge){p.vy=8.4;this.emit('sound','jump')}
  p.vy-=dt*20;p.y=max(0,p.y+p.vy*dt);if(p.y===0)p.vy=0
  p.guard=!!input.guard&&movable&&(!p.action||p.action.t>p.action.impact+.04)
  p.block=p.guard?p.block+dt:0
  if(p.guard)p.action=null
  if(this.queue.ttl>0&&movable&&!p.action&&!p.guard){
  let heavy=this.queue.type==='heavy'
- let f=p.airTarget||this.nearest();if(f&&dist(p,f)<(f===this.boss?7:5.5))p.dir=angle(p,f);else if(l>.1)p.dir=atan2(x,s)
+ const source=counter?p.attacker:null
+ let f=counter?null:p.airTarget
+ if(source?.hp>0&&dist(p,source)<(source===this.boss?8.3:6.75))f=source
+ f??=this.nearest()
+ if(f&&dist(p,f)<(counter?8.3:f===this.boss?7:5.5))p.dir=angle(p,f);else if(l>.1)p.dir=atan2(x,s)
  const sweep=heavy&&p.chainTime>0&&p.lights===2
  const rise=heavy&&p.chainTime>0&&p.lights===1&&p.y===0&&launchable(f)&&dist(p,f)<3.9
  p.lights=heavy?0:p.chainTime>0?(p.lights||0)+1:1
  p.chain=p.chainTime>0?(p.chain+1)%this.arsenal.chain:0;p.chainTime=.98
  p.action={record:!!this.e.rec,t:0,type:this.queue.type,impact:heavy?.32:.13,len:heavy?.72:.38,damage:(heavy?36*(this.arsenal.charm==='claw'?1.2:1):[18,18,30,34,46][p.chain])*this.arsenal.damage*(this.gift==='forca'?1.3:1)*(p.rage?1.35:1)}
- if(p.airTarget){
+ if(counter)counterStrike(p,heavy,f?dist(p,f):5)
+ else if(p.airTarget){
   airAction(p,p.action,f,heavy)
   p.action.damage*=this.gift==='forca'?1.3:1
  }else if(rise){
@@ -411,7 +434,7 @@ export class Game{
  }
  }else if(f.mode==='warn'&&f.t<=0){
  f.mode='recover';f.t=shield?1.3:.92;this.pulse('badslash',f,f.dir)
- if(d<r&&facing(f,p)>.06&&p.y<1.35)this.hurt(f,shield?21:13,!shield)
+ this.melee(f,r,.06,1.35,shield?21:13,!shield)
  }else if(f.t<=0){f.mode='walk';f.wait=.32}
  if(f.mode!=='warn')for(let o of [p,...this.foes])if(o!==f&&o.hp>0){let a=angle(o,f),m=(o===p?1.16:1.44)-dist(f,o)
  if(m>0){f.x+=sin(a)*m*.65;f.s+=cos(a)*m*.65}}

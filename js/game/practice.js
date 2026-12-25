@@ -216,3 +216,74 @@ export class ComboPractice extends Game{
   if(this.demo&&this.tick>=244)this.finished=true
  }
 }
+
+// O ataque e a resposta passam pelas mesmas rotinas da campanha. O guarda
+// recupera a vida a cada tentativa, sem gerar abates, saques ou gravações.
+export class ReflexPractice extends Game{
+ constructor(source,demo,emit){
+  super({stress:true,save:{marketClear:true},arsenal:new Arsenal(source.save())})
+  this.emit=(event,value)=>{
+   if(['fx','sound','move'].includes(event))emit?.(event,value)
+  }
+  this.skill={name:'Reflexos',detail:'Esquive no sinal dourado. Use o ataque leve para perfurar à frente ou o pesado para atingir o grupo. Você pode repetir sem gastar Ecos.'}
+  this.demo=demo
+  this.marketClear=this.counter=false
+  this.spawn(0,0,59)
+  this.foes[0].max=1000
+  this.round=0
+  this.restart()
+ }
+ get interact(){return ''}
+ restart(){
+  this.tick=0
+  this.hitAt=[112,96,127][this.round++%3]
+  this.result=this.feedback=''
+  this.queue={}
+  Object.assign(this.p,{s:57,x:0,dir:0,hp:this.hpmax,flash:0,inv:0,stun:0,dodge:0,action:null,reflex:0,attacker:null,chainTime:0,combo:0,fury:0})
+  const f=this.foes[0]
+  Object.assign(f,{mode:'walk',t:0,hp:f.max,flash:0,knock:0})
+ }
+ get cue(){
+  const left=this.hitAt-this.tick
+  return left>0&&left<=22&&!this.p.dodge
+ }
+ instructions(device){
+  const [,light,heavy]=keys[device],roll=device==='touch'?'Duas setas':device==='pad'?'B':'Shift'
+  if(this.result)return [this.result,this.demo?'Agora é a sua vez.':'Repita para tentar o outro golpe.']
+  if(this.p.reflex)return ['Esquiva perfeita',light+' · Presa da maré  /  '+heavy+' · Redemoinho']
+  if(this.p.action)return ['Contra-ataque','Acerte o guarda']
+  if(this.feedback)return [this.feedback,'Prepare-se para a próxima tentativa']
+  if(this.p.dodge)return ['Esquivando…','Aguarde o impacto']
+  return this.cue?['Esquive agora · '+roll,'Depois use '+light+' ou '+heavy]:
+   ['Aguarde o sinal dourado','Esquiva · '+roll]
+ }
+ step(dt,input){
+  if(this.result&&!this.p.action){
+   if(this.demo&&++this.tick>=this.hitAt+100)this.finished=true
+   return
+  }
+  const t=++this.tick-this.hitAt,p=this.p,f=this.foes[0]
+  this.time+=dt;this.elapsed+=dt
+  const m=this.demo?{dodge:t===-8,light:t===12}:input.press||{}
+  const dodge=t<=0&&!p.dodge&&m.dodge
+  if(dodge)this.feedback=t< -12?'Esquiva antecipada':''
+  this.hero(dt,{press:{dodge,light:p.reflex&&m.light,heavy:p.reflex&&m.heavy}})
+  f.flash=Math.max(0,f.flash-dt)
+  if(t===-52){f.mode='warn';f.period=52/60;this.emit('sound','warn')}
+  if(t<0&&f.mode==='warn')f.t=-t/60
+  if(t===0){
+   f.mode='recover';f.t=.92
+   this.pulse('badslash',f,f.dir)
+   this.melee(f,2.35,.06,1.35,13)
+   if(!p.reflex&&!this.feedback)this.feedback='Esquiva atrasada'
+   if(p.reflex)this.feedback=''
+  }
+  if(t>0){
+   f.t=Math.max(0,f.t-dt)
+   if(!f.t)f.mode='walk'
+   if(f.hp<f.max&&!this.result)this.result=(p.action.move==='pierce'?'Presa da maré':'Redemoinho')+' · '+Math.round(f.max-f.hp)+' de dano'
+   if(!this.result&&!p.action&&!p.reflex&&!this.feedback)this.feedback='Faltou o contra-ataque'
+   if(!this.result&&t>=100)this.restart()
+  }
+ }
+}

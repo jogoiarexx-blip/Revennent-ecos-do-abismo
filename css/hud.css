@@ -213,3 +213,12 @@
 #climax strong::after{content:'';display:block;width:min(44vw,420px);height:1px;margin:1.1vh auto;background:linear-gradient(90deg,transparent,var(--tone),transparent)}
 .cinema #hud>:not(#climax,#act),.cinema #tools{display:none!important}
 .cinema #hud #act{bottom:8%;background:#07141dd9;color:#ffdfab;font-size:clamp(13px,1.2vw,18px)}
+
+/* A faixa de reação começa quando faltam 22 dos 52 passos de preparação. */
+.reflexPractice #move,.reflexPractice #abilities button:not(.dodge,.light,.heavy){display:none}
+#timing{width:78%;height:6px;margin:8px auto 2px;background:linear-gradient(90deg,#254249 57.69%,#95611e 57.69%);border-radius:3px;overflow:hidden}
+#timing i{display:block;height:100%;background:#a1f9ed;transform-origin:left}
+.reflexPractice .cue #timing i{background-color:#ffcd6a}
+.reflexPractice .cue #goal{color:#ffda81;font-weight:bold}
+#hud.perfect:not(:has(#climax:not([hidden]))){box-shadow:inset 0 0 5vmin #48f5e43b}
+.perfect #combat #follow{background:linear-gradient(90deg,transparent,#063b40ef 14%);color:#b4fff0;font-weight:bold}

@@ -430,7 +430,7 @@ function resonance(root,arm,i,bake,ghost,tips){
   const strength=q?.power?trailStrength(a,q.power,q.heavy):0
   if(strength>0){
    const fireTrail=!ghost&&(o.rage||q.heavy&&!(o.gear?.elos>1))
-   wake.strip.material.color.setHex(fireTrail?0xffaa3d:a.move==='riposte'&&!ghost?0x94ffea:tone.core)
+   wake.strip.material.color.setHex(fireTrail?0xffaa3d:(a.move==='pierce'||a.move==='vortex'||a.move==='riposte')&&!ghost?0x94ffea:tone.core)
    edge.strip.material.color.setHex(fireTrail?0xfff0ac:tone.edge)
    drawTrail(wake,edge,a,o.chain,i,y,hand,strength)
   }
@@ -608,7 +608,7 @@ function iram(root,body,chest,bake,ghost){
    sh.position.z-=.25*drive
   }
   body.rotation.x=turn
-  body.rotation.y=a?.move==='sweep'?tau*ease(a.t/a.len):0
+  body.rotation.y=a?.move==='sweep'||a?.move==='vortex'?tau*ease(a.t/a.len):0
   body.position.set(.037*strideWave,y+.98*(1-cos(turn))-.36*tuck-.085*settle-.045*brace+.052*strideWave*wave-.106*run-.108*drive-(guard?.087:0)+.014*sin(t*3),-.98*sin(turn)-.31*drive)
   chest.rotation.set(-.136*run-.17*settle-(guard?.24:0)-tuck*.85+.29*recoil+pose.bend+.019*cos(t*2.67),pose.twist+w*.206,.052*w-.105*side+recoil*.23,'YXZ')
   const stance=a?combatStance(a,o.chain):null
@@ -623,7 +623,7 @@ function iram(root,body,chest,bake,ghost){
    chest.rotation.x+=.23*lift
   }
   if(a?.move==='sky')chest.rotation.x+=.38*lift-.47*drive
-  if(a?.move==='riposte')body.position.z-=.36*drive
+  if(a?.move==='riposte'||a?.move==='pierce')body.position.z-=.36*drive
   if(a?.finish&&a.move==='sky'){
    const jump=ease(a.t/(a.impact*.58))*(1-ease((a.t-a.impact*.58)/(a.impact*.44)))
    body.position.y+=.98*jump

@@ -40,6 +40,13 @@ export function swing(action,chain,side,time=action.t){
   const z=-reach+(heavy?2.84*max(0,arc)**2:arc*arc*.64)
   return {x,y:Math.max(.32,y),z,power,sweep,load,release,heavy,pair,enabled}
  }
+ if(move==='pierce'){
+  return {x:side*(.14+arc*arc*1.72),y:1.18+side*.45*arc,z:-action.reach*(1-.8*arc*arc),power,sweep,load,release,heavy,pair,enabled}
+ }
+ if(move==='vortex'){
+  const theta=(time-impact)*PI*4.2,r=action.reach*(.65+.35*power)
+  return {x:side*sin(theta)*r,y:1.15+.42*side,z:-cos(theta)*r,power,sweep,load,release,heavy:false,pair,enabled}
+ }
  if(move==='sweep'){
   const theta=(time-impact)*PI*3.4
   return {x:side*sin(theta)*4.12,y:1.22+.23*side,z:-cos(theta)*4.12,power:load*(1-ease((time-.54)/.28)),sweep,load,release,heavy,pair,enabled}

@@ -205,7 +205,7 @@ export class Archive extends Game{
    const q=clamp(1-f.t/.32,0,1)
    for(let k of ['x','s'])f[k]=f.from[k]+(f.aim[k]-f.from[k])*q
    f.y=1.3*(1-q)
-   if(f.t<=0){if(dist(f,p)<2.14)this.hurt(f,16);f.mode='recover';f.t=1.35}
+   if(f.t<=0){this.melee(f,2.14,-2,Infinity,16);f.mode='recover';f.t=1.35}
   }else if(f.t<=0){f.mode='walk';f.wait=.75}
   if(f.mode!=='dive'&&f.mode!=='warn'&&d<1.15){let u=angle(p,f);f.x+=cos(PI/2-u)*dt*4;f.s+=cos(u)*dt*4}
   this.limit(f)
