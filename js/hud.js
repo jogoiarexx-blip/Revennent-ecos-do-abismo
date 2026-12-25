@@ -65,3 +65,57 @@ export function stickAxes(x,y,radius){
  const scale=Math.min(1,(distance/radius-.12)/.88)/distance
  return {x:x*scale,s:-y*scale}
 }
+
+// As janelas usam o relógio da simulação para acompanhar pausas e impactos.
+export function followUp(p){
+ if(p.action?.finish||p.dodge>0||p.stun>0)return null
+ if(p.riposte>0)return {skill:'light',name:'Resposta do Eco',left:ratio(p.riposte,.75)}
+ if(p.lights===2&&p.chainTime>0)return {skill:'heavy',name:'Maré circular',left:ratio(p.chainTime,.98)}
+ return null
+}
+
+export function impactLabel(fx){
+ if(fx.kind==='parry')return {text:'Aparou!',tone:'parry'}
+ if(fx.kind!=='hit'||!(fx.other?.loss>0))return null
+ const loss=fx.other.loss
+ const amount=loss<1?'<1':String(Math.round(loss))
+ return {text:amount,tone:fx.other.echo?'echo':fx.k>1?'heavy':'light'}
+}
+
+// Oito impactos bastam até para a arena de treino. Reutilize os mesmos nós
+// e reprojete o ponto no mundo enquanto a câmera acompanha o jogador.
+export function impactPool(nodes){
+ let cursor=0
+ const slots=Array.from(nodes,node=>({node,life:0}))
+ function clear(){
+  for(const slot of slots){slot.life=0;slot.node.hidden=true}
+ }
+ function add(fx){
+  const label=impactLabel(fx)
+  if(!label)return
+  const slot=slots[cursor++%slots.length]
+  slot.life=.65
+  slot.x=fx.x;slot.s=fx.s
+  slot.height=(fx.y||0)+(fx.kind==='parry'?2.8:fx.other.giant?3.4:1.6)
+  slot.node.textContent=label.text
+  slot.node.className=label.tone
+ }
+ function draw(view,dt){
+  for(const slot of slots){
+   if(slot.life<=0)continue
+   const node=slot.node
+   slot.life-=dt
+   if(slot.life<=0){node.hidden=true;continue}
+   const pos=view.screen(slot,slot.height)
+   node.hidden=!pos.visible||pos.y<14||pos.y>100||pos.x<0||pos.x>100
+   if(node.hidden)continue
+   const age=1-slot.life/.65
+   node.style.left=pos.x+'%'
+   node.style.top=pos.y+'%'
+   node.style.opacity=Math.min(1,slot.life*5)
+   node.style.transform=view.reduced?'translate(-50%,-50%)':
+    'translate(-50%,calc(-50% - '+age*32+'px)) scale('+(1+Math.max(0,.34-age*2))+')'
+  }
+ }
+ return {add,draw,clear}
+}

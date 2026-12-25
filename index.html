@@ -2,12 +2,12 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#09171c"><title>Revennent • Ecos do Abismo | V0.8.4</title>
-<link rel="stylesheet" href="./css/style.css?v=0.8.4">
+<meta name="theme-color" content="#09171c"><title>Revennent • Ecos do Abismo | V0.8.5</title>
+<link rel="stylesheet" href="./css/style.css?v=0.8.5">
 <link rel="preload" href="./assets/images/porto.webp" as="image" fetchpriority="high">
 <link rel="preload" href="./assets/fonts/CormorantGaramond_700Bold.ttf" as="font" type="font/ttf" crossorigin>
-<link rel="stylesheet" href="./css/hud.css">
-<link rel="stylesheet" href="./css/arsenal.css">
+<link rel="stylesheet" href="./css/hud.css?v=0.8.5">
+<link rel="stylesheet" href="./css/arsenal.css?v=0.8.5">
 </head>
 <body>
 <svg style="width:0;height:0;position:absolute" xmlns="http://www.w3.org/2000/svg"><defs>
@@ -44,8 +44,14 @@
  <div class="stats"><svg class="rune"><use href="#sigil"/></svg><div class="bars"><div class="readout"><b id="hpText"></b><span id="manaText"></span></div><div class="health bar"><i id="life"></i></div><div class="mana bar"><i id="energy"></i></div><div class="fury bar"><i id="anger"></i></div><div id="echoState"></div><div id="furyState"></div></div></div>
  <div class="mission"><div class="location"><small id="chapterNo"></small><div id="area"></div></div><div id="goal"></div><small id="foeCount"></small></div>
  <div id="bossInfo" hidden><div class="bossTitle"><small id="phase"></small><span id="bossName"></span><b id="bossPct"></b></div><div class="bar"><i id="bossFill"></i></div><div id="windup"><i></i></div><strong id="warning" role="status"></strong></div>
- <div id="floaters"></div><div id="banner" aria-hidden="true"></div><div id="notice"></div><div id="guide"></div>
- <div id="drop" hidden></div><div id="helpLine"></div><div id="veilState"></div><div id="moveName"></div><div id="hitCount"></div>
+ <div id="impacts" aria-hidden="true"></div><div id="floaters"></div><div id="banner" aria-hidden="true"></div><div id="notice"></div><div id="guide"></div>
+ <div id="helpLine"></div>
+ <div id="combat">
+  <div id="drop" hidden></div><div id="veilState"></div>
+  <div id="hitCount" hidden><span></span><i></i></div>
+  <div id="moveName"></div>
+  <div id="follow" hidden><span></span><i></i></div>
+ </div>
  <button id="act" hidden></button>
  <div id="touch"><div id="move"><div id="stick"><div></div></div></div><div id="abilities"></div></div>
 </div>
@@ -66,32 +72,33 @@
 <script type="importmap">
 {
   "imports": {
-    "./js/audio.js": "./js/audio.js?v=0.8.4",
-    "./js/game/archive.js": "./js/game/archive.js?v=0.8.4",
-    "./js/game/arsenal.js": "./js/game/arsenal.js?v=0.8.4",
-    "./js/game/forge.js": "./js/game/forge.js?v=0.8.4",
-    "./js/game/fortress.js": "./js/game/fortress.js?v=0.8.4",
-    "./js/game/game.js": "./js/game/game.js?v=0.8.4",
-    "./js/game/garden.js": "./js/game/garden.js?v=0.8.4",
-    "./js/game/motion.js": "./js/game/motion.js?v=0.8.4",
-    "./js/game/tactics.js": "./js/game/tactics.js?v=0.8.4",
-    "./js/hud.js": "./js/hud.js?v=0.8.4",
-    "./js/render/archive-view.js": "./js/render/archive-view.js?v=0.8.4",
-    "./js/render/combat.js": "./js/render/combat.js?v=0.8.4",
-    "./js/render/compat.js": "./js/render/compat.js?v=0.8.4",
-    "./js/render/finish.js": "./js/render/finish.js?v=0.8.4",
-    "./js/render/fortress-view.js": "./js/render/fortress-view.js?v=0.8.4",
-    "./js/game/heart.js": "./js/game/heart.js?v=0.8.4",
-    "./js/render/heart-view.js": "./js/render/heart-view.js?v=0.8.4",
-    "./js/render/enemy-motion.js": "./js/render/enemy-motion.js?v=0.8.4",
-    "./js/render/maul.js": "./js/render/maul.js?v=0.8.4",
-    "./js/render/resolution.js": "./js/render/resolution.js?v=0.8.4",
-    "./js/render/scenery.js": "./js/render/scenery.js?v=0.8.4",
-    "./js/render/scene.js": "./js/render/scene.js?v=0.8.4",
-    "./js/render/sparks.js": "./js/render/sparks.js?v=0.8.4",
-    "./js/render/tides.js": "./js/render/tides.js?v=0.8.4"
+    "./js/audio.js": "./js/audio.js?v=0.8.5",
+    "./js/game/archive.js": "./js/game/archive.js?v=0.8.5",
+    "./js/game/arsenal.js": "./js/game/arsenal.js?v=0.8.5",
+    "./js/game/forge.js": "./js/game/forge.js?v=0.8.5",
+    "./js/game/fortress.js": "./js/game/fortress.js?v=0.8.5",
+    "./js/game/game.js": "./js/game/game.js?v=0.8.5",
+    "./js/game/garden.js": "./js/game/garden.js?v=0.8.5",
+    "./js/game/motion.js": "./js/game/motion.js?v=0.8.5",
+    "./js/game/tactics.js": "./js/game/tactics.js?v=0.8.5",
+    "./js/touch.js": "./js/touch.js?v=0.8.5",
+    "./js/hud.js": "./js/hud.js?v=0.8.5",
+    "./js/render/archive-view.js": "./js/render/archive-view.js?v=0.8.5",
+    "./js/render/combat.js": "./js/render/combat.js?v=0.8.5",
+    "./js/render/compat.js": "./js/render/compat.js?v=0.8.5",
+    "./js/render/finish.js": "./js/render/finish.js?v=0.8.5",
+    "./js/render/fortress-view.js": "./js/render/fortress-view.js?v=0.8.5",
+    "./js/game/heart.js": "./js/game/heart.js?v=0.8.5",
+    "./js/render/heart-view.js": "./js/render/heart-view.js?v=0.8.5",
+    "./js/render/enemy-motion.js": "./js/render/enemy-motion.js?v=0.8.5",
+    "./js/render/maul.js": "./js/render/maul.js?v=0.8.5",
+    "./js/render/resolution.js": "./js/render/resolution.js?v=0.8.5",
+    "./js/render/scenery.js": "./js/render/scenery.js?v=0.8.5",
+    "./js/render/scene.js": "./js/render/scene.js?v=0.8.5",
+    "./js/render/sparks.js": "./js/render/sparks.js?v=0.8.5",
+    "./js/render/tides.js": "./js/render/tides.js?v=0.8.5"
   }
 }
 </script>
-<script type="module" src="./js/main.js?v=0.8.4"></script>
+<script type="module" src="./js/main.js?v=0.8.5"></script>
 </body></html>

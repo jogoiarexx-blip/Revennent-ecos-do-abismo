@@ -13,7 +13,7 @@ test('O Pages encontra os módulos e recursos dentro da pasta do projeto', () =>
     const key = './'+original.pathname.slice(base.pathname.length)
     const url = Object.hasOwn(imports,key)?new URL(imports[key],base):original
     assert.equal(url.pathname,original.pathname)
-    if(key.startsWith('./js/')||key==='./css/style.css')assert.equal(url.searchParams.get('v'),version,key)
+    if(key.startsWith('./js/')||key.startsWith('./css/'))assert.equal(url.searchParams.get('v'),version,key)
     assert.ok(url.href.startsWith(base.href), path + ' sai da pasta do projeto')
     if (visited.has(url.href)) return
     visited.add(url.href)

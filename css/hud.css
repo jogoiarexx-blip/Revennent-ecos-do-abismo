@@ -107,3 +107,71 @@
  #veilState{top:33%}
 }
 @media(prefers-reduced-motion:reduce){#hud .bar i{transition:none}}
+
+/* O contador e as oportunidades de contra-ataque dividem uma coluna. */
+#combat{
+ position:absolute;top:calc(var(--y) + 56px);right:max(var(--x),env(safe-area-inset-right));
+ width:clamp(160px,23vw,310px);display:flex;flex-direction:column;
+ align-items:flex-end;gap:5px;text-align:right;line-height:1.1
+}
+#combat>*{
+ position:relative;inset:auto;max-width:100%;padding:5px 10px 6px 15px;
+ background:linear-gradient(90deg,transparent,#03151cde 14%);border-right:2px solid currentColor
+}
+#combat>:empty{display:none}
+#combat #hitCount{font:700 clamp(20px,2vw,32px)/1 Corm,Georgia;color:var(--accent);min-width:6em}
+#combat #follow{color:#a4fff0;font-size:clamp(14px,1.15vw,18px)}
+#combat i{position:absolute;bottom:0;right:0;height:2px;width:92%;background:currentColor;transform-origin:right}
+#impacts span{
+ position:absolute;color:#fff8df;font:700 clamp(19px,1.8vw,30px)/1 Corm,Georgia;
+ white-space:nowrap;text-shadow:0 2px 2px #100b09,0 0 4px #100b09,0 0 8px #100b09
+}
+#impacts .heavy{color:#ffca72;font-size:clamp(25px,2.4vw,38px)}
+#impacts .echo,#impacts .parry{color:#8cfff1}
+#impacts .parry{font-family:Jost;font-size:clamp(15px,1.35vw,23px)}
+.mobile #abilities button.primed{
+ border-color:#acfdee;color:#effffb;background:#165752e8;
+ box-shadow:inset 0 0 0 3px #062a31,0 0 0 2px #96fff1,0 0 13px #70fff6aa
+}
+#stick.active{border-color:#f6d692;background-color:#1328328c}
+#stick.active div{border-color:#ffe3a8}
+#stick,#abilities button>*{pointer-events:none}
+.mobile #hud #act:not([hidden])~#touch #move{right:60%}
+.mobile.leftHand #hud #touch #move{left:55%;right:0}
+.mobile.leftHand #hud #act:not([hidden])~#touch #move{left:60%;right:0}
+.mobile.leftHand #stick{left:calc(100% - clamp(80px,12vw,160px))}
+.mobile.leftHand #abilities{
+ left:max(3vw,env(safe-area-inset-left));right:auto;
+ grid-template-areas:". rage ash veil" "light heavy echo pull" "light dodge guard jump"
+}
+.mobile #hud:has(#act:not([hidden])) #guide{display:none}
+@media(orientation:landscape){
+ .mobile.leftHand #guide,.mobile.leftHand #hud #act{left:58%}
+ .mobile #hud #act{max-width:29vw}
+ .mobile #guide{max-width:30vw}
+}
+@media(orientation:portrait){
+ .mobile.leftHand #stick{left:calc(100% - 18vw)}
+ .mobile.leftHand #hud #touch #move{left:58%}
+ #combat{top:max(36%,calc(var(--y) + 209px));width:47vw}
+ .mobile #abilities{--size:clamp(38px,min(12.5vw,8.3dvh),60px);gap:clamp(4px,1vw,8px)}
+ .mobile #guide,.mobile #hud #act{bottom:calc(max(3vh,env(safe-area-inset-bottom)) + clamp(114px,min(37.5vw,24.9dvh),180px) + 24px)}
+}
+@media(max-width:940px),(max-height:540px){
+ #combat{gap:3px}
+ #combat>*{padding:3px 6px 4px 10px}
+ #combat #drop,#combat #veilState,#combat #follow{font-size:12px;line-height:1.13}
+ #combat #hitCount,#combat #moveName{font-size:17px;line-height:1}
+}
+@media(orientation:landscape) and (max-width:940px){
+ #combat{top:calc(var(--y) + 42px);width:21vw;right:1.5vw}
+ #hud #notice{max-width:44vw;top:max(25%,95px);font-size:13px;padding:4px 12px}
+ .mobile #abilities{--size:clamp(40px,min(6.7vw,12dvh),58px)}
+}
+@media(orientation:landscape) and (max-width:700px){
+ .mobile.leftHand #guide,.mobile.leftHand #hud #act{left:60%}
+ .mobile #guide,.mobile #hud #act{left:40%;max-width:29vw;padding-inline:6px}
+ .mobile #abilities{--size:clamp(36px,6.9vw,44px);gap:4px}
+ .mission,#bossInfo{left:54%;width:43vw;max-width:43vw}
+ #combat{width:22vw}
+}

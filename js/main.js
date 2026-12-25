@@ -1,6 +1,7 @@
 import {Heart,validHeart} from './game/heart.js'
 import {Fortress,validFortress} from './game/fortress.js'
-import {chapterNumber,bossStatus,ratio,skillStatus,stickAxes} from './hud.js'
+import {chapterNumber,bossStatus,ratio,skillStatus,followUp,impactPool} from './hud.js'
+import {touchControls} from './touch.js'
 import {Resolution} from './render/resolution.js'
 import {Game,width,areas,dist,weight,stone,altar,brake,west,east} from './game/game.js'
 import {Garden,liveFires,plate,lens} from './game/garden.js'
@@ -14,7 +15,7 @@ const key='revennent-namar-1'
 function get(name,fallback){try{return JSON.parse(localStorage.getItem(key+name))||fallback}catch{return fallback}}
 function set(name,data){try{localStorage.setItem(key+name,JSON.stringify(data));return true}catch{return false}}
 const resolution=new Resolution()
-let config={adaptive:true,fps:false,audio:true,easy:false,low:false,reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,touch:navigator.maxTouchPoints>0,...get('options',{})}
+let config={leftHand:false,impacts:true,adaptive:true,fps:false,audio:true,easy:false,low:false,reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,touch:navigator.maxTouchPoints>0,...get('options',{})}
 let heartSave=get('heart',null)
 if(!validHeart(heartSave))heartSave=null
 let fortressSave=get('fortress',null)
@@ -30,13 +31,16 @@ let game,view,mode='home',active=0,buttons=[],startMode='home',page='',clock=0,a
 let arsenalFailed=false
 const arsenal=new Arsenal(get('arsenal',{}),data=>{arsenalFailed=!set('arsenal',data)})
 arsenal.restorePortions(save,gardenSave)
-let held={},pressed={},pad={},lastPad={},joy=null,ignoreUntil=0,padSelect=0
-let arrows={x:0,s:0}
+let held={},pressed={},pad={},lastPad={},ignoreUntil=0,padSelect=0
 const control=[['light','blade','Ataque leve'],['heavy','heavy','Ataque pesado'],['dodge','dash','Esquiva'],['guard','guard','Defesa'],['echo','sigil','Eco'],['jump','jump','Salto'],['pull','hook','Elo de Atração'],['ash','ashRune','Pulso de Cinzas'],['rage','rageRune','Fúria do Eco'],['veil','eye','Véu de Ressonância']]
 $('abilities').innerHTML=control.map(([n,i,l])=>'<button class="'+n+'" data-skill="'+n+'" aria-label="'+l+'">'+icon(i)+'<small aria-hidden="true"></small></button>').join('')
 $('motes').innerHTML=Array.from({length:46},()=>'<i style="left:'+Math.random()*98+'%;animation-duration:'+(5+Math.random()*10)+'s;animation-delay:-'+Math.random()*14+'s;opacity:'+Math.random()+'"></i>').join('')
 for(let i=0;i<8;i++)$('floaters').insertAdjacentHTML('beforeend','<div class="foe" hidden><b></b><em></em></div>')
+for(let i=0;i<8;i++)$('impacts').insertAdjacentHTML('beforeend','<span hidden></span>')
+const impacts=impactPool($('impacts').children)
 function sync(){
+ document.body.classList.toggle('leftHand',config.leftHand)
+ if(!config.impacts)impacts.clear()
  document.body.classList.toggle('mobile',config.touch);volume(config.audio)
  $('meter').hidden=!config.fps
  if(view){
@@ -143,14 +147,14 @@ function panel(tag,title,body,items,back,kind='panel',sel=0){
 }
 function confirmNew(){panel('PORTO DE NAMAR','Recomeçar a jornada?','<p>O novo jogo substitui o ponto de controle do porto. Você mantém os itens e as melhorias do arsenal.</p>',[['Voltar',home],['Recomeçar',()=>start(null)]],home)}
 function options(back,sel=0){
- let list=[['easy','Dificuldade',config.easy?'História':'Guardião'],['audio','Som',config.audio?'Ligado':'Desligado'],['touch','Controles de toque',config.touch?'Ativos':'Ocultos'],['low','Gráficos',config.low?'Leves':'Detalhados'],['adaptive','Resolução automática',config.adaptive?'Ligada':'Desligada'],['reduced','Tremor da câmera',config.reduced?'Desligado':'Ligado'],['fps','Mostrar FPS',config.fps?'Sim':'Não']]
+ let list=[['easy','Dificuldade',config.easy?'História':'Guardião'],['audio','Som',config.audio?'Ligado':'Desligado'],['touch','Controles de toque',config.touch?'Ativos':'Ocultos'],['leftHand','Lado dos ataques',config.leftHand?'Esquerdo':'Direito'],['impacts','Indicadores de impacto',config.impacts?'Ativos':'Ocultos'],['low','Gráficos',config.low?'Leves':'Detalhados'],['adaptive','Resolução automática',config.adaptive?'Ligada':'Desligada'],['reduced','Tremor da câmera',config.reduced?'Desligado':'Ligado'],['fps','Mostrar FPS',config.fps?'Sim':'Não']]
  panel('REVENNENT','Opções','<div class="list">'+list.map(([name,title,val])=>'<div class="row"><span>'+title+'</span><button data-opt="'+name+'">'+val+'</button></div>').join('')+'</div>',[['Voltar',back]],back,'options',sel)
  $('pane').querySelectorAll('[data-opt]').forEach((b,i)=>b.onclick=()=>{let name=b.dataset.opt;config[name]=!config[name];apply();begin();sound('select');options(back,i)})
 }
 function controls(back,tab=config.touch?'touch':'pc'){
  let touch=tab==='touch',pad=tab==='pad'
  let labels=['Movimento','Ataque leve','Ataque pesado','Defesa e aparo','Esquiva','Salto','Elo de Atração','Gravar ou projetar Eco','Ação ou finalização','Pulso de Cinzas','Fúria do Eco','Véu de Ressonância','Arsenal','Pausa']
- let keys=touch?['Analógico esquerdo','Espada','Martelo','Escudo','Duas setas','Setas para cima','Gancho','Símbolo do Eco','Botão na tela','Chama','Raio','Olho','Couraça no alto','Canto superior']:pad?['Analógico esquerdo','X','Y','LB','B','A','RT','LT','RB','Direcional ←','Direcional →','R3','Exibir','Menu']:['WASD ou setas','Clique esquerdo ou J','Clique direito ou K','Manter Q','Shift','Espaço','F','T','E','R','C','V','I','Esc']
+ let keys=touch?[config.leftHand?'Analógico direito':'Analógico esquerdo','Espada','Martelo','Escudo','Duas setas','Setas para cima','Gancho','Símbolo do Eco','Botão na tela','Chama','Raio','Olho','Couraça no alto','Canto superior']:pad?['Analógico esquerdo','X','Y','LB','B','A','RT','LT','RB','Direcional ←','Direcional →','R3','Exibir','Menu']:['WASD ou setas','Clique esquerdo ou J','Clique direito ou K','Manter Q','Shift','Espaço','F','T','E','R','C','V','I','Esc']
  let next=touch?'pad':pad?'pc':'touch'
  panel('COMO JOGAR',touch?'Tela de toque':pad?'Controle':'Teclado e mouse','<div class="list">'+labels.map((l,i)=>'<div class="row"><span>'+l+'</span><span>'+keys[i]+'</span></div>').join('')+'</div><p>Grave dois segundos e um golpe com o Eco. Repita o comando para projetá-lo. Finalize inimigos feridos de perto. Com a barra cheia, a Fúria dá 35% de dano extra por 8 s ou 10 s após a melhoria. Dois leves e um pesado fazem a Maré circular. Use um leve no salto para o Corte aéreo ou após aparar para a Resposta do Eco.</p>',[['Voltar',back],[touch?'Ver controle':pad?'Ver teclado':'Ver toque',()=>controls(back,next)]],back,'controls')
 }
@@ -235,9 +239,10 @@ function emit(id,val){
  if(id==='sound')sound(val)
  if(id==='return'){mode='ending';queueMicrotask(returnToJourney)}
  if(id==='shield')shieldTime=2
- if(id==='stage'){sound('stage');bannerTime=val===0||val===5||val===6||val===11||val===24?0:1.15;$('banner').textContent=areas[val];noticeTime=0}
+ if(id==='stage'){impacts.clear();sound('stage');bannerTime=val===0||val===5||val===6||val===11||val===24?0:1.15;$('banner').textContent=areas[val];noticeTime=0}
  if(id==='say')notice(val)
  if(id==='fx'){
+  if(config.impacts)impacts.add(val)
   view.fx(val);sound(val.kind)
   if(!view.reduced&&(val.kind==='hit'||val.kind==='parry'))hitPause=Math.max(hitPause,val.kind==='parry'?.068:val.k>1?.056:.028)
  }
@@ -275,7 +280,7 @@ async function start(data,stress=false,fresh=false){
  let module=await import('./render/scene.js')
  view=new module.View($('world'));sync()
  }
- view.reset();hitPause=0;lastStep=0
+ view.reset();impacts.clear();hitPause=0;lastStep=0
  const Chapter=data?.heart?Heart:data?.fortress?Fortress:data?.archive?Archive:data?.forge?Forge:data?.garden?Garden:Game
  game=new Chapter({save:data,stress,arsenal:stress?new Arsenal(arsenal.save()):arsenal,easy:config.easy},emit)
  if((!data||fresh)&&!stress)game.check()
@@ -375,7 +380,24 @@ function draw(dt){
  veilButton.hidden=!g.veil
  veilButton.classList.toggle('lit',g.slow>0)
  label($('veilState'),g.slow?'Véu  '+g.slow.toFixed(1)+' s':'')
- label($('moveName'),g.moveUntil>g.time?g.moveName:'')
+ impacts.draw(view,dt)
+ const next=followUp(p)
+ const follow=$('follow'),hits=$('hitCount')
+ follow.hidden=!next
+ if(next){
+  const light=next.skill==='light'
+  const hint=p.guard?'Solte a defesa':config.touch?(light?'Espada':'Martelo'):pad.x!==undefined?(light?'X':'Y'):(light?'J':'K')
+  label(follow.firstElementChild,hint+' · '+next.name)
+  follow.lastElementChild.style.transform='scaleX('+next.left+')'
+ }
+ skillButtons.light.classList.toggle('primed',next?.skill==='light')
+ skillButtons.heavy.classList.toggle('primed',next?.skill==='heavy')
+ hits.hidden=!(p.combo>0&&p.n>1)
+ if(!hits.hidden){
+  label(hits.firstElementChild,p.n+' golpes')
+  hits.lastElementChild.style.transform='scaleX('+ratio(p.combo,2)+')'
+ }
+ label($('moveName'),!next&&g.moveUntil>g.time?g.moveName:'')
  rage.hidden=p.fury<100&&!p.rage;ash.hidden=!g.torch
  if(config.touch){
   for(const k of ['light','heavy','pull','guard'])skillButtons[k].hidden=!!g.heart&&!g.counter
@@ -390,7 +412,6 @@ function draw(dt){
  }
  label($('echoState'),!g.counter?'':e.rec?'Gravando  '+(2-e.age).toFixed(1)+' s':e.ghost?'Eco ativo  '+Math.ceil(5-e.play)+' s':e.frames?'Projetar  '+Math.ceil(e.ttl)+' s':e.cd>0?'Eco em '+Math.ceil(e.cd)+' s':'Eco disponível')
  $('banner').style.opacity=bannerTime>0?1:0;$('notice').hidden=noticeTime<=0
- label($('hitCount'),p.combo>.1&&p.n>1?p.n+' golpes':'')
  let [task,tip]=objective(g)
  label($('area'),g.bridge?'Ponte das raízes':areas[g.stage]);label($('goal'),task);label($('guide'),tip);$('bossInfo').hidden=!b;mission.hidden=!!b
  if(b){
@@ -428,7 +449,7 @@ function trigger(k,v){
  if(v&&!held[k])pressed[k]=true
  held[k]=v
 }
-function clearInput(){held={};pressed={};joy=null;arrows={x:0,s:0};$('stick').firstElementChild.style.transform='';document.querySelectorAll('.down').forEach(el=>el.classList.remove('down'))}
+function clearInput(){held={};pressed={};touch.reset()}
 function choice(key){
  if(key==='up'||key==='down'){select(active+(key==='up'?-1:1));buttons[active]?.scrollIntoView({block:'nearest'})}
  if(key==='select')buttons[active]?.click()
@@ -454,22 +475,9 @@ window.addEventListener('contextmenu',e=>e.preventDefault())
 $('world').onpointerdown=e=>{if(mode==='game'&&e.pointerType==='mouse')trigger(e.button===0?'light':'heavy',true)}
 window.addEventListener('pointerup',e=>{if(e.pointerType==='mouse')trigger(e.button===0?'light':'heavy',false)})
 $('act').onclick=()=>{if(mode==='game')pressed.act=true}
-for(let b of $('abilities').children){
- b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);b.classList.add('down');trigger(b.dataset.skill,true)}
- b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>{b.classList.remove('down');trigger(b.dataset.skill,false)}
-}
-const surface=$('move'),stick=$('stick')
-surface.onpointerdown=e=>{
- if(joy!==null)return
- joy=e.pointerId;surface.setPointerCapture(joy);surface.onpointermove(e)
-}
-surface.onpointermove=e=>{
- if(e.pointerId!==joy)return
- let rect=stick.getBoundingClientRect(),r=rect.width*.35,x=e.clientX-rect.left-rect.width/2,y=e.clientY-rect.top-rect.height/2
- arrows=stickAxes(x,y,r)
- stick.firstElementChild.style.transform='translate('+arrows.x*r+'px,'+(-arrows.s*r)+'px)'
-}
-surface.onpointerup=surface.onpointercancel=surface.onlostpointercapture=e=>{if(e.pointerId!==joy)return;joy=null;arrows={x:0,s:0};stick.firstElementChild.style.transform=''}
+const touch=touchControls($('move'),$('stick'),$('abilities').children,key=>{
+ if(mode==='game')pressed[key]=true
+})
 function readPad(){
  let gp
  try{gp=Array.from(navigator.getGamepads?.()||[]).find(Boolean)}catch{}
@@ -497,7 +505,7 @@ function simulate(t){
  hitPause-=heldTime
  acc+=dt-heldTime
  while(acc>=1/60&&mode==='game'&&hitPause<=0){
- let input={x:arrows.x+(pad.x||0)+Number(!!(held.right||pad.right))-Number(!!(held.left||pad.left)),s:arrows.s+(pad.s||0)+Number(!!(held.up||pad.up))-Number(!!(held.down||pad.down)),guard:held.guard||pad.guard,press:t<ignoreUntil?{}:pressed}
+ let input={x:touch.x+(pad.x||0)+Number(!!(held.right||pad.right))-Number(!!(held.left||pad.left)),s:touch.s+(pad.s||0)+Number(!!(held.up||pad.up))-Number(!!(held.down||pad.down)),guard:held.guard||touch.guard||pad.guard,press:t<ignoreUntil?{}:pressed}
  game.step(1/60,input);pressed={};acc-=1/60
  let p=game.p,step=Math.floor(p.step/Math.PI)
  if(step!==lastStep&&p.run&&p.y===0&&p.dodge===0)sound(!game.heart&&!game.fortress&&!game.garden&&width(p.s)<4?'plank':'step')
@@ -543,7 +551,7 @@ function frame(){
 }
 window.addEventListener('blur',()=>{clearInput();if(mode==='game')pause()})
 document.addEventListener('visibilitychange',()=>{if(document.hidden){volume(false);if(mode==='game')pause()}else volume(config.audio)})
-window.addEventListener('resize',()=>view?.resize())
+window.addEventListener('resize',()=>{touch.reset();view?.resize()})
 document.addEventListener('fullscreenchange',tools)
 window.addEventListener('pointerdown',begin,{once:true})
 // Durante pausas da aba, nenhum tempo do jogo transcorre.
@@ -649,7 +657,7 @@ function inventory(back,tab=0,sel=0,msg='',ownedOnly=false){
    list+='<div class="gearRow compact">'+row('blade',gear[k].name,v,a.owned.has(k)?'Obtido':'—')+'</div>'
  }
  const stats='<div class="armStats"><span>'+icon('blade')+'Elos '+Math.round(a.damage*100)+'%</span><span>'+icon('hook')+a.chain+' golpes</span><span>'+icon('rageRune')+a.seconds+' s de Fúria</span></div>'
- const title='<div class="armTitle"><div><small>ECOS DO ABISMO &nbsp; · &nbsp; V0.8.4</small><h2>Arsenal</h2></div><div class="wallet">'+icon('fragment')+'<div>'+a.coins+'<em>Fragmentos de Eco</em></div></div></div>'
+ const title='<div class="armTitle"><div><small>ECOS DO ABISMO &nbsp; · &nbsp; V0.8.5</small><h2>Arsenal</h2></div><div class="wallet">'+icon('fragment')+'<div>'+a.coins+'<em>Fragmentos de Eco</em></div></div></div>'
  const body='<div class="portraitControls">'+exit+rotate+'</div><div class="armSheet">'+title+stats+'<div class="armTabs">'+tabs+'</div><div class="armBody">'+list+'</div><div role="status" class="armHint '+(msg?'response':'')+'">'+(arsenalFailed?'O navegador bloqueou a gravação. Progresso apenas nesta sessão.':msg||hint)+'</div></div>'
  app.classList.add('armory')
  panel('','','',[],close,'arsenal')

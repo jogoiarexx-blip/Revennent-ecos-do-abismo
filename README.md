@@ -1,6 +1,6 @@
 # Revennent • Ecos do Abismo
 
-Jogo de ação 3D em Three.js. A versão 0.8.4 inclui o Porto de Namar, os Jardins Funerários, as Forjas do Abismo, o Arquivo Inferior, a Fortaleza do Abismo e o Coração do Abismo. Iram pode gravar dois segundos de movimento e um golpe para projetar um Eco, ativar mecanismos e atacar junto com ele.
+Jogo de ação 3D em Three.js. A versão 0.8.5 inclui o Porto de Namar, os Jardins Funerários, as Forjas do Abismo, o Arquivo Inferior, a Fortaleza do Abismo e o Coração do Abismo. Iram pode gravar dois segundos de movimento e um golpe para projetar um Eco, ativar mecanismos e atacar junto com ele.
 
 [Leia o GDD completo, versão 1.2](docs/GDD-Ecos-do-Abismo.md). O documento descreve a campanha planejada. O protótipo condensa os seis capítulos em percursos curtos. Os tempos de campanha do GDD são metas de produção.
 
@@ -13,6 +13,14 @@ Jogo de ação 3D em Three.js. A versão 0.8.4 inclui o Porto de Namar, os Jardi
 - `css/` contém os estilos. Imagens, texturas e fontes ficam em `assets/`.
 - `vendor/three/` contém o Three.js local. As licenças ficam em `licenses/`.
 - `tests/` reúne os testes, incluindo a verificação dos caminhos relativos do Pages.
+
+## Combate e controles na versão 0.8.5
+
+- Duas espadadas leves abrem a janela da Maré circular. Use o golpe pesado antes que a linha turquesa termine. Após um aparo perfeito, solte a defesa e use o ataque leve para a Resposta do Eco. O botão correspondente acende na tela de toque.
+- A linha dourada mostra o tempo restante da sequência de acertos. Os números indicam a vida retirada, com arredondamento. Impactos fortes aparecem em dourado, e os do Eco, em turquesa. Para ocultar os números e o aviso de aparo, desative **Opções → Indicadores de impacto**.
+- Em **Opções → Lado dos ataques**, escolha **Esquerdo** para usar o analógico com a mão direita. Dentro do disco, toque na direção desejada. Fora dele, na região de movimento, toque e arraste a partir da nova posição. Ao soltar, o disco volta ao lugar.
+- Os contatos são independentes. É possível andar, manter a defesa e saltar ao mesmo tempo. A pausa e a mudança de tamanho da tela liberam os comandos de toque.
+- As preferências ficam salvas no navegador. A atualização mantém os pontos de controle e as regras de combate.
 
 ## Táticas de combate na versão 0.8.4
 
