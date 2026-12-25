@@ -35,3 +35,28 @@ export function sparkBatch(particles){
  }
  return {mesh,sync}
 }
+
+// Setores de brasa e lascas seguem trajetórias diferentes, sem novos objetos.
+// A integração da gravidade usa o tempo real entre quadros.
+export function advanceSpark(v,dt,up,velocity){
+ const m=v.m
+ v.life=Math.max(0,v.life-dt)
+ m.visible=v.life>0
+ if(!m.visible)return
+ const p=m.position
+ if(v.curl){
+  const a=v.curl*dt,c=Math.cos(a),s=Math.sin(a),x=v.vx
+  v.vx=c*x-s*v.vz
+  v.vz=s*x+c*v.vz
+ }
+ p.x+=v.vx*dt;p.z+=v.vz*dt
+ p.y+=dt*(v.vy-.5*v.gravity*dt);v.vy-=dt*v.gravity
+ if(v.rebound&&p.y<.048&&v.vy<0){
+  p.y=.048;v.vy*=-.38;v.vx*=.71;v.vz*=.71;v.rebound=false
+ }
+ const r=(.13*v.life+.017)*Math.min(1,v.life*21)
+ if(v.streak){
+  m.scale.set(r*.52,r*3.49,r*.52)
+  m.quaternion.setFromUnitVectors(up,velocity.set(v.vx,v.vy,v.vz).normalize())
+ }else m.scale.setScalar(r)
+}

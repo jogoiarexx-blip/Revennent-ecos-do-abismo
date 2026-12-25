@@ -1,8 +1,9 @@
 import {createHeart} from './heart-view.js'
 import {createFortress} from './fortress-view.js'
 import {makeTide} from './tides.js'
-import {sparkBatch} from './sparks.js'
-import {contact,trailStrength,cameraPulse} from './combat.js'
+import {sparkBatch,advanceSpark} from './sparks.js'
+import {animateMaul} from './maul.js'
+import {impactLight,contact,trailStrength,cameraPulse} from './combat.js'
 import {prepareSurface,lightChapter,followSun} from './finish.js'
 import {resizeSurface} from './resolution.js'
 import {createArchive} from './archive-view.js'
@@ -23,8 +24,16 @@ function mat(c){if(c.isMaterial)return c
  return mats.get(c)
 }
 function add(p,m,x=0,y=0,z=0){p.add(m);m.position.set(x,y,z);return m}
-function group(p,...pos){return add(p,new T.Group(),...pos)}
-function mesh(p,g,c,x,y,z){return add(p,new T.Mesh(g,mat(c)),x,y,z)}
+// O Three atualiza também os descendentes invisíveis. A primeira visita após
+// a reativação recalcula toda a cadeia usando a matriz atual do pai.
+class SceneGroup extends T.Group{
+ updateMatrixWorld(force){if(this.visible)super.updateMatrixWorld(force)}
+}
+class SceneMesh extends T.Mesh{
+ updateMatrixWorld(force){if(this.visible)super.updateMatrixWorld(force)}
+}
+function group(p,...pos){return add(p,new SceneGroup(),...pos)}
+function mesh(p,g,c,x,y,z){return add(p,new SceneMesh(g,mat(c)),x,y,z)}
 function box(p,c,x,y,z,w,h,d){let a=mesh(p,geom('b',()=>new T.BoxGeometry()),c,x,y,z);a.scale.set(w,h,d);return a}
 function ball(p,c,x,y,z,w,h=w,d=w,detail=0){let a=mesh(p,geom('s'+detail,()=>new T.IcosahedronGeometry(1,detail)),c,x,y,z);a.scale.set(w,h,d);return a}
 function cyl(p,c,x,y,z,a,b,h,n=10){const r=a/b;let m=mesh(p,geom('c'+n+'_'+r,()=>new T.CylinderGeometry(r,1,1,n)),c,x,y,z);m.scale.set(b,h,b);return m}
@@ -128,7 +137,7 @@ function staticWorld(view){
  function section(){
   for(let part of [g,deck])if(part.children.length){
    let m=merged(part,part===deck?woodMat:stoneMat)
-   m.castShadow=true;m.receiveShadow=true;m.userData.fixed=true;scene.add(part)
+   m.castShadow=true;m.receiveShadow=true;m.userData.fixed=true;m.updateMatrix();m.matrixAutoUpdate=false;scene.add(part)
   }
   g=new T.Group();deck=new T.Group()
  }
@@ -248,6 +257,15 @@ function staticWorld(view){
  for(let k of [-1,1])rod(g,0x33261c,new V(x,5.67,-s),new V(x+k*2,0,-s+3.31),.043)
  section()
  }
+ // Agrupa as chamas por trecho. Os halos continuam voltados à câmera.
+ const flames=new Map()
+ for(const item of [...lit.children]){
+  if(!item.isMesh)continue
+  const sector=Math.floor(-item.position.z/12)
+  if(!flames.has(sector))flames.set(sector,group(lit))
+  flames.get(sector).add(item)
+ }
+ for(const cluster of flames.values())merged(cluster,fire)
  view.port=group(scene)
  for(let obj of [...scene.children])if(obj!==view.port)view.port.add(obj)
  view.water=makeTide(scene)
@@ -382,7 +400,7 @@ function iram(root,body,chest,bake,ghost){
  ball(chest,hair,0,.816,.019,.204,.174,.216,2)
  ball(chest,hair,0,.716,.099,.181,.156,.129,1)
  for(let j=-3;j<=3;j++){
-  let lock=ball(chest,j===-2?linen:j%2?0x31231d:hair,j*.049,.869-.006*j*j,.017,.063,.112,.216-.006*j*j,1)
+  let lock=ball(chest,j===-2?linen:j%2?0x31231d:hair,j*.049,.869-.006*j*j,.017,.063,.112,.216-.006*j*j)
   lock.rotation.x=-.24;lock.rotation.z=-.19
  }
  for(let i of [-1,1]){
@@ -414,6 +432,16 @@ function iram(root,body,chest,bake,ghost){
  for(const k of [-1,1]){
   box(chest,light,.264*k,.383,.168,.145,.027,.128).rotation.z=-k*.21
   box(chest,steel,.244*k,.085,-.184,.11,.081,.054).rotation.z=-k*.44
+ }
+ // Gola de viagem, filete de latão e forro azul-petróleo.
+ for(const k of [-1,1]){
+  for(let j=0;j<3;j++){
+   const y=.432-j*.057
+   box(chest,j===1?0xe3af62:0x187879,k*.19,y,.213,.365,j===1?.026:.068,.093).rotation.z=k*.26
+   box(chest,j===1?light:0x216166,k*.19,y,-.205,.298,j===1?.018:.065,.075).rotation.z=k*.33
+  }
+  box(chest,light,k*.242,.052,.221,.031,.198,.042).rotation.z=-k*.37
+  box(chest,0x306775,k*.245,-.161,.165,.16,.21,.092).rotation.z=k*.18
  }
  armor(chest,'chest')
  const dress=wardrobe(chest,bake,ghost)
@@ -457,17 +485,28 @@ function iram(root,body,chest,bake,ghost){
   }else cyl(arm,leather,.024,-.064,0,.165,.175,.064,10)
   ball(arm,skin,0,-.218,0,.128,.218,.141,1)
   cyl(arm,leather,0,-.278,0,.134,.122,.083,9)
+  // O brasão e as lâminas da ombreira são fundidos ao braço.
+  for(const k of [-1,1]){
+   box(arm,light,i*.056,.014,k*.188,.206,.044,.046).rotation.z=-i*.23
+   box(arm,teal,i*.06,.021,k*.202,.069,.069,.042).rotation.z=PI/4
+  }
+  box(arm,light,i*.179,-.019,0,.04,.083,.296).rotation.z=i*.31
   armor(arm,'shoulder'+i)
   let elbow=group(arm,0,-.362,0)
   ball(elbow,skin,0,-.04,0,.117,.133,.118,1)
   cyl(elbow,metal,0,-.206,0,.162,.105,.324,9)
   for(let h of [-.082,-.165,-.32])cyl(elbow,h===-.165?iron:light,0,h,0,h===-.32?.139:.173,h===-.32?.132:.163,.046,10)
   ball(elbow,leather,0,-.397,-.018,.112,.129,.137,1)
+  for(const k of [-1,1]){
+   box(elbow,iron,0,-.235,k*.136,.107,.124,.028)
+   box(elbow,light,0,-.231,k*.154,.071,.071,.026).rotation.z=PI/4
+  }
   armor(elbow,'bracer'+i)
   cyl(elbow,glow,0,-.118,0,.158,.156,.027,9)
+  elbow.name=i<0?'leftForearm':'rightForearm'
   arms.push({arm,elbow});weapons.push(resonance(root,elbow,i,bake,ghost))
  }
- const maul=makeMaul(root,bake)
+ const maul=makeMaul(chest,bake,arms,ghost)
  let sh=shadow(root,0,0,2.2,1.38);sh.visible=!ghost
  if(!ghost)sh.material=shadowMat.clone()
  return {root,show(o,t){
@@ -491,6 +530,7 @@ function iram(root,body,chest,bake,ghost){
   if(a?.move==='sky')chest.rotation.x+=.38*lift-.47*drive
   if(a?.move==='riposte')body.position.z-=.36*drive
   if(a?.finish&&a.move==='sky')body.position.y+=.93*sin(PI*a.t/a.len)
+  const lag=a?sin(PI*unit(a.t/a.len))*sin(PI*(a.t-a.impact)/a.len):0
   for(let j=0;j<2;j++){
    let i=j?1:-1,{arm,elbow}=arms[j],{thigh,knee}=legs[j],q=a?swing(a,o.chain,i):null
    let power=q?.power||0
@@ -499,7 +539,10 @@ function iram(root,body,chest,bake,ghost){
    knee.rotation.x=-flex
    arm.rotation.set(-.16-i*w*.59+.78*jump+.46*tuck+.33*settle,0,i*(.21+.045*sin(2*t)+.34*jump))
    elbow.rotation.x=.48+.62*run+1.15*tuck
-   if(guard){arm.rotation.set(.73,i*.54,-i*.22);elbow.rotation.x=1.46}
+   if(guard){
+    const block=o.block>=0?1-ease(o.block/.18):0
+    arm.rotation.set(.73+.14*block,i*.54,-i*.22);elbow.rotation.x=1.46+.18*block
+   }
    else if(o.pull>0){arm.rotation.x=1.37*sin(o.pull/.48*2.1);elbow.rotation.x=.31+.94*(1-o.pull/.48)}
    else if(a){
     let sweep=q.sweep
@@ -509,10 +552,11 @@ function iram(root,body,chest,bake,ghost){
     const reach=.49+.63*lift-.38*power+.82*drive*(1-power)
     elbow.rotation.x+=(reach-elbow.rotation.x)*q.load*(1-q.release)
    }
-   tails[j].rotation.set(-.23-.89*run-.6*drive-.45*tuck+.14*settle+.14*sin(6*t+i),0,i*.19+sin(t*4+i*.7)*.13-.28*pose.twist)
+   tails[j].rotation.set(-.23-.89*run-.6*drive-.45*tuck+.14*settle+.14*sin(6*t+i)-.24*lag,
+    -.16*side+.19*lag,i*.19+sin(t*4+i*.7)*.13-.28*pose.twist-.26*lag)
   }
   for(let part of parts)part.material=!ghost&&o.flash>.21?hot:part.userData.finish
-  maul(o,a,chest,arms,w)
+  maul(o,a,chest,w)
   dress(o.gear,t,run)
   for(let animate of weapons)animate(o,y)
  }}
@@ -552,6 +596,11 @@ function actor(scene,type){
  cyl(chest,metal,0,.858,0,.218,.29,.258,7)
  cyl(chest,light,0,.768,0,.283,.274,.047,7)
  box(chest,dark,0,.681,-.206,.354,.127,.1)
+ for(const d of [-1,1]){
+  box(chest,light,d*.192,.24,-.334,.316,.052,.077).rotation.z=d*.48
+  box(chest,clothc,d*.168,.107,-.349,.227,.061,.067).rotation.z=d*.48
+  box(chest,bronze,d*.232,.138,.286,.24,.06,.083).rotation.z=-d*.42
+ }
  if(shield||boss)box(chest,red,0,1.042,.056,.08,.251,.499)
  else {for(let i of [-1,1])cyl(chest,0xc7b287,i*.188,1.01,0,.001,.062,.34,6).rotation.z=-i*.44}
  box(chest,metal,0,.58,-.229,.217,.098,.1)
@@ -604,6 +653,10 @@ function actor(scene,type){
  for(let a of [-1,1])box(arm,light,.14+a*.39,-.55,-.462,.056,1.38,.046)
  box(arm,metal,.14,-.55,-.48,.51,.51,.092).rotation.z=PI/4
  tor(arm,light,.14,-.55,-.541,.215,.093)
+ for(const k of [-1,1]){
+  box(arm,bronze,.14,-.55+k*.624,-.46,.77,.068,.056)
+  box(arm,red,.14,-.55+k*.485,-.48,.172,.172,.067).rotation.z=PI/4
+ }
  }else if(!boss){
  cyl(arm,leather,0,-.69,-.16,.057,.057,.65).rotation.x=PI/2
  box(arm,bronze,0,-.69,-.374,.311,.079,.1)
@@ -783,13 +836,14 @@ export class View {
   this.sparks=sparkBatch(this.particles)
   scene.add(this.sparks.mesh)
  }
+ this.flashAt=new V();this.flashTint=new C()
  this.pt=0;this.et=0;this.spray=new V()
  let geo=new T.BufferGeometry(),dust=[]
  for(let i=0;i<650;i++)dust.push(rng()*35-17,rng()*6,rng()*-206)
  geo.setAttribute('position',new T.Float32BufferAttribute(dust,3));this.dust=new T.Points(geo,new T.PointsMaterial({color:0xffdea3,size:.065,opacity:.76,transparent:true}));scene.add(this.dust)
  this.resize();this.reset()
  }
- reset(){this.snap=true;this.burst=0;if(this.renderer.software)this.renderer.last=null;this.shake=0;this.pulseAge=1;this.pulsePower=0;for(let f of [...this.effects,...this.particles])f.life=0}
+ reset(){this.flashTime=this.flashPower=0;this.snap=true;this.burst=0;if(this.renderer.software)this.renderer.last=null;this.shake=0;this.pulseAge=1;this.pulsePower=0;for(let f of [...this.effects,...this.particles])f.life=0}
  resize(){
  let w=max(1,innerWidth),h=max(1,innerHeight);this.camera.aspect=w/h;this.camera.fov=w/h<.9?65:53;this.camera.updateProjectionMatrix()
  resizeSurface(this.renderer,w,h,devicePixelRatio||1,this.low,this.auto)
@@ -797,6 +851,12 @@ export class View {
  fx(info){
  const {kind,k,other}=info
  const {x,s,y}=contact(info)
+ const flash=impactLight(kind,other?.hammer)
+ if(flash&&!this.reduced&&flash.power>=this.flashPower*(this.flashTime/.21)){
+  this.flashPower=flash.power;this.flashTime=.21
+  this.flashAt.set(x,max(.66,y+.95),-s)
+  this.flashTint.setHex(flash.color)
+ }
  const block=kind==='guard'||kind==='parry'
  const ground=kind==='smash'||kind==='impact'
  if(!this.reduced&&(kind==='hit'||kind==='parry'||kind==='smash')){
@@ -831,6 +891,7 @@ export class View {
  let num=['fall','crush','sever','rage','ash'].includes(kind)?39:hit?k>1?29:16:kind==='dash'?5:kind==='wave'?50:kind==='slash'||kind==='eslash'?4:13
  if(this.low||this.renderer.software)num=Math.ceil(num*.6)
  if(this.reduced)num=Math.ceil(num*.5)
+ const swirl=!this.reduced&&(kind==='echo'||kind==='rage'||kind==='ash')
  const directional=kind==='hit'&&other&&!other.giant
  const angle=directional?Math.atan2(x-other.x,other.s-s):0
  for(let j=0;j<num;j++){
@@ -841,6 +902,12 @@ export class View {
  if(v.streak){v.vx*=1.53;v.vz*=1.53;v.vy*=1.3;v.life*=.78}
  if(v.rebound){v.vy*=.22;v.life+=.14}
  v.m.position.set(x,y+(block?1.16:.73),-s)
+ v.curl=swirl?(kind==='echo'?6:-4):0
+ v.gravity=swirl?2.6:10
+ if(swirl){
+  v.vx*=.72;v.vz*=.72;v.vy=1.2+v.vy*.55
+  v.m.position.y=y+.18;v.life+=.12
+ }
  if(kind==='wave'){v.m.position.x=rng()*16-8;v.vz=26}
  v.m.material=hit&&j%3===0?bright:kind==='hurt'||kind==='badslash'?angry:['echo','dash','slash','eslash','parry','wave'].includes(kind)?glow:fire
  }}
@@ -902,7 +969,7 @@ export class View {
   this.forge=!!g.forge;this.sky.classList.toggle('forgeSky',this.forge)
   this.garden=!!g.garden;this.sky.classList.toggle('grove',this.garden)
   lightChapter(this,g)
-  this.dust.material.color.setHex(g.forge?0xff964b:g.archive?0xa1f3ff:g.garden?0xffec8a:0xffdea3)
+  this.dust.material.color.setHex(g.heart?0xffbd55:g.fortress?0xffddd4:g.forge?0xff964b:g.archive?0xa1f3ff:g.garden?0xffec8a:0xffdea3)
   this.dust.material.size=g.forge?.096:g.garden?.085:.061
  }
  this.burst=max(0,(this.burst||0)-dt);this.inferno.visible=this.burst>0
@@ -962,13 +1029,20 @@ export class View {
  let hz=.5-.5*cam.projectionMatrix.elements[5]*eye[9]/eye[5]
  this.sky.style.top=(tree?max(.073,hz+.041):hz+.041)*100+'%'
  this.sky.style.marginLeft=(-p.x*3.1)+'px'
- this.aurora.position.set(p.x,p.y+1.02,-p.s+.4)
+ this.flashTime=this.reduced?0:max(0,this.flashTime-dt)
+ const flash=ease(this.flashTime/.21)
+ this.aurora.position.set(p.x,p.y+1.02,-p.s+.4).lerp(this.flashAt,flash)
  this.aurora.color.setHex(p.rage?0xff8833:0x55fff4)
- this.aurora.intensity=p.rage?5:e.rec?3.7+sin(t*8):p.action?1+3.8*sin(PI*p.action.t/p.action.len):.36
+ const basePower=p.rage?5:e.rec?3.7+sin(t*8):p.action?1+3.8*sin(PI*p.action.t/p.action.len):.36
+ this.aurora.intensity=basePower+(this.flashPower-basePower)*flash
+ this.aurora.color.lerp(this.flashTint,flash)
+ this.scene.userData.pulse=flash
  followSun(this.sun,p.x,p.s)
  this.water.update(g,cam,this.reduced?t*.24:t)
  const drift=this.reduced?0:t
- this.dust.geometry.setDrawRange(0,this.low?240:650)
+ const focus=g.boss?.state==='wind'||g.boss?.state==='rings'
+ this.dust.material.opacity=focus?.29:.76
+ this.dust.geometry.setDrawRange(0,focus?(this.low?96:240):this.low?240:650)
  this.dust.position.set(sin(drift*.2)*1.7,(g.forge?1.4:.6)*sin(drift*(g.forge?.85:.47)),cos(drift*.4))
  let gates=[g.stage>1||g.stage===1&&g.ready,g.plateOpen,g.stage>3||g.stage===3&&g.ready,!!g.gift]
  this.gates.forEach((m,i)=>{m.position.y+=(gates[i]?-4.3-m.position.y:-m.position.y)*min(1,dt*8);m.visible=m.position.y>-4&&abs(m.position.z+p.s)<34})
@@ -1031,18 +1105,9 @@ export class View {
  else if(b.type==='punho')set(0,b.aim)
  else set(b.type==='onda'?5:4,b)
  }
- for(let v of this.particles){
- v.life-=dt;v.m.visible=v.life>0
- if(v.life<=0)continue
- v.m.position.x+=v.vx*dt;v.m.position.z+=v.vz*dt;v.m.position.y+=v.vy*dt;v.vy-=dt*10
- if(v.rebound&&v.m.position.y<.048&&v.vy<0){
-  v.m.position.y=.048;v.vy*=-.38;v.vx*=.71;v.vz*=.71;v.rebound=false
- }
- let r=(.13*v.life+.017)*min(1,v.life*21)
- if(v.streak){
-  v.m.scale.set(r*.52,r*3.49,r*.52)
-  v.m.quaternion.setFromUnitVectors(up,this.spray.set(v.vx,v.vy,v.vz).normalize())
- }else v.m.scale.setScalar(r)
+ for(const v of this.particles){
+  if(v.life>0)advanceSpark(v,dt,up,this.spray)
+  else v.m.visible=false
  }
  this.sparks?.sync()
  for(let e of this.effects){
@@ -1072,7 +1137,7 @@ function bough(g,a,b,r,c=bark){
  m.quaternion.setFromUnitVectors(up,dir.normalize());return m
 }
 function batch(g,material=normalMat,fixed=false){
- let m=merged(g,material);m.castShadow=m.receiveShadow=true;m.userData.fixed=fixed;return m
+ let m=merged(g,material);m.castShadow=m.receiveShadow=true;m.userData.fixed=fixed;if(fixed){m.updateMatrix();m.matrixAutoUpdate=false}return m
 }
 function memorial(g,x,z,h){
  let m=group(g,x,0,z);m.rotation.y=(rng()-.5)*.5
@@ -1537,8 +1602,9 @@ function expeditions(view){
  return (g,t)=>{for(let row of rows)row(g,t)}
 }
 
-function makeMaul(root,bake){
+function makeMaul(root,bake,arms,ghost){
  const m=group(root)
+ m.name='maul'
  cyl(m,leather,0,-.74,0,.058,.07,1.48,8)
  for(let j=0;j<5;j++)cyl(m,light,0,-.12-j*.29,0,.08,.08,.055,8)
  box(m,iron,0,0,0,.53,.47,.86)
@@ -1549,22 +1615,14 @@ function makeMaul(root,bake){
   for(const side of [-1,1])box(m,light,k*.277,0,side*.263,.042,.465,.035)
   box(m,0xbeffff,k*.294,0,0,.038,.215,.215).rotation.x=PI/4
  }
- bake(m,'limiar');flare(m,0,0,0,1.4,0x56ffef)
- return (o,a,chest,arms,w)=>{
-  m.visible=!!o.hammer
-  if(!m.visible)return
-  if(a?.hammer){
-   const u=ease(a.t/.29),smash=ease((a.t-.29)/.19),recover=ease((a.t-.57)/.36)
-   const theta=(.4-1.18*u+2.98*smash)*(1-recover)+.4*recover
-   m.position.set(.15+.52*recover,1.22+1.33*cos(theta),-.36-1.33*sin(theta))
-   m.rotation.set(-theta,0,.13*recover)
-   chest.rotation.x+=.25*u-.63*smash+.38*recover
-   for(let {arm,elbow} of arms){arm.rotation.x=1.84-theta*.7;arm.rotation.z*=.18;elbow.rotation.x=.68-.43*smash}
-  }else{
-   m.position.set(-.46,1.68+.045*abs(w),.46)
-   m.rotation.set(-.18,PI/2,.68)
-  }
+ for(let k of [-1,1]){
+  for(let i=-1;i<=1;i++)box(m,light,k*.295,i*.09,.306,.035,.046,.065)
+  for(let d of [-1,1])box(m,bronze,k*.289,d*.194,0,.047,.066,.42)
+  box(m,teal,k*.304,0,0,.027,.13,.13).rotation.x=PI/4
  }
+ bake(m,'limiar')
+ const gem=flare(m,0,0,0,1.4,0x56ffef)
+ return animateMaul(m,arms,gem,ghost,ribbon(root,ghost?0x67fff1:0xffcb73,.52))
 }
 function furnaceActor(root,beetle,boss){
  const model=group(root),body=group(model),limbs=[],plates=[]

@@ -267,3 +267,99 @@ test('Coração • renderiza as cinco ameaças e reutiliza a máquina entre cap
  view.frame(g,.016)
  assert.equal(view.machine,machine);assert.equal(view.stoneMat,stoneMat)
 })
+
+test('Martelo • as duas mãos acompanham o cabo e a cabeça não atravessa o piso',async()=>{
+ const {Heart}=await import('../js/game/heart.js')
+ const {Vector3}=await import('../vendor/three/three.module.js')
+ const View=await loadView(),v=new View({replaceChildren(){}}),g=new Heart()
+ const actor=v.player.root,m=actor.getObjectByName('maul')
+ const positions=m.children[0].geometry.attributes.position
+ const p=new Vector3()
+ const pose=()=>{
+  v.player.show(g.p,.5);actor.updateMatrixWorld()
+  return m.matrixWorld.clone()
+ }
+ const stowed=pose()
+ for(const gait of [0,.5]){
+  g.p.gait=gait
+  for(let i=0;i<=54;i++){
+   const t=i/100+.18
+   g.p.action={type:'heavy',hammer:true,t,impact:.48,len:.93}
+   const world=pose()
+   for(const [name,y] of [['leftForearm',-.95],['rightForearm',-1.23]]){
+    const hand=actor.getObjectByName(name).localToWorld(new Vector3(0,-.407,0))
+    assert.ok(hand.distanceTo(p.set(0,y,0).applyMatrix4(world))<.025,'empunhadura em '+t)
+   }
+   let low=Infinity
+   for(let j=0;j<positions.count;j++)low=Math.min(low,p.fromBufferAttribute(positions,j).applyMatrix4(world).y)
+   assert.ok(low>=-.005,'piso em '+t)
+   if(i===30){
+    assert.ok(low<.1)
+    assert.ok(Math.abs(m.getWorldPosition(p).z+g.p.s+1.8)<.08)
+   }
+  }
+ }
+ g.p.gait=0;g.p.action.t=.93
+ const end=pose()
+ end.elements.forEach((x,i)=>assert.ok(Math.abs(x-stowed.elements[i])<1e-6))
+})
+
+test('Um guarda oculto deixa de calcular matrizes e reaparece na posição atual',async()=>{
+ const View=await loadView(),view=new View({replaceChildren(){}}),g=new Game()
+ const guard=view.foes[0].man.root,body=guard.children[0]
+ let visits=0
+ const update=body.updateMatrix
+ body.updateMatrix=function(){visits++;update.call(this)}
+ view.frame(g,.016)
+ assert.equal(visits,0)
+ g.spawn(0,2,9)
+ view.frame(g,.016)
+ assert.ok(visits>0)
+ assert.equal(body.matrixWorld.elements[12],2)
+ g.foes.length=0;visits=0
+ view.frame(g,.016)
+ assert.equal(visits,0)
+ g.spawn(0,-3,12)
+ view.frame(g,.016)
+ assert.equal(body.matrixWorld.elements[12],-3)
+ assert.equal(body.matrixWorld.elements[14],-12)
+})
+
+test('A luz de impacto usa a posição do martelo e respeita a redução de movimento',async()=>{
+ const View=await loadView(),v=new View({replaceChildren(){}}),g=new Game()
+ const hammer={kind:'smash',x:0,s:4,y:0,k:0,other:{hammer:true}}
+ const light=v.aurora
+ v.frame(g,0);v.fx(hammer);v.frame(g,0)
+ assert.equal(light.position.z,-5.8)
+ assert.equal(light.color.getHex(),0xffb75d)
+ v.frame(g,.22)
+ assert.equal(light.intensity,.36)
+ v.reduced=true;v.fx(hammer);v.frame(g,.01)
+ assert.equal(v.scene.userData.pulse,0)
+ assert.equal(v.aurora,light)
+})
+
+test('O Eco curva as partículas sem reaproveitar o movimento em um golpe seguinte',async()=>{
+ const View=await loadView(),v=new View({replaceChildren(){}}),g=new Game()
+ v.fx({kind:'echo',x:0,s:4,y:0})
+ const particle=v.particles[0],{vx,vz}=particle
+ v.frame(g,.06)
+ assert.ok(Math.abs(vx*particle.vz-vz*particle.vx)>.00001)
+ v.reset()
+ for(let i=0;i<12;i++)v.fx({kind:'hit',x:0,s:4,y:0,k:2})
+ assert.ok(v.particles.every(p=>p.curl===0&&p.gravity===10))
+})
+
+test('A Voz mantém os alertas em primeiro plano e restaura as partículas ao sair da arena',async()=>{
+ const {Heart}=await import('../js/game/heart.js')
+ const View=await loadView(),v=new View({replaceChildren(){}}),g=new Heart({save:{cp:34,heart:true}})
+ g.wind('crush')
+ v.frame(g,.016)
+ assert.equal(v.dust.geometry.drawRange.count,240)
+ assert.equal(v.dust.material.opacity,.29)
+ v.low=true;v.frame(g,.016)
+ assert.equal(v.dust.geometry.drawRange.count,96)
+ v.frame(new Game(),.016)
+ assert.equal(v.dust.geometry.drawRange.count,240)
+ assert.equal(v.dust.material.opacity,.76)
+})

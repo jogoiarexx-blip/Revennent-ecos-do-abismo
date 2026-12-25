@@ -82,7 +82,7 @@ export class Compat {
    const r=floor((.5-.5*(m[1]*x+m[5]*y+m[9]*v+m[13])/d)*h)
    const index=r*w+u
    if(u<0||u>=w||r<0||r>=h||z[index]>1/d||!pixels[index])continue
-   pixels[index]=blend(pixels[index],tint,.69*(1-d/28))
+   pixels[index]=blend(pixels[index],tint,obj.material.opacity*.91*(1-d/28))
   }
  }
  render(scene,cam){
@@ -91,6 +91,8 @@ export class Compat {
  this.proj.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);this.fru.setFromProjectionMatrix(this.proj)
  this.moving.length=0;this.sprites.length=0;this.invisible.length=0
  this.fog=scene.fog.density**2
+ this.rim=scene.userData.rim
+ this.pulse=scene.userData.pulse||0
  const tint=scene.fog.color.getHex()
  this.fogR=tint>>16;this.fogG=(tint>>8)&255;this.fogB=tint&255
  // Reutiliza cor e profundidade dos elementos imóveis se a câmera parou.
@@ -174,6 +176,10 @@ export class Compat {
   const h=max(0,(dx*.67+dy*.46+dz*.58)*len),h2=h*h,h4=h2*h2
   const shine=h4*h4*mat.metalness*146
   red+=shine*.76;green+=shine*.94;blue+=shine
+ }
+ if(this.rim&&mat.userData.figure){
+  const edge=max(0,1-abs(dz*len)),amount=edge*edge*(polished?37:19)+this.pulse*23
+  red+=amount*this.rim[0];green+=amount*this.rim[1];blue+=amount*this.rim[2]
  }
  let col=pack(red*(1-fog)+fr,green*(1-fog)+fg,blue*(1-fog)+fb)
  let ux,uy,u0,vx,vy,v0,detail=tile&&fog<.74

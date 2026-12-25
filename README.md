@@ -1,6 +1,6 @@
 # Revennent • Ecos do Abismo
 
-Jogo de ação 3D em Three.js. A versão 0.8.0 inclui o Porto de Namar, os Jardins Funerários, as Forjas do Abismo, o Arquivo Inferior, a Fortaleza do Abismo e o Coração do Abismo. Iram pode gravar dois segundos de movimento e um golpe para projetar um Eco, ativar mecanismos e atacar junto com ele.
+Jogo de ação 3D em Three.js. A versão 0.8.1 inclui o Porto de Namar, os Jardins Funerários, as Forjas do Abismo, o Arquivo Inferior, a Fortaleza do Abismo e o Coração do Abismo. Iram pode gravar dois segundos de movimento e um golpe para projetar um Eco, ativar mecanismos e atacar junto com ele.
 
 [Leia o GDD completo, versão 1.2](docs/GDD-Ecos-do-Abismo.md). O documento descreve a campanha planejada. O protótipo condensa os seis capítulos em percursos curtos. Os tempos de campanha do GDD são metas de produção.
 
@@ -13,6 +13,13 @@ Jogo de ação 3D em Three.js. A versão 0.8.0 inclui o Porto de Namar, os Jardi
 - `css/` contém os estilos. Imagens, texturas e fontes ficam em `assets/`.
 - `vendor/three/` contém o Three.js local. As licenças ficam em `licenses/`.
 - `tests/` reúne os testes, incluindo a verificação dos caminhos relativos do Pages.
+
+## Personagens e combate na versão 0.8.1
+
+- Iram ganhou gola bordada, ombreiras e braçadeiras detalhadas. Os guardas receberam novos detalhes no peito e no escudo. O jogo e o retrato do arsenal continuam compartilhando a geometria do personagem.
+- No golpe pesado, os braços acompanham o cabo do Martelo do Limiar. A fita de luz segue a curva da arma, que retorna às costas na recuperação. O instante de dano e o alcance continuam os mesmos.
+- O Eco e o Pulso agora produzem partículas em espiral. Durante os avisos dos chefes, a quantidade e o brilho dos pontos de luz diminuem. Desligar **Tremor da câmera** em **Opções** também desativa o clarão adicional de impacto e as espirais.
+- A cena pula a atualização dos grupos invisíveis. No Porto, as chamas são agrupadas por trecho. Nas entradas dos seis capítulos, a contagem de chamadas de `updateMatrix` por quadro caiu de 1.117–1.354 para 99–205 no renderizador compatível. Medição com Iram parado após dois quadros de preparação. Esse contador mede apenas uma parte do trabalho da CPU.
 
 ## Cenários na versão 0.6.9
 

@@ -35,6 +35,9 @@ export function lightChapter(view, game) {
   view.hemi.color.setHex(sky)
   view.hemi.groundColor.setHex(ground)
   view.rim.color.setHex(rim)
+  // Mesmo matiz de contorno no modo compatível, em espaço sRGB.
+  view.scene.userData.rim=[(rim>>16)/255,((rim>>8)&255)/255,(rim&255)/255]
+  view.rim.position.set(game.heart||game.forge?-6:7,game.fortress?4.2:2.7,game.archive?1.5:3)
   view.rim.intensity=game.forge?1.65:game.archive?1.85:1.5
   view.hemi.intensity=game.forge?1.35:1.53
 }
