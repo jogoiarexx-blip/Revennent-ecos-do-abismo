@@ -760,3 +760,44 @@ test('O corpo do alvo acompanha o arco do combo nos dois níveis de detalhe',asy
   assert.ok(g.result)
  }
 })
+
+test('Seis arenas compartilham as três marcas e a câmera volta à campanha',async()=>{
+ const {duel}=await import('../js/game/duels.js')
+ const {finale,advanceFinale}=await import('../js/game/boss.js')
+ const View=await loadView(),v=new View({replaceChildren(){}})
+ const source=new Game().arsenal
+ let marks
+ for(let i=0;i<6;i++){
+  v.reset()
+  v.low=i%2===0;v.resize()
+  const g=duel(i,source,false,(id,val)=>{if(id==='fx')v.fx(val)})
+  const b=g.boss
+  v.frame(g,.016);checkTransforms(v)
+  marks??=v.marks
+  assert.equal(v.marks,marks)
+  assert.equal(v.marks.length,3)
+  for(const [k,o] of b.special.spots.entries()){
+   const {zone,clock}=marks[k]
+   assert.ok(zone.visible)
+   assert.equal(zone.position.x,o.x)
+   assert.equal(zone.position.z,-o.s)
+   assert.equal(zone.scale.x,o.r)
+   assert.equal(clock.visible,!v.low)
+  }
+  while(b.special)g.step(1/60,{})
+  v.frame(g,.1)
+  assert.ok(marks.every(m=>!m.zone.visible))
+  b.state='weak'
+  g.wound(b,1e5,g.p,true)
+  if(g.heart)g.step(.016,{})
+  g.finale=finale(b,false)
+  for(let j=0;j<15;j++){
+   advanceFinale(g,.1,false)
+   v.frame(g,.1);checkTransforms(v)
+  }
+  assert.equal(g.finale,null)
+  assert.ok(!v.defeats.bossFalling)
+ }
+ v.reset();v.frame(new Game(),.016);checkTransforms(v)
+ assert.ok(marks.every(m=>!m.zone.visible))
+})

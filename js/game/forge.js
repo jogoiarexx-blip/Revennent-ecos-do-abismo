@@ -1,3 +1,4 @@
+import {telegraph,resolveSpecial} from './boss.js'
 import {canWindUp,approach} from './tactics.js'
 import {Game,areas,base,angle,dist,clamp,facing} from './game.js'
 import {Garden} from './garden.js'
@@ -165,10 +166,11 @@ export class Forge extends Game{
  bossStep(dt){
   let b=this.boss,p=this.p
   if(!b)return
-  b.flash-=dt;b.t-=dt;b.open=max(0,b.open-dt)
+  b.flash-=dt;b.t-=dt;b.open=max(0,b.open-dt);resolveSpecial(this,b);if(this.done)return
+
   let phase=b.hp<=433?3:b.hp<=866?2:1
   if(phase>b.phase){
-   b.phase=phase;b.state='change';b.t=1.45;b.n=0;b.open=0
+   b.phase=phase;b.state='change';b.t=1.45;b.n=0;b.open=0;telegraph(this,b,anvils)
    this.emit('say',phase===2?'As esteiras despertaram. Saia das faixas vermelhas.':'O núcleo está aberto até o fim!');return
   }
   if(b.t>0)return

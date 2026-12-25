@@ -1,3 +1,4 @@
+import {telegraph,resolveSpecial} from './boss.js'
 import {flight,airAction,airborneHit,launchable,holdStrike,names} from './aerial.js'
 import {canWindUp,approach,evade,salvo} from './tactics.js'
 import {stride} from './motion.js'
@@ -166,7 +167,7 @@ export class Game{
   return true
  }
  reward(key,n,id,place){
-  if(this.stress||!this.arsenal.credit(key,n,id))return
+  if(this.drill||this.stress||!this.arsenal.credit(key,n,id))return
   const recent=this.lastDrop&&this.time-this.lastDrop.at<.8
   this.lastDrop={at:this.time,n,id,total:n+(recent?this.lastDrop.total:0)}
   this.pulse('gold',place,1,{fragments:n})
@@ -418,9 +419,10 @@ export class Game{
  }
  bossStep(dt){
  const b=this.boss,p=this.p;if(!b||b.hp<=0)return
- b.flash-=dt;b.t-=dt
+ b.flash-=dt;b.t-=dt;resolveSpecial(this,b);if(this.done)return
+
  if(b.hp<=440&&b.phase===1){
- b.phase=2;b.n=0;b.state='change';b.t=2.3;b.shots=[];this.limit(p);this.emit('say','A maré subiu! Fique no cais central.');this.pulse('fall',b);return
+ b.phase=2;b.n=0;b.state='change';b.t=2.3;b.shots=[];this.limit(p);telegraph(this,b);this.emit('say','A maré subiu! Fique no cais central.');this.pulse('fall',b);return
  }
  if(b.t>0)return
  if(b.state==='wind'){

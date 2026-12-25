@@ -1,3 +1,4 @@
+import {telegraph,resolveSpecial} from './boss.js'
 import {Game,areas,base,angle,dist,facing,clamp} from './game.js'
 import {Garden} from './garden.js'
 import {canWindUp,approach,evade} from './tactics.js'
@@ -147,7 +148,7 @@ export class Fortress extends Game{
    dmg=min(f.hp-floor,dmg*(f.state==='weak'||f.state==='guard'?1.4:.58))
    super.wound(f,dmg,src,true,stun)
    if(floor&&f.hp===floor){
-    f.phase++;f.n=0;f.state='change';f.t=1.24;this.pulse('gold',f)
+    f.phase++;f.n=0;f.state='change';f.t=1.24;this.pulse('gold',f);telegraph(this,f)
    }
    return
   }
@@ -163,7 +164,8 @@ export class Fortress extends Game{
  }
  bossStep(dt){
   const b=this.boss,p=this.p
-  b.t-=dt*(this.slow?.8:1);b.flash-=dt;b.run=0
+  b.t-=dt*(this.slow?.8:1);resolveSpecial(this,b);if(this.done)return
+  b.flash-=dt;b.run=0
   if(b.state==='rest'){
    b.dir=angle(b,p)
    if(dist(b,p)>3.3){

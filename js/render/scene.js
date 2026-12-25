@@ -877,6 +877,31 @@ function warning(scene,r,angle=tau){
  return g
 }
 
+// Três discos reutilizados em todas as arenas. O anel interno marca
+// a contagem regressiva e o externo fica sobre a borda da colisão.
+function phaseMarks(view,b){
+ const attack=b?.state==='change'&&b.special
+ if(!attack&&!view.marks)return
+ if(!view.marks)view.marks=Array.from({length:3},()=>{
+  const zone=warning(view.scene,1)
+  const clock=arc(zone,1,tau,0xfff7bc)
+  clock.position.y=.023
+  return {zone,clock}
+ })
+ for(let i=0;i<3;i++){
+  const {zone,clock}=view.marks[i],o=attack&&attack.spots[i]
+  zone.visible=!!o
+  if(!o)continue
+  const q=unit(1-b.t/attack.duration)
+  zone.position.set(o.x,.17,-o.s)
+  zone.scale.setScalar(o.r)
+  zone.children[0].material.opacity=.19+.33*q
+  zone.children[1].children[0].material.color.setHex(attack.style.color)
+  zone.children[1].children[0].material.opacity=.94
+  clock.visible=!view.low&&!view.reduced
+  clock.scale.setScalar(.06+.74*q)
+ }
+}
 export class View {
  constructor(container){
  const canvas=document.createElement('canvas')
@@ -1102,7 +1127,10 @@ export class View {
  }
  frame(g,dt){
  let t=this.t+=dt,p=g.p,e=g.e,b=g.heart||g.fortress||g.garden||g.forge||g.archive?null:g.boss,cam=this.camera,cs=cam.aspect,tree=!!g.boss?.tree
- this.defeats.step(dt,this.reduced)
+ const shot=g.finale
+ const cut=shot&&!shot.reduced?ease(shot.age/.42)*(1-ease((shot.age-.91)/.53)):0
+ this.defeats.step(shot&&!shot.reduced?dt*.52:dt,this.reduced)
+ phaseMarks(this,g.boss)
  const falling=this.defeats.bossFalling
  if(g.garden&&falling)tree=true
  this.vaults(g,t)
@@ -1188,12 +1216,18 @@ export class View {
  let branch=g.cache&&abs(p.s-g.cache.s)<2.35&&Math.sign(g.cache.x)*p.x>g.cache.edge-.65
  if(branch){high=max(high,6);intro=0;mid=p.s+1.65}
  let target=new V(p.x*(branch?1:tree?.57:b?.41:battle?.78:.86),high+far,-p.s+offset+far*.6)
+ if(cut){
+  const orbit=.68*shot.age-.48
+  target.lerp(new V(shot.x+sin(orbit)*10,shot.height+5.6+far,-shot.s+cos(orbit)*10+far),cut)
+ }
  cam.position.lerp(target,a)
  if(!this.at)this.at=new V()
  if(g.archive&&g.boss&&!g.crossing)target.x=p.x*.76+g.boss.x*.24
  const aimX=g.archive&&g.boss&&!g.crossing?target.x:p.x*(branch?1:tree?.53:b?.46:.91)
  const lift=!this.reduced&&p.airTarget?p.airTarget.y*.42:0
- this.at.lerp(new V(aimX+focusX,tree?2.05:b?3.14:.85+.97*intro+lift,-mid),a)
+ const look=new V(aimX+focusX,tree?2.05:b?3.14:.85+.97*intro+lift,-mid)
+ if(cut)look.lerp(new V(shot.x,shot.height,-shot.s),cut)
+ this.at.lerp(look,a)
  this.pulseAge+=dt
  if(this.reduced){this.shake=0;this.pulsePower=0}
  const zoom=1+cameraPulse(this.pulseAge,this.pulsePower)
@@ -1219,7 +1253,7 @@ export class View {
  this.scene.fog.density=(g.boss||falling||g.shatter>0)?this.haze*.76:this.haze
  this.water.update(g,cam,this.reduced?t*.24:t)
  const drift=this.reduced?0:t
- const focus=g.boss?.state==='wind'||g.boss?.state==='rings'
+ const focus=g.boss?.special||g.boss?.state==='wind'||g.boss?.state==='rings'
  this.dust.material.opacity=focus?.29:.76
  this.dust.geometry.setDrawRange(0,focus?(this.low?96:240):this.low?240:650)
  this.dust.position.set(sin(drift*.2)*1.7,(g.forge?1.4:.6)*sin(drift*(g.forge?.85:.47)),cos(drift*.4))

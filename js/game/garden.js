@@ -1,3 +1,4 @@
+import {telegraph,resolveSpecial} from './boss.js'
 import {canWindUp,approach,packBusy,salvo} from './tactics.js'
 import {Game,base,clamp,angle,dist,facing,PI,sin,cos,min,max,abs} from './game.js'
 
@@ -212,10 +213,11 @@ export class Garden extends Game{
  bossStep(dt){
   let b=this.boss,p=this.p
   if(!b)return
-  b.flash-=dt;b.t-=dt;b.bloom=max(0,(b.bloom||0)-dt)
+  b.flash-=dt;b.t-=dt;resolveSpecial(this,b);if(this.done)return
+  b.bloom=max(0,(b.bloom||0)-dt)
   let phase=b.hp>733?1:b.hp>366?2:3
   if(phase>b.phase){
-   b.phase=phase;b.state='change';b.n=0;b.t=1.74;b.open=0;b.shield=0;b.flames.fill(0);b.shots=[]
+   b.phase=phase;b.state='change';b.n=0;b.t=1.74;b.open=0;b.shield=0;b.flames.fill(0);b.shots=[];telegraph(this,b)
    this.emit('say',phase===2?'As máscaras chamam os mastins.':'As raízes vão fechar partes da arena.')
    this.pulse('fall',b);return
   }

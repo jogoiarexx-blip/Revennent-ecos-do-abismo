@@ -1,3 +1,4 @@
+import {telegraph,resolveSpecial} from './boss.js'
 import {canWindUp,approach} from './tactics.js'
 import {Game,areas,base,dist,angle,clamp,facing} from './game.js'
 import {Garden} from './garden.js'
@@ -219,7 +220,7 @@ export class Archive extends Game{
     f.state='change';this.crossing=20;this.support=false;this.e={cd:0}
     this.emit('say','O Leviatã ficou preso. Revele o dorso com o Véu!')
    }else if(f.hp===460&&f.phase===2){
-    f.phase=3;f.state='change';f.t=1.45;f.n=0;f.x=0;f.s=193
+    f.phase=3;f.state='change';f.t=1.45;f.n=0;f.x=0;f.s=193;telegraph(this,f)
     this.emit('say','O olho vai se abrir. Espere o feixe fixar e saia do cone.')
    }
    return
@@ -239,7 +240,8 @@ export class Archive extends Game{
    }
    return
   }
-  b.flash-=dt;b.t-=dt*(this.slow?.8:1)
+  b.flash-=dt;b.t-=dt*(this.slow?.8:1);resolveSpecial(this,b);if(this.done)return
+
   if(b.state==='wind'&&b.type==='gaze'&&b.t>.92)b.dir=angle(b,p)
   if(b.t>0)return
   if(b.state==='wind'){

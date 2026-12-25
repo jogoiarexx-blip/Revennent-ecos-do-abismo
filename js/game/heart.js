@@ -1,3 +1,4 @@
+import {telegraph,resolveSpecial} from './boss.js'
 import {Game,areas,base,angle,dist,clamp} from './game.js'
 import {Garden} from './garden.js'
 
@@ -137,7 +138,7 @@ export class Heart extends Game{
   if(f.state!=='weak'||f.phase===1)return
   super.wound(f,f.phase===2?min(f.hp-800,dmg):dmg,src,true)
   if(f.phase===2&&f.hp===800){
-   f.phase=3;f.n=0;f.state='change';f.t=1.5
+   f.phase=3;f.n=0;f.state='change';f.t=1.5;telegraph(this,f)
    this.pulse('gold',f);this.emit('say','Corra para a faixa dourada na contração.')
   }
  }
@@ -158,7 +159,8 @@ export class Heart extends Game{
  }
  bossStep(dt){
   const b=this.boss,p=this.p
-  b.t-=dt*(this.slow?.72:1);b.flash-=dt
+  b.t-=dt*(this.slow?.72:1);resolveSpecial(this,b);if(this.done)return
+  b.flash-=dt
   if(b.state==='rings'){
    const age=4.5-max(0,b.t)
    b.rings=[age*6,(age-1.5)*6]

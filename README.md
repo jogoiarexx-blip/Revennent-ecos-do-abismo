@@ -1,6 +1,6 @@
 # Revennent • Ecos do Abismo
 
-Jogo de ação 3D em Three.js. A versão 0.8.9 inclui o Porto de Namar, os Jardins Funerários, as Forjas do Abismo, o Arquivo Inferior, a Fortaleza do Abismo e o Coração do Abismo. Iram pode gravar dois segundos de movimento e um golpe para projetar um Eco, ativar mecanismos e atacar junto com ele.
+Jogo de ação 3D em Three.js. A versão 0.9.0 inclui o Porto de Namar, os Jardins Funerários, as Forjas do Abismo, o Arquivo Inferior, a Fortaleza do Abismo e o Coração do Abismo. Iram pode gravar dois segundos de movimento e um golpe para projetar um Eco, ativar mecanismos e atacar junto com ele.
 
 [Leia o GDD completo, versão 1.2](docs/GDD-Ecos-do-Abismo.md). O documento descreve a campanha planejada. O protótipo condensa os seis capítulos em percursos curtos. Os tempos de campanha do GDD são metas de produção.
 
@@ -13,6 +13,23 @@ Jogo de ação 3D em Three.js. A versão 0.8.9 inclui o Porto de Namar, os Jardi
 - `css/` contém os estilos. Imagens, texturas e fontes ficam em `assets/`.
 - `vendor/three/` contém o Three.js local. As licenças ficam em `licenses/`.
 - `tests/` reúne os testes, incluindo a verificação dos caminhos relativos do Pages.
+
+## Chefes na versão 0.9.0
+
+Em **Pausa → Treinar chefes**, escolha um dos seis adversários para jogar a última fase da luta. O treino usa uma cópia do arsenal. Vitória e derrota permitem repetir, avançar ao próximo chefe ou voltar à seleção. A campanha mantém a vida, a posição e os Ecos.
+
+Nas mudanças de fase, observe a barra abaixo da vida do chefe. O ataque atinge os círculos marcados quando a barra se esgota. Saia das marcas, esquive ou salte no momento do impacto. Mesmo em círculos sobrepostos, o ataque só acerta uma vez.
+
+| Chefe | Ataque | Como escapar |
+| --- | --- | --- |
+| Vigia das Marés | Ressaca | Saia de lado. |
+| Mãe das Raízes | Espinhos | Avance ou recue. |
+| Ferreiro sem Rosto | Fundição | Saia de perto das três bigornas. |
+| Leviatã de Vidro | Refração | Cruze a diagonal marcada. |
+| Arconte Veyr | Veredito | Recue para fora do alcance de Veyr. |
+| Voz do Coração | Sístole | Afaste-se do núcleo e da sua posição inicial. |
+
+A cena de vitória permite pular com **E**, **Esc**, **RB** ou o botão **Pular cena**. Desligue **Tremor da câmera** nas opções para uma cena mais curta, sem o movimento de aproximação. Os objetivos após cada luta permanecem os mesmos.
 
 ## Combos aéreos na versão 0.8.9
 

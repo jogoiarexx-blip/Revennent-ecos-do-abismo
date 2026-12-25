@@ -200,3 +200,16 @@
 #combat #follow.charged{color:#ffe399;border-color:#ffbd59;background:linear-gradient(90deg,#48281644,#3b210cf2)}
 #combat #follow.charged i{box-shadow:0 0 7px #ffc76a}
 .comboPractice #move,.comboPractice #abilities button:not(.light,.heavy){display:none}
+
+/* O contorno permanece no raio real até o impacto. */
+#bossInfo[data-state=special]{--signal:#ffd086;background:linear-gradient(90deg,transparent,#36121df5 14% 86%,transparent);border-block:1px solid;border-image:linear-gradient(90deg,transparent,#ffb458,transparent) 1}
+#bossInfo[data-state=special] #warning{color:#ffdfaa}
+#bossInfo[data-state=special] #windup{height:4px}
+#bossInfo[data-state=special] #windup i{background:linear-gradient(90deg,#ff703a,#ffe09b)}
+#climax{position:absolute;inset:0;pointer-events:none;border-block:6vh solid #030b10e8;background:linear-gradient(#040b1177,transparent 34% 61%,#040c15cf);text-align:center;color:#fff1c9;text-shadow:0 2px 5px #000}
+#climax small,#climax strong{display:block}
+#climax small{margin-top:3vh;text-transform:uppercase;color:var(--tone);letter-spacing:.2em;font-size:clamp(12px,1.2vw,19px)}
+#climax strong{font-weight:400;line-height:1.2;font-size:clamp(24px,min(4vw,7vh),58px)}
+#climax strong::after{content:'';display:block;width:min(44vw,420px);height:1px;margin:1.1vh auto;background:linear-gradient(90deg,transparent,var(--tone),transparent)}
+.cinema #hud>:not(#climax,#act),.cinema #tools{display:none!important}
+.cinema #hud #act{bottom:8%;background:#07141dd9;color:#ffdfab;font-size:clamp(13px,1.2vw,18px)}

@@ -1,3 +1,4 @@
+import {profile} from './game/boss.js'
 import {warnings as voice} from './game/heart.js'
 import {warnings} from './game/fortress.js'
 import {liveFires} from './game/garden.js'
@@ -13,11 +14,16 @@ export const ratio=(hp,max)=>max>0?Math.max(0,Math.min(1,hp/max)):0
 export function bossStatus(g){
  const b=g.boss
  const attacks=b.voice?voice:b.archon?warnings:b.tree?roots:b.glass?calls:b.smith?signals:tide
- const name=b.voice?'Voz do Coração':b.archon?'Arconte Veyr':b.tree?'Mãe das Raízes':b.glass?'Leviatã de Vidro':b.smith?'Ferreiro sem Rosto':'Vigia das Marés'
+ const name=profile(b).name
  const hp=ratio(b.hp,b.max)
  const phase='Fase '+['','I','II','III'][b.phase]
  let state='idle',text='',progress=0
- if(g.crossing){
+ if(b.special&&b.state==='change'){
+  const {style,duration}=b.special
+  state='special'
+  text=style.move+' • '+style.hint
+  progress=ratio(b.t,duration)
+ }else if(g.crossing){
   text='Travessia • '+seconds(g.crossing)
   progress=ratio(g.crossing,20)
  }else if(b.open>0||b.state==='weak'||b.state==='open'){

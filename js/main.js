@@ -1,3 +1,5 @@
+import {bosses,finale,advanceFinale} from './game/boss.js'
+import {duel} from './game/duels.js'
 import {Practice,FinishPractice,ComboPractice} from './game/practice.js'
 import {paths,skillPlan} from './game/skills.js'
 import {Heart,validHeart} from './game/heart.js'
@@ -61,7 +63,7 @@ function tools(){
  let list=mode==='game'?[['pause','Pausar',pause]]:[[config.audio?'sound':'mute',config.audio?'Desligar som':'Ligar som',()=>{config.audio=!config.audio;apply();begin();sound('open')}]]
  if(mode!=='game'&&(document.fullscreenEnabled||document.webkitFullscreenEnabled))list.push([full?'shrink':'expand',full?'Sair da tela cheia':'Tela cheia',async()=>{try{if(full)await(document.exitFullscreen?.()||document.webkitExitFullscreen?.());else await(document.documentElement.requestFullscreen?.()||document.documentElement.webkitRequestFullscreen?.())}catch{}}])
  if(mode==='game'&&lesson)list.unshift(['outfit',lesson.exit,endPractice])
- if(mode==='game'&&!game?.stress)list.unshift(['outfit','Arsenal',()=>inventory(resume)])
+ if(mode==='game'&&!lesson&&!game?.stress)list.unshift(['outfit','Arsenal',()=>inventory(resume)])
  $('tools').replaceChildren()
  for(let [ico,label,fn] of list){let b=document.createElement('button');b.innerHTML=icon(ico);b.setAttribute('aria-label',label);b.title=label;b.onclick=fn;$('tools').append(b)}
 }
@@ -165,18 +167,30 @@ function controls(back,tab=config.touch?'touch':'pc'){
 }
 // Guarde a partida inteira, inclusive combates e enigmas em andamento.
 let lesson=null
-function practice(id,restore){
+function bossMenu(){
+ const items=bosses.map((style,i)=>[style.name,()=>practice('duel',bossMenu,i)])
+ panel('TREINO  ·  SEM CUSTO','Treinar chefes','<p>Enfrente a última fase. Saia das marcas ou salte antes do impacto. O treino não altera sua jornada nem rende Ecos.</p>',[...items,['Voltar à pausa',pause]],pause,'pause')
+}
+function duelResult(){
+ const win=game.done!=='dead'
+ const next=()=>{lesson.round=(lesson.round+1)%bosses.length;runPractice()}
+ panel('TREINO  ·  '+bosses[lesson.round].name,win?'Vitória no treino':'Iram caiu',
+  '<p>'+bosses[lesson.round].move+' • '+bosses[lesson.round].hint+'.</p>',
+  [['Repetir luta',()=>runPractice()],['Próximo chefe',next],[lesson.exit,endPractice]],endPractice,'pause')
+}
+function practice(id,restore,round=0){
  const finish=id==='finish',combo=id==='combo'
- lesson={id,restore,game,bannerTime,noticeTime,shieldTime,hitPause,finish,combo,round:0,
-  exit:finish||combo?'Voltar à pausa':'Voltar às habilidades'}
- $('app').classList.add('practice')
+ lesson={id,restore,game,bannerTime,noticeTime,shieldTime,hitPause,finish,combo,round,duel:id==='duel',
+  exit:id==='duel'?'Escolher chefe':finish||combo?'Voltar à pausa':'Voltar às habilidades'}
+ $('app').classList.toggle('practice',!lesson.duel)
  $('app').classList.toggle('finishing',finish)
  $('app').classList.toggle('comboPractice',combo)
- runPractice(!finish)
+ runPractice(!finish&&!lesson.duel)
 }
 function runPractice(demo=false){
  $('app').classList.toggle('demonstrating',demo)
- if(lesson.finish)game=new FinishPractice(arsenal,lesson.round,emit)
+ if(lesson.duel)game=duel(lesson.round,arsenal,config.easy,emit)
+ else if(lesson.finish)game=new FinishPractice(arsenal,lesson.round,emit)
  else if(lesson.combo)game=new ComboPractice(arsenal,demo,emit)
  else game=new Practice(arsenal,lesson.id,demo,emit)
  bannerTime=noticeTime=shieldTime=hitPause=0
@@ -232,11 +246,14 @@ function confirmRetry(){
  panel('PONTO DE CONTROLE','Reiniciar trecho?','<p>Você voltará ao último ponto de controle. Os itens e as melhorias do arsenal serão mantidos.</p>',[['Cancelar',pause],['Reiniciar',retry]],pause)
 }
 function pause(){
- if(!game||game.done||loading)return
+ if(!game||game.done||loading||game.finale)return
+ if(lesson?.duel)return panel('TREINO  ·  SEM CUSTO',bosses[lesson.round].name,
+  '<p>Última fase • '+bosses[lesson.round].hint+'.</p>',
+  [['Retomar',resume],['Repetir luta',()=>runPractice()],[lesson.exit,endPractice]],resume,'pause')
  if(lesson)return panel('TREINO  ·  SEM CUSTO',game.skill.name,'<p>'+game.skill.detail+'</p>',
   [['Retomar',resume],['Tentar do início',()=>runPractice()],lesson.finish?['Próxima finalização',nextFinish]:['Ver demonstração',()=>runPractice(true)],[lesson.exit,endPractice]],resume,'pause')
  if(game.visit)return panel('EXPLORAÇÃO',game.visit.name,'<p>A jornada está pausada. Tudo que encontrar aqui vai para o arsenal.</p>',[['Continuar explorando',resume],['Voltar à jornada',returnToJourney],['Controles',()=>controls(pause)]],resume,'pause')
- panel(game.heart?'O CORAÇÃO DO ABISMO':game.fortress?'FORTALEZA DO ABISMO':game.archive?'ARQUIVO INFERIOR':game.forge?'FORJAS DO ABISMO':game.garden?'JARDINS FUNERÁRIOS':'PORTO DE NAMAR','Jogo pausado',pauseSummary(game),[['Retomar',resume],...(!game.stress?[['Arsenal',()=>inventory(pause)],['Habilidades',()=>inventory(pause,3)],['Treinar combos aéreos',()=>practice('combo',pause)],['Treinar finalizações',()=>practice('finish',pause)]]:[]),['Controles',()=>controls(pause)],['Opções',()=>options(pause)],['Reiniciar trecho',confirmRetry],['Menu principal',home]],resume,'pause')
+ panel(game.heart?'O CORAÇÃO DO ABISMO':game.fortress?'FORTALEZA DO ABISMO':game.archive?'ARQUIVO INFERIOR':game.forge?'FORJAS DO ABISMO':game.garden?'JARDINS FUNERÁRIOS':'PORTO DE NAMAR','Jogo pausado',pauseSummary(game),[['Retomar',resume],...(!game.stress?[['Arsenal',()=>inventory(pause)],['Habilidades',()=>inventory(pause,3)],['Treinar chefes',bossMenu],['Treinar combos aéreos',()=>practice('combo',pause)],['Treinar finalizações',()=>practice('finish',pause)]]:[]),['Controles',()=>controls(pause)],['Opções',()=>options(pause)],['Reiniciar trecho',confirmRetry],['Menu principal',home]],resume,'pause')
 }
 function resume(){
  $('app').classList.remove('armory');mode='game';page='';$('overlay').hidden=true;clearInput();buttons=[];tools();clock=performance.now();renderedAt=measureSince=clock;frames=0;resolution.streak=0;acc=0;ignoreUntil=clock+100
@@ -285,6 +302,10 @@ function emit(id,val){
  if(id==='say')notice(val)
  if(id==='fx'){
   if(config.impacts)impacts.add(val)
+  if(val.kind==='fall'&&val.other?.defeated?.phase){
+   game.finale=finale(val.other.defeated,config.reduced)
+   clearInput()
+  }
   view.fx(val)
   if(!val.other?.finish)sound(val.kind)
   if(!view.reduced&&(val.kind==='crush'||val.kind==='sever'))hitPause=val.kind==='crush'?.084:.062
@@ -312,7 +333,7 @@ function emit(id,val){
  if(id==='memory')panel('POMAR PETRIFICADO','A voz de Nara','<p>“Iram, o Conselho mandou gravar meu nome numa pedra. Raspei as letras e escondi o mapa do outro lado da árvore. Siga o canal até as forjas.”</p>',[['Guardar a memória',resume]],resume)
  if(id==='shrine')choose()
  if(id==='epilogue')epilogue(game)
- if(id==='finish'){$('overlay').hidden=true;sound(val==='won'?'won':'fall');mode='ending';clearInput();setTimeout(finish,860)}
+ if(id==='finish'&&!game.finale){$('overlay').hidden=true;sound(val==='won'?'won':'fall');mode='ending';clearInput();setTimeout(finish,860)}
 }
 async function start(data,stress=false,fresh=false){
  if(loading)return
@@ -334,7 +355,7 @@ async function start(data,stress=false,fresh=false){
  finally{loading=false;$('shade').hidden=true}
 }
 function objective(g){
- if(lesson)return g.instructions(config.touch?'touch':pad.x!==undefined?'pad':'keyboard')
+ if(lesson&&!lesson.duel)return g.instructions(config.touch?'touch':pad.x!==undefined?'pad':'keyboard')
  const p=g.p,e=g.e,t=config.touch,m=(a,b)=>t?b:a
  const c=g.cache
  if(g.visit&&(g.returnPrompt||g.interact==='Voltar à jornada'))return [g.visit.name,'Recompensa guardada no arsenal.']
@@ -413,7 +434,21 @@ const rageButton=document.querySelector('#abilities .rage'),ashButton=document.q
 const floaters=[...$('floaters').children],mission=document.querySelector('.mission')
 function label(node,value){if(node.textContent!==value)node.textContent=value}
 function draw(dt){
- let g=game,p=g.p,b=g.boss,e=g.e;noticeTime-=dt;shieldTime-=dt;bannerTime-=dt
+ let g=game,p=g.p,b=g.boss,e=g.e
+ const shot=g.finale,title=$('climax'),hidden=!shot
+ if(title.hidden!==hidden){
+  title.hidden=hidden
+  if(shot)title.style.setProperty('--tone','#'+shot.style.color.toString(16).padStart(6,'0'))
+  $('app').classList.toggle('cinema',!!shot)
+ }
+ if(shot){
+  label(title.firstElementChild,shot.style.name)
+  label(title.lastElementChild,shot.style.end)
+  $('act').hidden=false
+  label($('act'),(config.touch?'':pad.x!==undefined?'[RB]  ':'[E]  ')+'Pular cena')
+  return
+ }
+ noticeTime-=dt;shieldTime-=dt;bannerTime-=dt
  label($('hpText'),'Vida  '+Math.ceil(p.hp)+' / '+g.hpmax)
  label($('manaText'),'Essência  '+Math.floor(p.mana))
  $('hud').classList.toggle('critical',p.hp<=g.hpmax*.25)
@@ -457,16 +492,16 @@ function draw(dt){
   }
  }
  label($('echoState'),!g.counter?'':e.rec?'Gravando  '+(2-e.age).toFixed(1)+' s':e.ghost?'Eco ativo  '+Math.ceil(5-e.play)+' s':e.frames?'Projetar  '+Math.ceil(e.ttl)+' s':e.cd>0?'Eco em '+Math.ceil(e.cd)+' s':'Eco disponível')
- $('banner').style.opacity=bannerTime>0?1:0;$('notice').hidden=noticeTime<=0
+ $('banner').style.opacity=bannerTime>0?1:0;$('notice').hidden=noticeTime<=0||!!b?.special
  let [task,tip]=objective(g)
- label($('area'),lesson?g.skill.name:g.bridge?'Ponte das raízes':areas[g.stage]);label($('goal'),task)
- label($('guide'),lesson?'':tip)
+ label($('area'),lesson&&!lesson.duel?g.skill.name:g.bridge?'Ponte das raízes':areas[g.stage]);label($('goal'),task)
+ label($('guide'),lesson&&!lesson.duel||b?.special?'':tip)
  if(lesson)label($('lessonTip'),tip)
  $('bossInfo').hidden=!b;mission.hidden=!!b
  if(b){
   const status=bossStatus(g)
   label($('bossName'),status.name)
-  label($('phase'),status.phase)
+  label($('phase'),(g.drill?'Treino · ':'')+status.phase)
   label($('bossPct'),Math.ceil(status.hp*100)+'%')
   label($('warning'),status.text)
   if($('bossInfo').dataset.state!==status.state)$('bossInfo').dataset.state=status.state
@@ -483,7 +518,7 @@ function draw(dt){
   $('drop').dataset.at=g.lastDrop.at+'-'+g.arsenal.coins;$('drop').innerHTML=icon('fragment')+'+'+g.lastDrop.total+' Ecos · '+g.arsenal.coins
  }
  if(lesson)mission.classList.toggle('mastered',!!g.result)
- const what=lesson&&!lesson.finish?(g.demo?'Pular demonstração':'Repetir treino'):g.interact
+ const what=lesson&&!lesson.duel&&!lesson.finish?(g.demo?'Pular demonstração':'Repetir treino'):g.interact
  $('act').hidden=!what
  label($('act'),(config.touch?'':pad.x!==undefined?'[RB]  ':'[E]  ')+what)
  const target=what?.startsWith('Finalizar')?g.finisher:null
@@ -513,6 +548,10 @@ function choice(key){
 window.addEventListener('keydown',e=>{
  if(loading)return
  if(mode==='game'){
+ if(game.finale){
+  if(e.code==='KeyE'||e.code==='Escape'){e.preventDefault();if(!e.repeat)pressed.act=true}
+  return
+ }
  if(map[e.code]||e.code==='Escape')e.preventDefault()
  if(e.repeat)return
  if(lesson&&['KeyH','KeyI'].includes(e.code))endPractice()
@@ -553,7 +592,16 @@ function readPad(){
  let names=['jump','dodge','light','heavy','guard','act','echo','pull','inventory','pause','','veil','up','down','ash','rage','left','right']
  names.forEach((n,i)=>{if(n)pad[n]=pressedAt(i)})
  if(mode==='game'){
- for(let n of names)if(n&&pad[n]&&!lastPad[n]){if(n==='pause')pause();else if(n==='inventory'&&lesson)endPractice();else if(n==='inventory'&&!game.stress)inventory(resume);else pressed[n]=true}
+ for(const n of names){
+  if(!n||!pad[n]||lastPad[n])continue
+  if(game?.finale){
+   if(n==='act'||n==='pause')pressed.act=true
+  }else if(n==='pause')pause()
+  else if(n==='inventory'&&lesson)endPractice()
+  else if(n==='inventory'&&!game.stress)inventory(resume)
+  else pressed[n]=true
+  if(mode!=='game')break
+ }
  }else if(mode!=='ending'&&!loading){
  let action=pad.jump?'select':pad.dodge||pad.pause?'back':pad.up||pad.s>.6?'up':pad.down||pad.s<-.6?'down':null
  if(action&&action!==padSelect)choice(action)
@@ -566,6 +614,15 @@ function simulate(t){
  let dt=Math.min(.12,Math.max(0,(t-clock)/1000));clock=t
  readPad()
  if(mode==='game'&&!loading){
+ if(game.finale){
+  if(advanceFinale(game,dt,pressed.act)){
+   clearInput();hitPause=acc=0;view.defeats.reset()
+   draw(0)
+   if(game.drill)duelResult()
+   else if(game.done==='won'){sound('won');finish()}
+  }
+  return
+ }
  let heldTime=Math.min(hitPause,dt)
  hitPause-=heldTime
  acc+=dt-heldTime
@@ -573,8 +630,10 @@ function simulate(t){
  let input={x:touch.x+(pad.x||0)+Number(!!(held.right||pad.right))-Number(!!(held.left||pad.left)),s:touch.s+(pad.s||0)+Number(!!(held.up||pad.up))-Number(!!(held.down||pad.down)),guard:held.guard||touch.guard||pad.guard,heavy:held.heavy||touch.heavy||pad.heavy,press:t<ignoreUntil?{}:pressed}
  if(lesson?.finish){
   if(input.press.act&&game.result&&!game.p.action){nextFinish();break}
- }else if(lesson&&(game.finished||input.press.act)){runPractice();break}
+ }else if(lesson&&!lesson.duel&&(game.finished||input.press.act)){runPractice();break}
  game.step(1/60,input);pressed={};acc-=1/60
+ if(game.finale){draw(0);break}
+ if(game.drill&&game.done){duelResult();break}
  let p=game.p,step=Math.floor(p.step/Math.PI)
  if(step!==lastStep&&p.run&&p.y===0&&p.dodge===0)sound(!game.heart&&!game.fortress&&!game.garden&&width(p.s)<4?'plank':'step')
  lastStep=step
@@ -761,7 +820,7 @@ function inventory(back,tab=0,sel=0,msg='',ownedOnly=false){
    list+='<div class="gearRow compact">'+row('blade',gear[k].name,v,a.owned.has(k)?'Obtido':'—')+'</div>'
  }
  const stats=tab===3?'<div class="armStats"><span>'+icon('sigil')+a.skills.size+' / 9 aprendidas</span><span>'+icon('fragment')+'Saldo compartilhado com a Forja</span></div>':'<div class="armStats"><span>'+icon('blade')+'Elos '+Math.round(a.damage*100)+'%</span><span>'+icon('hook')+a.chain+' golpes</span><span>'+icon('rageRune')+a.seconds+' s de Fúria</span></div>'
- const title='<div class="armTitle"><div><small>ECOS DO ABISMO &nbsp; · &nbsp; V0.8.9</small><h2>'+(tab===3?'Habilidades':'Arsenal')+'</h2></div><div class="wallet">'+icon('fragment')+'<div>'+a.coins+'<em>Fragmentos de Eco</em></div></div></div>'
+ const title='<div class="armTitle"><div><small>ECOS DO ABISMO &nbsp; · &nbsp; V0.9.0</small><h2>'+(tab===3?'Habilidades':'Arsenal')+'</h2></div><div class="wallet">'+icon('fragment')+'<div>'+a.coins+'<em>Fragmentos de Eco</em></div></div></div>'
  const body='<div class="portraitControls">'+exit+rotate+'</div><div class="armSheet">'+title+stats+'<div class="armTabs">'+tabs+'</div><div class="armBody">'+list+'</div><div role="status" class="armHint '+(msg?'response':'')+'">'+(arsenalFailed?'O navegador bloqueou a gravação. Progresso apenas nesta sessão.':msg||hint)+'</div></div>'
  app.classList.add('armory')
  panel('','','',[],close,'arsenal')
