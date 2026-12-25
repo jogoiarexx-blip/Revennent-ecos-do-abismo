@@ -26,6 +26,9 @@ export function bossStatus(g){
  }else if(b.state==='wind'||b.state==='fire'){
   state='danger'
   text=attacks[b.type]||'Prepare-se'
+  if(b.archon&&b.type==='vow')text='Juramento '+((b.swings||0)+1)+'/3 • Apare ou recue'
+  if(b.smith&&b.type==='double')text='Martelada '+(b.second?2:1)+'/2 • Apare ou esquive'
+  if(b.smith&&b.type==='breath')text='Sopro '+((b.pulses||0)+1)+'/3 • Saia do cone'
   progress=ratio(b.t,b.state==='fire'?.73:b.period)
  }else if(b.state==='chain'){
   state='open'

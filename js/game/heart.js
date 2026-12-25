@@ -151,6 +151,9 @@ export class Heart extends Game{
   b.type=type;b.state='wind';b.t=b.period=duration[type]
   b.dir=angle(b,p);b.aim={x:p.x,s:p.s}
   b.safe=b.n%4<2?-PI/2:PI/2
+  // Mesmo na borda, a faixa dourada precisa estar ao alcance durante o aviso.
+  if(type==='crush'&&dist(p,b)>8&&cos(b.dir-b.safe)<.5)
+   b.safe=b.dir+(b.safe>0?1:-1)*PI/3
   this.emit('sound','warn')
  }
  bossStep(dt){
@@ -169,7 +172,9 @@ export class Heart extends Game{
   if(b.t>0)return
   if(b.state!=='wind'){
    const list=cycles[b.phase]
-   this.wind(list[b.n++%list.length]);return
+   let type=list[b.n++%list.length]
+   if(!this.easy&&type==='shade'&&dist(b,p)>=8)type='hand'
+   this.wind(type);return
   }
   const d=dist(b,p),u=angle(b,p)-b.dir
   if(b.type==='wave'){

@@ -1,6 +1,6 @@
 # Revennent • Ecos do Abismo
 
-Jogo de ação 3D em Three.js. A versão 0.8.3 inclui o Porto de Namar, os Jardins Funerários, as Forjas do Abismo, o Arquivo Inferior, a Fortaleza do Abismo e o Coração do Abismo. Iram pode gravar dois segundos de movimento e um golpe para projetar um Eco, ativar mecanismos e atacar junto com ele.
+Jogo de ação 3D em Three.js. A versão 0.8.4 inclui o Porto de Namar, os Jardins Funerários, as Forjas do Abismo, o Arquivo Inferior, a Fortaleza do Abismo e o Coração do Abismo. Iram pode gravar dois segundos de movimento e um golpe para projetar um Eco, ativar mecanismos e atacar junto com ele.
 
 [Leia o GDD completo, versão 1.2](docs/GDD-Ecos-do-Abismo.md). O documento descreve a campanha planejada. O protótipo condensa os seis capítulos em percursos curtos. Os tempos de campanha do GDD são metas de produção.
 
@@ -13,6 +13,14 @@ Jogo de ação 3D em Three.js. A versão 0.8.3 inclui o Porto de Namar, os Jardi
 - `css/` contém os estilos. Imagens, texturas e fontes ficam em `assets/`.
 - `vendor/three/` contém o Three.js local. As licenças ficam em `licenses/`.
 - `tests/` reúne os testes, incluindo a verificação dos caminhos relativos do Pages.
+
+## Táticas de combate na versão 0.8.4
+
+- Em Guardião, um guarda comum ou um integrante da Guarda Rubra pode recuar ao perceber um golpe pesado. Apenas um reage por golpe. Ele precisa de espaço livre e continua vulnerável durante a esquiva. Em História, os guardas não esquivam.
+- Inimigos procuram espaço para contornar aliados e os combatentes à distância recuam quando Iram se aproxima. O cálculo do intervalo entre avisos considera a duração restante do Véu. Os avisos de salto e mergulho continuam visíveis até a aterrissagem.
+- Nos Jardins, a Mãe espera os mastins pousarem antes do próximo ataque. O chamado sinaliza só os locais de invocação. O Vigia, a Mãe e o Leviatã ajustam as marcas nas bordas das arenas.
+- Em Guardião, o Ferreiro troca o vapor quando Iram está fora das faixas, Veyr pode encurtar a distância com a investida e a Voz usa a mão contra alvos distantes. O painel conta as marteladas, os pulsos do sopro e os golpes do Juramento.
+- Os valores de dano, vida, recompensas e o formato dos salvamentos foram mantidos.
 
 ## Cenários e iluminação na versão 0.8.3
 

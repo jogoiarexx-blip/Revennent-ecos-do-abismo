@@ -1,4 +1,4 @@
-import {canWindUp} from './tactics.js'
+import {canWindUp,approach,packBusy,salvo} from './tactics.js'
 import {Game,base,clamp,angle,dist,facing,PI,sin,cos,min,max,abs} from './game.js'
 
 export const relic={x:0,s:35},crypt={x:-13.3,s:43},memory={x:13.4,s:87}
@@ -167,20 +167,15 @@ export class Garden extends Game{
   let p=this.p,d=dist(f,p),dir=angle(f,p),dog=f.kind===2
   f.wait-=dt;f.t-=dt;f.flash-=dt;f.run=0
   if(f.knock>0){f.knock-=dt;f.x+=dt*f.dx;f.s+=dt*f.dz}
-  if(this.boss?.state==='wind'&&this.boss.type==='abraço'&&dog){
-   f.mode='recover';f.t=.3;f.y=0;return
-  }
   if(f.mode==='walk'){
    f.dir=dir
-   if(d<(dog?6.6:13)&&f.wait<=0&&canWindUp(this,dog?.87:1.12,f.kind)){
+   if(d<(dog?6.6:13)&&f.wait<=0&&canWindUp(this,dog?.87:1.12,f.kind,f)){
     f.mode='warn';f.t=f.period=dog?.87:1.12
     f.aim=pos(p.x,p.s);this.emit('sound','warn')
    }else{
-    let strafe=(f.ix%2?1:-1)*(dog?.76:1.15),turn=d>(dog?6.5:9)?dir:dir+strafe
-    let speed=dog?3.34:1.83
-    if(!dog&&d<4)turn=dir+PI
-    f.x+=sin(turn)*dt*speed;f.s+=cos(turn)*dt*speed
-    f.run=1;f.step+=dt*9
+    // Mastins cercam sem ocupar a posição do salto. Cantores preservam distância.
+    if(dog)approach(this,f,dir,d,dt,3.34,d<4.8)
+    else approach(this,f,d<4?dir+PI:dir,d,dt,1.83,d>=4&&d<8.5)
    }
   }else if(f.mode==='warn'&&f.t<=0){
    if(dog){f.from=pos(f.x,f.s);f.mode='leap';f.t=.39}
@@ -197,7 +192,7 @@ export class Garden extends Game{
     if(near(f,p,2.25)&&p.y<1.23)this.hurt(f,16,false)
    }
   }else if(f.t<=0&&f.mode!=='warn'){f.mode='walk';f.wait=dog?.75:1.26}
-  if(f.mode!=='leap')for(let o of [...this.foes,p])if(o!==f){
+  if(f.mode!=='leap'&&f.mode!=='warn')for(let o of [...this.foes,p])if(o!==f){
    let a=angle(o,f),l=max(0,1.52-dist(o,f))
    f.x+=sin(a)*l*.51;f.s+=cos(a)*l*.51
   }
@@ -244,7 +239,7 @@ export class Garden extends Game{
   if(b.state==='wind'){
    b.bloom=.64
    if(b.type==='chamado'){
-    for(let i of [-1,1])if(this.foes.filter(o=>o.kind===2).length<2)this.spawn(2,i*4,141)
+    for(const spot of b.shots)this.spawn(2,spot.x,spot.s)
    }else if(b.type==='abraço'){
     if(abs(p.x-b.aim.x)>1.75&&p.y<1.4)this.hurt(b,25,false)
     this.pulse('impact',p)
@@ -261,14 +256,18 @@ export class Garden extends Game{
    }
    b.lastSpots=b.shots;b.state='rest';b.t={lança:1.5,semeadura:2,abraço:2.5,chamado:3}[b.type];b.shots=[]
   }else{
+   if(packBusy(this))return
    let cycle=phase===1?['lança','semeadura']:phase===2?['chamado','lança','abraço','semeadura']:['abraço','lança','semeadura']
    b.type=cycle[b.n++%cycle.length]
    if(b.type==='chamado'&&this.foes.filter(f=>f.kind===2&&f.hp>0).length>=2)b.type=cycle[b.n++%cycle.length]
    if(b.type==='lança'&&dist(b,p)>=19)b.type='semeadura'
    b.state='wind';b.t=b.period={lança:1,semeadura:1.4,abraço:1.5,chamado:2}[b.type]
    b.aim=pos(p.x,p.s);b.dir=angle(b,p)
-   if(b.type==='semeadura')b.shots=[b.aim,pos(p.x-4,p.s+1),pos(p.x+4,p.s-1)]
-   if(b.type==='chamado')b.shots=[pos(-4,141),pos(4,141)]
+   if(b.type==='semeadura')b.shots=salvo(this,b.aim,-1)
+   if(b.type==='chamado'){
+    const survivor=this.foes.find(f=>f.kind===2&&f.hp>0)
+    b.shots=survivor?[pos(survivor.x<0?4:-4,141)]:[pos(-4,141),pos(4,141)]
+   }
    this.emit('sound','boss')
   }
  }

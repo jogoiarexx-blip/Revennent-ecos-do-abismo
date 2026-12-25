@@ -754,7 +754,7 @@ function actor(scene,type){
  let raise=ease(aim*1.47),slam=ease((aim-.79)/.21),sweep=o.type==='braço'
  body.position.y=abs(w)*.071+.015*sin(t*2.7+o.x)-.098*wind-.108*recover-.095*sag-.031*recoil-.16*sidestep
  chest.rotation.set(-.08*o.run+(.45*recoil-.23*sag)+.13*wind-.39*recover+.22*sidestep,
-    .119*w+.62*wind-1.25*cut-.56*recover+.36*recoil,.19*sag-.12*recoil+(o.ix%2?1:-1)*.24*sidestep)
+    .119*w+.62*wind-1.25*cut-.56*recover+.36*recoil,.19*sag-.12*recoil+(o.evadeSide||0)*.24*sidestep)
  if(boss){
   body.position.y=-1.08+sin(t*1.45)*.21-(down?1.58:0)-.52*slam
   chest.rotation.x=down?-.55:o.state==='chain'?-.43:.21*raise-.57*slam
@@ -1553,7 +1553,7 @@ function matriarch(scene){
    let d=(i+1)*1.21
    if(b.type==='lança')obj.position.set(b.x+sin(b.dir)*d,0,-b.s-cos(b.dir)*d)
    if(b.type==='semeadura'){
-    const spot=b.lastSpots[i%3]
+    const spot=b.lastSpots[i%b.lastSpots.length]
     obj.position.set(spot.x+1.27*sin(i*1.23),0,-spot.s+1.27*cos(i*1.23))
    }
    if(b.type==='abraço')obj.position.set(b.aim.x+(i%2?1:-1)*2.26,0,-131-i*1.71)

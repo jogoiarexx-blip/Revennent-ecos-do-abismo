@@ -1,6 +1,6 @@
 import {Game,areas,base,angle,dist,facing,clamp} from './game.js'
 import {Garden} from './garden.js'
-import {canWindUp} from './tactics.js'
+import {canWindUp,approach,evade} from './tactics.js'
 
 const {sin,cos,PI,min,max,abs}=Math
 ;['Escadaria dos falsos deuses','Pátio dos três selos','Passagem das lâminas','Santuário do juramento','Trono do Arconte'].forEach((name,i)=>{areas[25+i]=name})
@@ -114,15 +114,16 @@ export class Fortress extends Game{
   const p=this.p,d=dist(f,p),mage=f.kind===8
   f.run=0;f.flash-=dt;f.t-=dt
   if(f.knock>0){f.knock-=dt;f.x+=f.dx*dt;f.s+=f.dz*dt}
+  if(f.mode!=='walk')f.evadeTime=0
   if(f.mode==='walk'){
    f.dir=angle(f,p)
-   if(d>(mage?9:3)){
-    f.run=1;f.step+=8*dt
-    f.x+=sin(f.dir)*3.65*dt;f.s+=cos(f.dir)*3.65*dt
-   }else if(f.t<=0&&canWindUp(this,mage?1.15:.82)){
+   if(evade(this,f,d,f.dir,dt)){this.limit(f);return}
+   if(d>(mage?9:3))approach(this,f,f.dir,d,dt,3.65)
+   else if(f.t<=0&&canWindUp(this,mage?1.15:.82,f.kind,f)){
     f.mode='warn';f.t=f.period=mage?1.15:.82
     f.aim={x:p.x,s:p.s};this.emit('sound','warn')
-   }
+   }else if(mage&&d<4)approach(this,f,f.dir+PI,d,dt,1.55)
+   else if(!mage&&this.foes.length>1)approach(this,f,f.dir,d,dt,3.65,true)
   }else if(f.mode==='warn'&&f.t<=0){
    if(mage){
     this.pulse('smash',f.aim,0,{ground:true,radius:2.7})
@@ -199,7 +200,12 @@ export class Fortress extends Game{
    b.state='weak';b.t=type==='vow'?1.5:type==='cut'?2.5:2
   }else if(b.state==='rest'){
    const cycle=[null,['vow','charge','guard'],['ring','charge','vow','guard'],['cut','charge','ring','vow']][b.phase]
-   const type=cycle[b.n++%cycle.length]
+   let type=cycle[b.n++%cycle.length]
+   // Aproximação anunciada em vez de um golpe curto fora de alcance.
+   if(!this.easy&&radii[type]&&dist(b,p)>=radii[type]){
+    type='charge'
+    if(cycle[b.n%cycle.length]==='charge')b.n++
+   }
    b.swings=0
    if(type==='guard'){b.state='guard';b.t=2.6}
    else this.wind(b,type)

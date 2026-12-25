@@ -347,7 +347,7 @@ function makeSerpent(root,kit){
   }
   lines.forEach((m,i)=>{
    m.visible=wind&&b.type==='shards'
-   if(m.visible)m.position.set(b.aim.x+A.lineOffsets[i],.13,-terrain)
+   if(m.visible)m.position.set(A.shardX(b,i),.13,-terrain)
   })
   if(!body.visible)return
   const jump=bite.visible?ease((q-.73)/.27):0,open=b?.state==='open'

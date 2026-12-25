@@ -1,4 +1,4 @@
-import {canWindUp} from './tactics.js'
+import {canWindUp,approach} from './tactics.js'
 import {Game,areas,base,angle,dist,clamp,facing} from './game.js'
 import {Garden} from './garden.js'
 const {abs,min,max,sin,cos,PI}=Math
@@ -132,16 +132,17 @@ export class Forge extends Game{
   if(f.mode==='walk'){
    f.dir=angle(f,p)
    if(d>(heavy?2.78:6)){
-    let v=heavy?2.1:3.45;f.x+=sin(f.dir)*dt*v;f.s+=cos(f.dir)*dt*v;f.step+=dt*8;f.run=1
-   }else if(f.t<=0&&canWindUp(this,heavy?1.12:.86)){
+    approach(this,f,f.dir,d,dt,heavy?2.1:3.45)
+   }else if(f.t<=0&&canWindUp(this,heavy?1.12:.86,f.kind,f)){
     f.mode='warn';f.aim={x:p.x,s:p.s};f.t=f.period=heavy?1.12:.86;this.emit('sound','warn')
-   }
+   }else if(!heavy&&d>2.2)approach(this,f,f.dir,d,dt,3.45,true)
   }else if(f.mode==='warn'&&f.t<=0){
    if(!heavy){f.x=f.aim.x;f.s=f.aim.s}
    if(heavy?d<4.2&&facing(f,p)>-.2:dist(f,p)<1.95&&p.y<.65)this.hurt(f,heavy?24:12,!heavy)
-   this.pulse('badslash',f,f.dir);f.mode='recover';f.t=heavy?1.4:1.1
+   this.pulse('badslash',f,f.dir)
+   if(f.mode==='warn'){f.mode='recover';f.t=heavy?1.4:1.1}
   }else if(f.t<=0){f.mode='walk';f.t=.38}
-  for(let o of [p,...this.foes])if(o!==f&&dist(f,o)<1.32){
+  if(f.mode!=='warn')for(let o of [p,...this.foes])if(o!==f&&dist(f,o)<1.32){
    let u=angle(o,f);f.x+=sin(u)*dt*4;f.s+=cos(u)*dt*4
   }
   this.limit(f)
@@ -186,9 +187,15 @@ export class Forge extends Game{
    b.state='rest';b.t=type==='breath'?2.5:type==='double'?1.8:1.5;return
   }
   const cycle=phase===1?['drop','double']:phase===2?['steam','drop','double']:['breath','steam','double','drop']
-  const next=cycle[b.n++%cycle.length]
+  let next=cycle[b.n++%cycle.length]
+  if(next==='breath'&&dist(b,p)>=17)next='drop'
+  if(!this.easy&&next==='steam'&&!lanes.some(x=>abs(x-p.x)<2.1)){
+   // Fora das esteiras, a Queda ainda pode ser atraída para a bigorna.
+   next=b.type==='drop'?'double':'drop'
+   if(cycle[b.n%cycle.length]===next)b.n++
+  }
   b.second=false;b.pulses=0
-  this.wind(b,next==='breath'&&dist(b,p)>=17?'drop':next)
+  this.wind(b,next)
  }
  get belts(){
   if(this.stage===16&&this.foes.length)return [-6,6]

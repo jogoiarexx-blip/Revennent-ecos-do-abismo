@@ -1,4 +1,4 @@
-import {canWindUp} from './tactics.js'
+import {canWindUp,approach} from './tactics.js'
 import {Game,areas,base,dist,angle,clamp,facing} from './game.js'
 import {Garden} from './garden.js'
 const {sin,cos,abs,PI,min,max}=Math
@@ -9,6 +9,12 @@ export const pedestal=at(0,33),lenses=[at(-5,41),at(5,41)],seal=at(-14,44),sira=
 export const prism=at(0,88),plate=at(-6,94),weight=at(6,94),memory=at(15,98),nara=at(1.75,112),release=at(0,128),exit=at(0,194)
 export const calls={bite:'Mordida • Saia do círculo',shards:'Lâminas • Saia das linhas',tail:'Cauda • Salte',gaze:'Olhar • Saia do cone'}
 export const lineOffsets=[-3.4,0,3.4]
+// Se uma lâmina cairia na água, a fileira se estende para o outro lado.
+export function shardX(b,index){
+ const x=b.aim.x,edge=b.phase===1?5.5:11.45
+ const offset=lineOffsets[index]
+ return x+(abs(x+offset)>edge?-2*offset:offset)
+}
 export const span=s=>s<9||end.some((n,i)=>i<5&&s>=n&&s<n+5)?2.65:s<25?10:s<51?9:s<105?11:s<131?14:s<164?2.65:6
 const wing=6
 // Os mecanismos têm um raio menor que o alcance da interação.
@@ -189,8 +195,9 @@ export class Archive extends Game{
   f.t-=dt;f.flash-=dt;f.wait-=dt;f.knock=max(0,f.knock-dt);f.run=0
   if(f.mode==='walk'){
    f.dir=angle(f,p);f.y=min(1.3,f.y+dt*2)
-   if(d>7){f.x+=sin(f.dir)*dt*3.45;f.s+=cos(f.dir)*dt*3.45}
-   else if(f.wait<=0&&canWindUp(this,1.05,f.kind)){f.mode='warn';f.t=f.period=1.05;f.aim=at(p.x,p.s);this.emit('sound','warn')}
+   if(d>7)approach(this,f,f.dir,d,dt,3.45)
+   else if(f.wait<=0&&canWindUp(this,1.05,f.kind,f)){f.mode='warn';f.t=f.period=1.05;f.aim=at(p.x,p.s);this.emit('sound','warn')}
+   else approach(this,f,d<2.5?f.dir+PI:f.dir,d,dt,3.45,d>=2.5)
   }else if(f.mode==='warn'&&f.t<=0){
    f.mode='dive';f.t=.32;f.from=at(f.x,f.s)
   }else if(f.mode==='dive'){
@@ -199,7 +206,7 @@ export class Archive extends Game{
    f.y=1.3*(1-q)
    if(f.t<=0){if(dist(f,p)<2.14)this.hurt(f,16);f.mode='recover';f.t=1.35}
   }else if(f.t<=0){f.mode='walk';f.wait=.75}
-  if(f.mode!=='dive'&&d<1.15){let u=angle(p,f);f.x+=cos(PI/2-u)*dt*4;f.s+=cos(u)*dt*4}
+  if(f.mode!=='dive'&&f.mode!=='warn'&&d<1.15){let u=angle(p,f);f.x+=cos(PI/2-u)*dt*4;f.s+=cos(u)*dt*4}
   this.limit(f)
  }
  wound(f,dmg,src,bypass=false,stun=.34){
@@ -236,7 +243,7 @@ export class Archive extends Game{
   if(b.state==='wind'&&b.type==='gaze'&&b.t>.92)b.dir=angle(b,p)
   if(b.t>0)return
   if(b.state==='wind'){
-   let hit=b.type==='bite'?dist(p,b.aim)<2.85:b.type==='shards'?lineOffsets.some(dx=>abs(p.x-b.aim.x-dx)<.73):b.type==='tail'?p.y<.61:facing(b,p)>cos(.47)&&dist(p,b)<19
+   let hit=b.type==='bite'?dist(p,b.aim)<2.85:b.type==='shards'?lineOffsets.some((_,i)=>abs(p.x-shardX(b,i))<.73):b.type==='tail'?p.y<.61:facing(b,p)>cos(.47)&&dist(p,b)<19
    if(hit)this.hurt(b,{bite:24,shards:14,tail:22,gaze:28}[b.type],false)
    if(b.type==='bite'){b.x=b.aim.x;b.s=b.aim.s}
    this.pulse(b.type==='bite'?'badslash':'impact',b,b.dir)

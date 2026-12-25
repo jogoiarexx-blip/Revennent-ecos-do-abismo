@@ -1,4 +1,4 @@
-import {canWindUp,flank,evade} from './tactics.js'
+import {canWindUp,approach,evade,salvo} from './tactics.js'
 import {stride} from './motion.js'
 import {Arsenal,caches,gear,pad,bounty} from './arsenal.js'
 export const {sin,cos,atan2,abs,max,min,hypot,PI}=Math
@@ -362,24 +362,18 @@ export class Game{
  let diff=t-f.dir;f.dir+=clamp(atan2(sin(diff),cos(diff)),-dt*4,dt*4)
  const period=shield?1.14:.84
  if(!evade(this,f,d,t,dt)){
-  if(d<r-.27&&f.wait<=0&&canWindUp(this,period)){
+  if(d<r-.27&&f.wait<=0&&canWindUp(this,period,f.kind,f)){
    f.mode='warn';f.t=f.period=period;f.dir=t;this.emit('sound','warn')
   }else{
-   const offset=flank(this.foes,f,t,d)
-   const orbit=d<=r-.67&&(offset||f.wait<=0)&&this.foes.length>1
-   if(d>r-.67||orbit){
-    const heading=t+(orbit?(Math.sign(offset)||(f.ix%2?1:-1))*PI/2:offset)
-    const vel=dt*(shield?1.55:2.16)*(orbit?.54:1)
-    f.x+=sin(heading)*vel;f.s+=cos(heading)*vel
-    f.run=orbit?.54:1;f.step+=dt*6.4*f.run
-   }
+   const orbit=d<=r-.67&&f.wait<=0&&this.foes.length>1
+   if(d>r-.67||orbit)approach(this,f,t,d,dt,shield?1.55:2.16,orbit)
   }
  }
  }else if(f.mode==='warn'&&f.t<=0){
  f.mode='recover';f.t=shield?1.3:.92;this.pulse('badslash',f,f.dir)
  if(d<r&&facing(f,p)>.06&&p.y<1.35)this.hurt(f,shield?21:13,!shield)
  }else if(f.t<=0){f.mode='walk';f.wait=.32}
- for(let o of [p,...this.foes])if(o!==f&&o.hp>0){let a=angle(o,f),m=(o===p?1.16:1.44)-dist(f,o)
+ if(f.mode!=='warn')for(let o of [p,...this.foes])if(o!==f&&o.hp>0){let a=angle(o,f),m=(o===p?1.16:1.44)-dist(f,o)
  if(m>0){f.x+=sin(a)*m*.65;f.s+=cos(a)*m*.65}}
  this.limit(f)
  }
@@ -409,7 +403,7 @@ export class Game{
  b.type=set[b.n++%set.length]
  if(b.type==='braço'&&dist(p,b)>=7)b.type=b.phase===1?'punho':'sal'
  b.state='wind';b.t=b.period={punho:1.48,braço:1.25,sal:1.55,onda:1.8}[b.type]
- b.aim={x:p.x,s:p.s};b.shots=[b.aim,{x:p.x-4,s:p.s-1},{x:p.x+4,s:p.s+1}];this.emit('sound','boss')
+ b.aim={x:p.x,s:p.s};b.shots=b.type==='sal'?salvo(this,b.aim,1):[];this.emit('sound','boss')
  }}
  step(dt,input){
  if(this.visit)return this.visitStep(dt,input)
