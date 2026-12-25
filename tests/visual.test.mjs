@@ -363,3 +363,100 @@ test('A Voz mantém os alertas em primeiro plano e restaura as partículas ao sa
  assert.equal(v.dust.geometry.drawRange.count,240)
  assert.equal(v.dust.material.opacity,.76)
 })
+
+function checkTransforms(view){
+ view.scene.traverseVisible(m=>{
+  if(m.isMesh&&!m.matrixWorld.elements.every(Number.isFinite))assert.fail('Transformação inválida em '+m.id)
+ })
+}
+
+test('Os nove inimigos avisam, reagem e caem sem bloquear os modelos seguintes',async()=>{
+ const {Fortress}=await import('../js/game/fortress.js')
+ const View=await loadView(),v=new View({replaceChildren(){}})
+ const hit=(id,val)=>{if(id==='fx')v.fx(val)}
+ const seen=new Set()
+ for(const [Chapter,stage] of [[Garden,7],[Forge,16],[Archive,18],[Fortress,27]]){
+  v.reset()
+  const g=new Chapter({},hit)
+  g.arrive(stage,false)
+  if(g.fortress){g.summon(7,-1,g.p.s+3);g.summon(8,2,g.p.s+4)}
+  for(const f of g.foes){
+   seen.add(f.kind)
+   Object.assign(f,{mode:'warn',period:1,t:.14,aim:{x:g.p.x,s:g.p.s}})
+  }
+  v.frame(g,.016);checkTransforms(v)
+  for(const f of g.foes)g.wound(f,2,g.p,true)
+  v.frame(g,.016);checkTransforms(v)
+  for(const f of g.foes)g.wound(f,5000,g.p,true)
+  const active=v.defeats.pool.filter(o=>o.root.parent)
+  assert.equal(active.length,g.foes.length)
+  assert.equal(g.kills,g.foes.length)
+  assert.ok(active.every(o=>o.root.children.some(m=>m.visible)))
+  g.step(.016,{})
+  assert.equal(g.foes.length,0)
+  v.frame(g,.21);checkTransforms(v)
+  v.frame(g,.33)
+  assert.ok(active.every(o=>!o.root.parent))
+ }
+ assert.deepEqual([...seen].sort(),[0,1,2,3,4,5,6,7,8])
+})
+
+test('Oito derrotas usam até quatro poses, com geometria compartilhada e limpeza ao reiniciar',async()=>{
+ const View=await loadView(),v=new View({replaceChildren(){}})
+ const g=new Game({stress:true},(id,val)=>{if(id==='fx')v.fx(val)})
+ v.reduced=true
+ v.frame(g,.016)
+ const meshes=new Set()
+ v.scene.traverseVisible(m=>{if(m.isMesh)meshes.add(m.geometry)})
+ for(const f of g.foes)g.wound(f,999,g.p,true)
+ assert.equal(g.kills,8)
+ assert.equal(v.defeats.pool.length,4)
+ g.foes.length=0
+ v.frame(g,.23)
+ for(const {root} of v.defeats.pool){
+  assert.equal(root.parent,v.scene)
+  assert.ok(root.children.every(m=>meshes.has(m.geometry)))
+  assert.equal(Math.abs(root.rotation.x)+Math.abs(root.rotation.z),0)
+ }
+ v.reset()
+ assert.ok(v.defeats.pool.every(o=>!o.root.parent))
+})
+
+test('Derrotas dos seis chefes preservam a vitória, os caminhos e o núcleo interativo',async()=>{
+ const {Fortress}=await import('../js/game/fortress.js')
+ const {Heart,core}=await import('../js/game/heart.js')
+ const View=await loadView(),v=new View({replaceChildren(){}})
+ for(const [Chapter,stage,type] of [[Game,5,'punho'],[Garden,11,'lança'],[Forge,17,'drop'],[Archive,24,'bite'],[Fortress,29,'cut'],[Heart,34,'hand']]){
+  v.reset()
+  const g=new Chapter({},(id,val)=>{if(id==='fx')v.fx(val)})
+  if(stage===5)g.enter(5,false)
+  else g.arrive(stage,false)
+  const b=g.boss
+  g.p.s=b.s-7
+  Object.assign(b,{phase:3,state:'wind',type,period:1,t:.12,aim:{x:g.p.x,s:g.p.s}})
+  v.frame(g,.016);checkTransforms(v)
+  b.state='weak';b.hp=2
+  g.wound(b,1,g.p,true)
+  v.frame(g,.05);checkTransforms(v)
+  g.wound(b,100,g.p,true)
+  assert.equal(b.hp,0)
+  if(g.heart)g.step(.016)
+  if(g.archive){assert.equal(g.shatter,1.35);g.step(.31)}
+  v.frame(g,.19);checkTransforms(v)
+  if(!g.archive&&!g.heart)assert.ok(v.defeats.pool.some(o=>o.giant&&o.root.parent))
+  if(g.garden)assert.ok(g.bridge&&!g.boss)
+  else if(g.forge)assert.equal(g.boss,null)
+  else if(g.heart){
+   assert.equal(g.stage,35)
+   g.p.s=core.s-2;g.elapsed=.5
+   v.frame(g,.1);checkTransforms(v)
+   assert.equal(g.interact,'Romper o vínculo')
+   const resumed=new Heart({save:g.save()})
+   v.reset();v.frame(resumed,.016);checkTransforms(v)
+   assert.equal(resumed.stage,35)
+  }else if(g.archive){g.shatter=0;assert.equal(g.boss,null)}
+  else assert.equal(g.done,'won')
+  v.frame(g,.62)
+  assert.ok(v.defeats.pool.every(o=>!o.root.parent))
+ }
+})

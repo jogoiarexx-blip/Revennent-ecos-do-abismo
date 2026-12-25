@@ -1,3 +1,5 @@
+import {recoil} from './enemy-motion.js'
+import {ease} from '../game/motion.js'
 import {width,plate,receiver,sanctuary,core,memoryPlate,boat,gallery,sockets,secrets,gaps} from '../game/heart.js'
 const {PI,sin,cos,abs}=Math
 const gold=0xf2ba58,ink=0x1d1828,bronze=0x965534,ivory=0xffe2ae
@@ -97,6 +99,10 @@ export function createHeart(view,kit){
   const face=group(heart)
   ball(face,ivory,0,0,0,.57,.78,.35,1)
   for(const k of [-1,1])box(face,ink,k*.23,.09,.3,.26,.086,.07).rotation.z=k*.31
+  for(const d of [-1,1]){
+   box(face,gold,d*.31,-.21,.26,.085,.51,.103).rotation.z=-d*.47
+   cyl(face,bronze,d*.34,.62,0,.018,.151,.73,5).rotation.z=-d*.51
+  }
   box(face,ink,0,-.32,.29,.12,.27,.09)
   cyl(face,gold,0,.84,0,.04,.35,.7,5)
   batch(face);faces.push(face)
@@ -145,6 +151,7 @@ export function createHeart(view,kit){
  for(const k of [-1,1])box(ferry,0x287678,k*.43,1.63,0,.19,.91,.24).rotation.z=k*.26
  batch(ferry)
  for(const k of [-1,1])flare(ferry,k*2.4,2.66,-2.4,3)
+ let lastBattle=null
  return {root,show(g,t){
   const c=g.stage,s=g.p.s,b=g.boss,wind=b?.state==='wind'?b.type:''
   if(view.reduced)t=0
@@ -162,15 +169,26 @@ export function createHeart(view,kit){
    sign.position.y=1.66+.13*sin(t*3+o.x)
    rim.material=blue?(g.heldAt(o)?fire:glow):sign.visible?fire:glow
   }
-  heart.position.y=c===35?1.45:3.1+.24*sin(t*2)
-  heart.scale.setScalar(c===35?.53:s>core.s+1&&abs(g.p.x)<3?.48:1+.055*sin(t*4))
+  if(c===34)lastBattle=g
+  else if(c!==35)lastBattle=null
+  const released=c===35&&lastBattle===g&&!view.reduced
+  const settle=c===35?(released?ease(g.elapsed/1.12):1):0
+  const burst=released?sin(PI*settle):0
+  const shock=recoil(b),charge=wind?ease(1-b.t/b.period):0
+  heart.position.y=(3.1+.24*sin(t*2))*(1-settle)+1.45*settle
+  const size=s>core.s+1&&abs(g.p.x)<3?.48:1+.055*sin(t*4)
+  heart.scale.setScalar(size*(1-settle)+.53*settle-.11*shock+.13*charge)
   seed.material=b?.flash>0?bright:b?.state==='weak'||c===35?glow:wind==='crush'?angry:fire
   corona.visible=!wind
-  rings.forEach((m,i)=>m.rotation.set(t*.4+i,t*.56+i*1.9,t*.12))
+  rings.forEach((m,i)=>{
+   m.rotation.set(t*.4+i+charge,t*.56+i*1.9+burst*(i-1),t*.12+.33*shock)
+   m.scale.setScalar(1+.31*burst*(i+1)-.13*charge)
+  })
   faces.forEach((m,i)=>{
-   const a=i*PI/3+t*.38
-   m.position.set(3.4*sin(a),sin(a*2+t)*.86,3.4*cos(a))
-   m.rotation.y=a;m.visible=!wind&&b?.phase===1&&!(b.mask&(1<<(i%3)))
+   const a=i*PI/3+t*.38+settle*1.7,r=3.4+2*burst
+   m.position.set(r*sin(a),sin(a*2+t)*.86+settle*7,r*cos(a))
+   m.scale.setScalar(released?Math.max(.001,burst):1)
+   m.rotation.y=a;m.visible=burst>.01||(!wind&&b?.phase===1&&!(b.mask&(1<<(i%3))))
   })
   hand.visible=palm.visible=wind==='hand'
   if(hand.visible){hand.position.set(b.aim.x,.09,-b.aim.s);palm.position.set(b.aim.x,.7+4*b.t,-b.aim.s)}

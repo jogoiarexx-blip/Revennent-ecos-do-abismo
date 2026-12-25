@@ -1,3 +1,5 @@
+import {track,recoil} from './enemy-motion.js'
+import {ease} from '../game/motion.js'
 import {span,altitude,traps,guard,mirror,plate,lock,altar,radii} from '../game/fortress.js'
 import {angle,dist} from '../game/game.js'
 
@@ -98,6 +100,10 @@ export function createFortress(view,kit){
   for(const k of [-1,1]){
    box(chest,gold,k*.186,1.48,-.34,.083,.55,.08).rotation.z=k*.54
    box(chest,ivory,k*.135,1.87,-.211,.14,.34,.07).rotation.z=-k*.25
+   for(let j=0;j<3;j++){
+    if(mage)cyl(chest,j===1?gold:ivory,k*(.32+j*.099),1.94-.12*j,.12,.023,.081,.77,5).rotation.z=-k*(.24+j*.28)
+    else box(chest,j===1?gold:steel,k*.29,1.48-.16*j,-.27,.303,.084,.123).rotation.z=k*.34
+   }
    const arm=group(body,k*.47,1.61,0),leg=group(body,k*.2,.87,0)
    ball(arm,gold,0,0,0,.25,.23,.27,1)
    cyl(arm,steel,0,-.42,0,.158,.117,.65,8)
@@ -106,7 +112,12 @@ export function createFortress(view,kit){
    if(!mage&&k===1){
     cyl(arm,gold,0,-.71,-.7,.054,.054,2.26,6).rotation.x=PI/2
     cyl(arm,ivory,0,-.71,-1.98,.003,.19,.85,4).rotation.x=-PI/2
-   }else if(!mage)box(arm,blood,0,-.49,-.32,.69,1.27,.16)
+   }else if(!mage){
+    box(arm,blood,0,-.49,-.32,.69,1.27,.16)
+    for(const d of [-1,1])box(arm,gold,d*.316,-.49,-.413,.061,1.29,.062)
+    box(arm,ivory,0,-.49,-.424,.377,.377,.061).rotation.z=PI/4
+    box(arm,ink,0,-.49,-.461,.231,.231,.045).rotation.z=PI/4
+   }
    else tor(arm,gold,0,-.59,-.19,.34,.11)
    batch(arm);batch(leg);arms.push(arm);legs.push(leg)
    if(boss){
@@ -114,29 +125,38 @@ export function createFortress(view,kit){
     box(wing,ink,k*.33,.38,0,.69,2.39,.16)
     box(wing,blood,k*.33,.36,-.09,.48,2.08,.05)
     box(wing,gold,k*.66,.41,0,.066,2.56,.23)
+    for(let j=0;j<3;j++)cyl(wing,j===1?gold:ivory,k*(.14+j*.2),1.61,0,.018,.131,.73-j*.14,5).rotation.z=-k*.32
     emblem(wing,k*.33,.75,-.13,.23,gold);batch(wing);panels.push(wing)
    }
   }
-  chest.userData.coat=batch(chest).material
+  const coat=batch(chest)
+  coat.userData.coat=coat.material
   const face=box(body,angry,0,1.99,-.252,.38,.062,.056)
   const gem=ball(body,fire,0,1.43,-.41,.135)
   if(mage)tor(body,glow,0,1.92,.25,.56,.06)
   actor.scale.setScalar(boss?1.62:mage?1.21:1)
   return (f,t)=>{
    actor.visible=!!f;if(!f)return
+   track(f,actor)
    const wind=f.mode==='warn'||f.state==='wind',weak=f.state==='weak',guarding=f.state==='guard'
    const q=wind?1-max(0,f.t/f.period):0
+   const shock=recoil(f),load=ease(q*1.72),cut=ease((q-.74)/.26)
+   const follow=f.mode==='recover'?ease(1-((mage?.72:1.16)-f.t)/.33):0
    actor.position.set(f.x,0,-f.s);actor.rotation.y=-f.dir
    body.position.y=mage?.36+.16*sin(t*3):.067*abs(sin(f.step))
-   body.rotation.x=f.state==='dash'?-.57:weak?-.37:wind?.2*q:0
+   body.rotation.x=(f.state==='dash'?-.57:weak?-.37:.15*load-.36*cut-.21*follow)+.24*shock
+   body.rotation.y=(mage?0:.55*load-1.11*cut-.56*follow)+.17*shock
+   body.rotation.z=-.13*shock
    face.material=weak?glow:wind?fire:angry;gem.material=weak?glow:wind?angry:fire
-   chest.children[0].material=f.flash>0?bright:chest.userData.coat
+   coat.material=f.flash>0?bright:coat.userData.coat
    for(let i=0;i<2;i++){
     const k=i*2-1
     legs[i].rotation.x=k*sin(f.step)*f.run*.49
     arms[i].rotation.x=guarding?.92:wind?sin(q*PI*.94)*1.48:weak?-.44:.2-k*sin(f.step)*f.run*.44
-    arms[i].rotation.z=k*(mage?.91+q:.21)
-    if(boss)panels[i].rotation.set(0,guarding?k*1.77:0,-k*(weak?1.27:.22+.21*f.phase))
+    arms[i].rotation.z=k*(mage?.91+load-.6*cut:.21+.24*load)
+    arms[i].rotation.y=k*(mage?.42*cut:.31*load-.65*cut)
+    arms[i].rotation.x+=(mage?.52*load:i?.63*load-.67*cut:.37*load)+.31*follow-.48*shock
+    if(boss)panels[i].rotation.set(0,guarding?k*1.77:k*(.74*load-.51*cut),-k*(weak?1.27:.22+.21*f.phase+.16*shock))
    }
   }
  }
@@ -173,14 +193,14 @@ export function createFortress(view,kit){
   for(const obj of Object.values(marks))obj.visible=false
   line.visible=false
   const mage=g.foes.find(f=>f.kind===8)
-  weaver(mage,t);veyr(b,t)
+  weaver(mage,t);veyr(b?.hp>0?b:null,t)
   soldiers.forEach((show,i)=>{
    const f=g.foes[i]?.kind===7?g.foes[i]:null
    show(f,t);cones[i].visible=f?.mode==='warn'
    if(f){cones[i].position.set(f.x,.09,-f.s);cones[i].rotation.y=-f.dir}
   })
   if(mage?.mode==='warn'){marks.mage.visible=true;marks.mage.position.set(mage.aim.x,.1,-mage.aim.s)}
-  if(b?.state!=='wind'&&b?.state!=='dash')return
+  if(b?.hp<=0||b?.state!=='wind'&&b?.state!=='dash')return
   if(b.type==='charge'){
    line.visible=true;line.scale.z=dist(b,b.aim)+3;line.rotation.y=-angle(b,b.aim)
    line.position.set((b.x+b.aim.x)/2,.09,-(b.s+b.aim.s)/2)

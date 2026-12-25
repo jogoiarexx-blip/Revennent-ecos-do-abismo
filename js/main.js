@@ -504,6 +504,12 @@ function simulate(t){
 }
 let renderedAt=0
 function paint(now){
+ // Durante a transição para a vitória, só a apresentação continua.
+ if(mode==='ending'&&game?.done==='won'&&!loading){
+  view.frame(game,Math.min(.14,(now-renderedAt)/1000))
+  renderedAt=now
+  return
+ }
  const t=now
  if(mode==='game'&&!loading){
  const dt=Math.min(.14,(now-renderedAt)/1000);renderedAt=now
@@ -640,7 +646,7 @@ function inventory(back,tab=0,sel=0,msg='',ownedOnly=false){
    list+='<div class="gearRow compact">'+row('blade',gear[k].name,v,a.owned.has(k)?'Obtido':'—')+'</div>'
  }
  const stats='<div class="armStats"><span>'+icon('blade')+'Elos '+Math.round(a.damage*100)+'%</span><span>'+icon('hook')+a.chain+' golpes</span><span>'+icon('rageRune')+a.seconds+' s de Fúria</span></div>'
- const title='<div class="armTitle"><div><small>ECOS DO ABISMO &nbsp; · &nbsp; V0.8.1</small><h2>Arsenal</h2></div><div class="wallet">'+icon('fragment')+'<div>'+a.coins+'<em>Fragmentos de Eco</em></div></div></div>'
+ const title='<div class="armTitle"><div><small>ECOS DO ABISMO &nbsp; · &nbsp; V0.8.2</small><h2>Arsenal</h2></div><div class="wallet">'+icon('fragment')+'<div>'+a.coins+'<em>Fragmentos de Eco</em></div></div></div>'
  const body='<div class="portraitControls">'+exit+rotate+'</div><div class="armSheet">'+title+stats+'<div class="armTabs">'+tabs+'</div><div class="armBody">'+list+'</div><div role="status" class="armHint '+(msg?'response':'')+'">'+(arsenalFailed?'O navegador bloqueou a gravação. Progresso apenas nesta sessão.':msg||hint)+'</div></div>'
  app.classList.add('armory')
  panel('','','',[],close,'arsenal')

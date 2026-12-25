@@ -1,6 +1,6 @@
 # Revennent • Ecos do Abismo
 
-Jogo de ação 3D em Three.js. A versão 0.8.1 inclui o Porto de Namar, os Jardins Funerários, as Forjas do Abismo, o Arquivo Inferior, a Fortaleza do Abismo e o Coração do Abismo. Iram pode gravar dois segundos de movimento e um golpe para projetar um Eco, ativar mecanismos e atacar junto com ele.
+Jogo de ação 3D em Three.js. A versão 0.8.2 inclui o Porto de Namar, os Jardins Funerários, as Forjas do Abismo, o Arquivo Inferior, a Fortaleza do Abismo e o Coração do Abismo. Iram pode gravar dois segundos de movimento e um golpe para projetar um Eco, ativar mecanismos e atacar junto com ele.
 
 [Leia o GDD completo, versão 1.2](docs/GDD-Ecos-do-Abismo.md). O documento descreve a campanha planejada. O protótipo condensa os seis capítulos em percursos curtos. Os tempos de campanha do GDD são metas de produção.
 
@@ -13,6 +13,13 @@ Jogo de ação 3D em Three.js. A versão 0.8.1 inclui o Porto de Namar, os Jardi
 - `css/` contém os estilos. Imagens, texturas e fontes ficam em `assets/`.
 - `vendor/three/` contém o Three.js local. As licenças ficam em `licenses/`.
 - `tests/` reúne os testes, incluindo a verificação dos caminhos relativos do Pages.
+
+## Inimigos e chefes na versão 0.8.2
+
+- Os nove tipos de inimigo ganharam detalhes de armadura, máscara ou silhueta e novas poses de preparação e impacto. Nas Forjas, a mão acompanha o cabo do martelo.
+- Ao zerar a vida, o inimigo deixa de participar do combate. A cena reaproveita a última pose para mostrar a queda, com até quatro animações simultâneas. A opção de movimento reduzido evita os giros das quedas.
+- O Leviatã afunda em segmentos. As máscaras da Voz se soltam e o núcleo continua disponível para romper o vínculo. O Porto e a Fortaleza mostram a queda do chefe durante a transição de vitória.
+- Os tempos de dano, recompensas e pontos de controle permanecem iguais.
 
 ## Personagens e combate na versão 0.8.1
 

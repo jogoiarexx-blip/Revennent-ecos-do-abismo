@@ -1,4 +1,4 @@
-import {flinch} from '../game/motion.js'
+import {track,recoil} from './enemy-motion.js'
 import * as A from '../game/archive.js'
 const {PI,sin,cos,min,max,abs}=Math,TAU=2*PI
 export function createArchive(view,kit){
@@ -177,6 +177,8 @@ export function createArchive(view,kit){
   ball(body,pearl,0,.158,-.421,.32,.393,.367,1)
   for(let d of [-1,1]){
    for(let j=0;j<3;j++)cyl(body,bronze,d*(.276+.107*j),.44,.12,.023,.088,.79-j*.11,5).rotation.z=-d*.44
+   cyl(body,pearl,d*.19,-.09,.89,.026,.139,1.1,4).rotation.set(1.33,0,-d*.27)
+   box(body,bronze,d*.17,.27,-.725,.31,.061,.093).rotation.z=d*.31
    const fin=group(g,d*.33,.17,0)
    for(let j=0;j<6;j++){
     let l=1.68-j*.151
@@ -186,18 +188,23 @@ export function createArchive(view,kit){
    rod(fin,light,new V(0,.06,-.32),new V(1.41*d,.78,-.63),.056)
    batch(fin);fins.push(fin)
   }
-  batch(body);ball(body,fire,0,.16,-.783,.173,.044,.047)
+  batch(body).userData.coat=normalMat;ball(body,fire,0,.16,-.783,.173,.044,.047)
   flare(body,0,.17,-.78,.86)
   return (f,t)=>{
    g.visible=!!f;circle.visible=f?.mode==='warn'||f?.mode==='dive'
    if(!f)return
+   track(f,g)
    if(circle.visible)circle.position.set(f.aim.x,.086,-f.aim.s)
    g.position.set(f.x,.79+f.y+.088*sin(t*5),-f.s);g.rotation.y=-f.dir
    body.children[0].material=f.flash>0?hot:normalMat
-   body.rotation.x=f.mode==='dive'?-.49:.42*flinch(f)
-   fins[0].rotation.z=fins[1].rotation.z=0
-   fins[0].rotation.z=-(f.mode==='warn'?.85:f.mode==='stun'?-.78:.55*sin(t*9))
-   fins[1].rotation.z=-fins[0].rotation.z
+   const charge=f.mode==='warn'?ease(1-f.t/f.period):0,dive=f.mode==='dive'?ease(f.t/.32):0
+   g.rotation.x=.34*charge-.52*dive+.4*recoil(f)
+   g.rotation.z=.31*recoil(f)
+   const flap=f.mode==='stun'?-.78:dive?.92:.55*sin(t*9)*(1-charge)+.9*charge
+   for(let i=0;i<2;i++){
+    const side=i?1:-1
+    fins[i].rotation.set(0,-side*(.87*dive+.34*charge),side*flap)
+   }
   }
  }
  const flyers=[flyer(),flyer()]
@@ -273,6 +280,7 @@ function makeSerpent(root,kit){
    let fin=cyl(skull,j%2?blue:silver,k*(1.38-j*.12),.03+j*.372,.42,.013,.366,2.67,5)
    fin.rotation.z=-k*(1.43-j*.221);fin.rotation.x=.93
   }
+  for(let j=0;j<3;j++)box(skull,silver,k*1.33,.27+j*.22,-.44+j*.19,.23,.14,.99).rotation.x=.44
   rod(skull,light,new V(.65*k,.86,-1.59),new V(1.51*k,1.35,-.08),.107)
   ball(skull,indigo,1.1*k,.62,-1.01,.397,.272,.435,1)
   tor(skull,bronze,.75*k,1.66,.46,.43,.2).rotation.y=.61*k
@@ -309,7 +317,7 @@ function makeSerpent(root,kit){
  const lines=A.lineOffsets.map(()=>box(root,arcMat(0xff555e,.51),0,.13,0,1.46,.08,12))
  const ray=box(root,fire,0,.23,0,.082,.09,19)
  const sweep=box(root,bright,0,.44,0,24,.12,.23)
- let lastX=0,lastS=173
+ let lastX=0,lastS=173,lastDir=PI,lastY=0
  return (g,t,dt)=>{
   const b=g.boss,wind=b?.state==='wind',q=wind?1-b.t/b.period:0
   body.visible=!!b||g.shatter>0
@@ -339,10 +347,14 @@ function makeSerpent(root,kit){
    lastS=b.s+(bite.visible?jump*(b.aim.s-b.s):0)
   }
   const x=g.crossing?0:lastX,s=g.crossing?184:lastS,sink=g.shatter?1-g.shatter/1.35:0
-  const y=g.crossing?-2.5:open?1.14:2.37+.22*sin(t*3)+q*1.13-jump*2.05
-  head.position.set(x,y-sink*6,-s)
-  head.rotation.y=-(b?.dir??PI);head.rotation.x=(open?-.14:.078*sin(t*2))+.34*q-.52*jump
-  jaw.rotation.x=-.09-(wind?.82*ease(q*2):open?.38:.12)
+  const y=sink?lastY:g.crossing?-2.5:open?1.14:2.37+.22*sin(t*3)+q*1.13-jump*2.05
+  if(b){lastDir=b.dir;lastY=y}
+  const shock=recoil(b),fall=ease(sink/.84)
+  head.position.set(x,y-fall*6+.26*shock,-s)
+  head.rotation.y=-lastDir
+  head.rotation.x=(open?-.14:.078*sin(t*2))+.34*q-.52*jump+.27*shock-.51*fall
+  head.rotation.z=.18*shock+.8*fall
+  jaw.rotation.x=-.09-(wind?.82*ease(q*2)*(1-jump):open?.38:.12)-.25*shock-.41*sin(sink*PI)
   gem.material=g.slow?bright:open?glow:fire
   for(let m of eyes)m.material=cone.visible?hot:glow
   skin.material=b?.flash>0?hot:normalMat
@@ -352,10 +364,10 @@ function makeSerpent(root,kit){
    if(g.crossing){
     seg.position.set(0,-1.28,-184+z*.69);seg.rotation.set(0,PI,0);seg.scale.set(1.32,.52,.92)
    }else{
-    const curl=sin(z*.29),d=x>0?-1:1
-    seg.position.set(x+d*curl*z*.9,y+sin(z*.51+t*.9)*min(z*.29,1.4)-z*.26-sink*(6+i*.53),-s-z*1.77)
-    seg.rotation.set(.22*cos(t+z*.6),-d*curl*.64,wind&&b.type==='shards'?.18*sin(t*28+i):.19*sin(t+z))
-    seg.scale.setScalar(scale*(1-sink*.72))
+    const curl=sin(z*.29),d=x>0?-1:1,submerge=ease((sink-i*.032)/.6)
+    seg.position.set(x+d*curl*z*.9,y+sin(z*.51+t*.9)*min(z*.29,1.4)-z*.26-submerge*(6+i*.53),-s-z*1.77)
+    seg.rotation.set(.22*cos(t+z*.6),-d*curl*.64,wind&&b.type==='shards'?.18*sin(t*28+i):.19*sin(t+z)+submerge*1.17+.31*shock/z)
+    seg.scale.setScalar(scale*(1-submerge*.72))
    }
   }
  }

@@ -1,3 +1,4 @@
+import {Defeats,track,recoil as impact} from './enemy-motion.js'
 import {createHeart} from './heart-view.js'
 import {createFortress} from './fortress-view.js'
 import {makeTide} from './tides.js'
@@ -628,6 +629,12 @@ function actor(scene,type){
  tor(chest,light,0,.174,-.46,.306,.14)
  for(let i of [-1,1])for(let h=0;h<3;h++)cyl(chest,bronze,i*(.36+h*.059),.856-h*.1,.046,.035,.115,.66,6).rotation.z=-i*(.29+.32*h)
  }
+ for(const d of [-1,1]){
+  // Gola em camadas e abas laterais do elmo.
+  box(chest,light,d*.216,.438,-.19,.39,.066,.106).rotation.z=d*.38
+  box(chest,metal,d*.237,.643,.018,.081,.34,.262).rotation.z=d*.19
+  if(boss)cyl(chest,bronze,d*.56,.56,.137,.018,.106,.79,5).rotation.z=-d*.86
+ }
  bake(chest,'chest')
  for(let i of [-1,1])box(chest,angry,i*.073,.698,-.263,.106,.034,.025).rotation.z=i*.16
  let core=boss?ball(chest,fire,0,.17,-.476,.25,.25,.12,1):null
@@ -693,10 +700,11 @@ function actor(scene,type){
  if(shield)body.scale.setScalar(1.18)
  return {root,type,grip,hammer,show(o,t){
  root.visible=!!o;if(hammer)hammer.visible=!!o;if(!o)return
+ track(o,root,hammer)
  root.position.set(o.x,0,-o.s);root.rotation.y=-o.dir
  let w=sin(o.step)*o.run
  const sidestep=o.evadeTime?sin(PI*o.evadeTime/.23):0
- let stunned=o.mode==='stun',recoil=flinch(o)*(shield?.68:1),sag=stunned?ease(o.t/.17):0
+ let stunned=o.mode==='stun',recoil=impact(o)*(shield?.68:1),sag=stunned?ease(o.t/.17):0
  let wind=o.mode==='warn'?ease((1-o.t/o.period)*1.7):0
  let cut=o.mode==='warn'?1-ease(o.t/.139):0
  let recover=o.mode==='recover'?ease(o.t/(shield?1.3:.92)):0
@@ -708,7 +716,9 @@ function actor(scene,type){
  if(boss){
   body.position.y=-1.08+sin(t*1.45)*.21-(down?1.58:0)-.52*slam
   chest.rotation.x=down?-.55:o.state==='chain'?-.43:.21*raise-.57*slam
-  chest.rotation.y=sweep?-.9*raise+1.85*slam:0
+  chest.rotation.x+=.18*recoil
+  chest.rotation.y=(sweep?-.9*raise+1.85*slam:0)-.21*recoil
+  chest.rotation.z=.09*recoil
   core.material=down?glow:o.state==='wind'?angry:fire
   core.scale.setScalar(.251+.013*sin(t*(down?19:4)));core.scale.z=.121
  }
@@ -718,6 +728,8 @@ function actor(scene,type){
   arm.rotation.set(-u*w*.5+.23,0,u*(.17+.048*sin(2*t)))
   if(!boss){
    if(stunned)arm.rotation.x-=.67*recoil
+   if(shield&&!j&&!stunned)arm.rotation.x+=.48*recoil+.17*wind
+   if(!shield)arm.rotation.y+=u*(.44*wind-.68*cut)
    if(wind>0){arm.rotation.x+=(shield&&!j?.21:2.69)*wind-1.68*cut;arm.rotation.z+=u*.51*wind}
    if(recover>0){
     const follow=ease(((shield?1.3:.92)-o.t)/.18)
@@ -733,6 +745,7 @@ function actor(scene,type){
    else if(o.type==='onda')arm.rotation.x+=2.52*raise-2.26*slam
    if(o.state==='chain'&&j)arm.rotation.x=1.22
    if(down){arm.rotation.z=u*.89;arm.rotation.x=.18}
+   arm.rotation.z+=u*.25*recoil
   }
  }
  const material=o.flash>.067?bright:armorMat
@@ -771,6 +784,7 @@ export class View {
  container.replaceChildren(this.sky,renderer.domElement)
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap
  let scene=this.scene=new T.Scene()
+ this.defeats=new Defeats(scene)
  this.camera=new T.PerspectiveCamera(54,1,.19,59)
  this.auto=1;this.t=0;this.shake=0
  staticWorld(this)
@@ -843,13 +857,14 @@ export class View {
  geo.setAttribute('position',new T.Float32BufferAttribute(dust,3));this.dust=new T.Points(geo,new T.PointsMaterial({color:0xffdea3,size:.065,opacity:.76,transparent:true}));scene.add(this.dust)
  this.resize();this.reset()
  }
- reset(){this.flashTime=this.flashPower=0;this.snap=true;this.burst=0;if(this.renderer.software)this.renderer.last=null;this.shake=0;this.pulseAge=1;this.pulsePower=0;for(let f of [...this.effects,...this.particles])f.life=0}
+ reset(){this.defeats.reset();this.flashTime=this.flashPower=0;this.snap=true;this.burst=0;if(this.renderer.software)this.renderer.last=null;this.shake=0;this.pulseAge=1;this.pulsePower=0;for(let f of [...this.effects,...this.particles])f.life=0}
  resize(){
  let w=max(1,innerWidth),h=max(1,innerHeight);this.camera.aspect=w/h;this.camera.fov=w/h<.9?65:53;this.camera.updateProjectionMatrix()
  resizeSurface(this.renderer,w,h,devicePixelRatio||1,this.low,this.auto)
  }
  fx(info){
  const {kind,k,other}=info
+ if(kind==='fall'&&other?.defeated)this.defeats.capture(other.defeated)
  const {x,s,y}=contact(info)
  const flash=impactLight(kind,other?.hammer)
  if(flash&&!this.reduced&&flash.power>=this.flashPower*(this.flashTime/.21)){
@@ -941,6 +956,9 @@ export class View {
  }
  frame(g,dt){
  let t=this.t+=dt,p=g.p,e=g.e,b=g.heart||g.fortress||g.garden||g.forge||g.archive?null:g.boss,cam=this.camera,cs=cam.aspect,tree=!!g.boss?.tree
+ this.defeats.step(dt,this.reduced)
+ const falling=this.defeats.bossFalling
+ if(g.garden&&falling)tree=true
  this.vaults(g,t)
  if(g.heart&&!this.machine)this.machine=createHeart(this,{group,box,ball,cyl,tor,batch,disc,emblem,flare,warning,arcMat,glow,fire,bright,angry})
  if(this.machine)this.machine.root.visible=!!g.heart
@@ -987,13 +1005,17 @@ export class View {
  let high=b?13.7:battle?7.6:g.stage===2?7.35:5.65-2.35*intro
  let far=cs<.95?min(6,(.95-cs)*11)*(1-intro*.79):0
  let offset=b?15:battle?7.9:7.1-.35*intro
- if(g.forge){high=g.boss?13.6:8.8;offset=g.boss?12.8:8.3;mid=p.s+(g.boss?clamp((149-p.s)*.49,-4,5):2.55)}
+ if(g.forge){
+  const wide=g.boss||falling
+  high=wide?13.6:8.8;offset=wide?12.8:8.3;mid=p.s+(wide?clamp((149-p.s)*.49,-4,5):2.55)
+ }
  if(tree){mid=p.s+clamp((145-p.s)*.43,-4,5.3);high=15.7;offset=14.7}
  if(g.pressure||g.stage===8){high=8.09;offset=8.25}
  if(g.garden&&g.foes.length){high=9.4;offset=9.06;mid=p.s+1.62}
  if(g.archive){
-  high=g.boss?11.45:g.stage===23?6.1:battle?8.7:7.4
-  offset=g.boss?10.9:8.5
+  const wide=g.boss||g.shatter>0
+  high=wide?11.45:g.stage===23?6.1:battle?8.7:7.4
+  offset=wide?10.9:8.5
   mid=p.s+(g.boss&&!g.crossing?clamp((g.boss.s-p.s)*.5,-2,3.1):g.stage===23?1.35:2.64)
   if(g.stage===18&&p.s<10){let a=ease((10-p.s)/6);high-=4.4*a;intro=a}
  }
@@ -1046,7 +1068,9 @@ export class View {
  this.dust.position.set(sin(drift*.2)*1.7,(g.forge?1.4:.6)*sin(drift*(g.forge?.85:.47)),cos(drift*.4))
  let gates=[g.stage>1||g.stage===1&&g.ready,g.plateOpen,g.stage>3||g.stage===3&&g.ready,!!g.gift]
  this.gates.forEach((m,i)=>{m.position.y+=(gates[i]?-4.3-m.position.y:-m.position.y)*min(1,dt*8);m.visible=m.position.y>-4&&abs(m.position.z+p.s)<34})
- this.scene.fog.density=b?.022:.025;this.player.show(p,t);if(e.ghost)e.ghost.gear=g.arsenal;this.echo.show(e.ghost,t);this.boss.show(b,t)
+ this.scene.fog.density=b?.022:.025;this.player.show(p,t);if(e.ghost)e.ghost.gear=g.arsenal;this.echo.show(e.ghost,t)
+ if(b?.hp<=0)b=null
+ this.boss.show(b,t)
  this.mass.position.y=g.counter?-2:0;this.pad.visible=g.counter;this.padGlow.scale.setScalar(3.8+.56*sin(t*3))
  this.treasure.position.y=1.16+.13*sin(t*3);this.treasure.rotation.y=sin(t*2)*.54;this.treasure.visible=!g.seal
  this.ratchet.visible=g.pressure
@@ -1071,7 +1095,8 @@ export class View {
  if(g.visit)dest=null
  this.target.visible=!!dest&&g.stage!==0;if(dest)this.target.position.set(dest.x,(g.garden&&dest.x!==0?1.93:dest===weight?1.69:dest===altar?3.24:dest===west||dest===east?2.62:.43)+.17*sin(t*3.5),-dest.s)
  this.foes.forEach((o,i)=>{
- let f=g.foes[i];o.man.show(f&&!f.kind?f:null,t);o.shield.show(f&&f.kind===1?f:null,t)
+ let f=g.foes[i];if(f?.hp<=0)f=null
+ o.man.show(f&&!f.kind?f:null,t);o.shield.show(f&&f.kind===1?f:null,t)
  o.warn.visible=o.big.visible=false
  if(f&&f.kind<2&&f.mode==='warn'){let m=f.kind?o.big:o.warn;m.visible=true;m.rotation.y=-f.dir;m.position.set(f.x,.049,-f.s);m.children[0].material.opacity=.23+.2*(1-f.t/f.period)}
  })
@@ -1325,6 +1350,8 @@ function jackal(scene){
  ball(torso,0x747575,0,1.16,-.81,.36,.37,.46,1)
  box(torso,0x27232a,0,1,-1.14,.51,.29,.54)
  for(let i of [-1,1]){
+  box(torso,ivory,i*.19,1.324,-1.09,.35,.073,.128).rotation.z=i*.34
+  for(let n=0;n<3;n++)box(torso,n===0?bronze:ivory,i*.451,1.04-.08*n,-.55+.21*n,.111,.52,.13).rotation.x=.43
   bough(torso,new V(i*.24,1.32,-.72),new V(i*.34,1.77,-.55),.145,ivory)
   for(let j=0;j<4;j++){
    let d=.17+j*.04
@@ -1333,7 +1360,7 @@ function jackal(scene){
   }
  }
  bough(torso,new V(0,.97,.67),new V(.27,1.29,1.49),.164,iron)
- batch(torso)
+ batch(torso).userData.coat=normalMat
  for(let i of [-1,1]){
   ball(torso,angry,i*.169,1.239,-1.139,.087,.046,.05)
   for(let j of [-1,1]){
@@ -1347,12 +1374,14 @@ function jackal(scene){
  return (f,t)=>{
   root.visible=!!f;if(!f)return
   root.position.set(f.x,0,-f.s);root.rotation.y=-f.dir
+  track(f,root)
   let poised=f.mode==='warn',leap=f.mode==='leap'
-  torso.position.y=f.y+(poised?-.21:f.mode==='stun'?-.29:.038*sin(t*6))
+  const load=poised?ease(1-f.t/f.period):0
+  torso.position.y=f.y+(poised?-.27*load:f.mode==='stun'?-.29:.038*sin(t*6))
   torso.rotation.z=.22*flinch(f)
-  torso.rotation.x=leap?.39*cos(f.t*PI/.39):poised?-.115:0
+  torso.rotation.x=(leap?-.39*cos(f.t*PI/.39):-.15*load)+.28*flinch(f)
   torso.children[0].material=f.flash>.065?bright:normalMat
-  paws.forEach((m,i)=>m.rotation.x=leap?(i%2?-1:1):sin(f.step*1.7)*f.run*(i===0||i===3?.69:-.69))
+  paws.forEach((m,i)=>m.rotation.x=leap?(i%2?-1:1):load?(i%2?.43:-.43)*load:sin(f.step*1.7)*f.run*(i===0||i===3?.69:-.69))
  }
 }
 function choir(scene){
@@ -1361,6 +1390,8 @@ function choir(scene){
  ball(body,0x3b212d,0,2.32,0,.289,.39,.301,1)
  box(body,ivory,0,2.26,-.206,.31,.37,.164)
  for(let i of [-1,1]){
+  for(let j=0;j<3;j++)cyl(body,j===1?bronze:ivory,i*(.39+.14*j),2.37-.11*j,.132,.025,.103,.75,5).rotation.z=-i*(.37+j*.28)
+  box(body,bronze,i*.111,2.165,-.304,.055,.31,.04).rotation.z=-i*.29
   bough(body,new V(.19*i,2.43,.05),new V(.58*i,2.96,.12),.119,bronze)
   bough(body,new V(.22*i,2,0),new V(.86*i,1.43,.15),.162,0x65434e)
   bough(body,new V(.86*i,1.43,.15),new V(.74*i,1.15,-.69),.12,ivory)
@@ -1370,15 +1401,19 @@ function choir(scene){
   m.rotation.z=i*.076
  }
  tor(body,bronze,0,1.66,0,.49,.151)
- batch(body)
+ batch(body).userData.coat=normalMat
  box(body,angry,0,2.29,-.291,.26,.048,.03)
  for(let j=0;j<3;j++)discs.push(tor(body,j===1?fire:light,0,1.66,0,.424+j*.102,.065))
  const heart=ball(body,angry,0,1.66,0,.157);flare(body,0,1.66,0,1.62,0xff5428)
  return (f,t)=>{
   root.visible=!!f;if(!f)return
   root.position.set(f.x,0,-f.s);root.rotation.y=-f.dir
-  body.rotation.x=.27*flinch(f)
-  body.position.y=.112*sin(t*3+f.ix)+(f.mode==='stun'?-.21:.15)
+  track(f,root)
+  const chant=f.mode==='warn'?ease(1-f.t/f.period):0
+  const release=f.mode==='recover'?ease((f.t-.81)/.35):0
+  body.rotation.x=.27*flinch(f)+.14*chant-.25*release
+  body.rotation.z=.14*flinch(f)
+  body.position.y=.24*chant+.112*sin(t*3+f.ix)+(f.mode==='stun'?-.21:.15)
   body.children[0].material=f.flash>.065?bright:normalMat
   let q=f.mode==='warn'?1-f.t/f.period:0
   discs.forEach((m,i)=>m.rotation.set((1-q)*sin(t+i)*1.4,(1-q)*cos(t+i)*1.2,t))
@@ -1416,7 +1451,7 @@ function matriarch(scene){
  }
  tor(trunk,bronze,0,5.88,.28,2.11,.069)
  tor(trunk,light,0,3.14,1.17,1.21,.144)
- batch(trunk)
+ batch(trunk).userData.coat=normalMat
  let core=ball(trunk,fire,0,3.15,1.26,.93,1.14,.7,1)
  let halo=flare(trunk,0,3.14,1.94,4.7,0xfa6723)
  for(let j=-2;j<=2;j++){
@@ -1424,6 +1459,10 @@ function matriarch(scene){
   let mask=group(trunk,x,y,1.31)
   ball(mask,ivory,0,0,0,.47,.645,.24,1)
   for(let i of [-1,1])box(mask,wood,i*.178,.04,.219,.19,.093,.05).rotation.z=i*.28
+  for(const d of [-1,1]){
+   cyl(mask,bronze,d*.23,.53,0,.015,.144,.57,5).rotation.z=-d*.39
+   box(mask,bronze,d*.236,-.22,.164,.056,.38,.072).rotation.z=-d*.35
+  }
   ball(mask,dark,0,-.29,.21,.104,.18,.058)
   batch(mask);masks.push(mask)
  }
@@ -1464,13 +1503,19 @@ function matriarch(scene){
   })
   blocks.forEach((m,j)=>{m.visible=b?.phase===3;m.scale.z=b?.sector===j?-1:1;m.position.z=m.scale.z===1?0:-286})
   if(!b)return
+  track(b,root)
   const wind=b.state==='wind',k=wind?1-b.t/b.period:0
+  const strike=ease((k-.79)/.21),shock=impact(b)
   let behind=p.s>146&&abs(p.x)<5
-  trunk.rotation.x=(b.open?.39:0)+.034*sin(1.57*t)-.21*k
+  trunk.rotation.x=(b.open?.39:0)+.034*sin(1.57*t)-.21*k+.31*strike-.12*shock
   trunk.scale.y=behind?.34:b.open?.75:1
   trunk.children[0].material=b.flash>.051?hot:normalMat
-  arms.forEach((m,i)=>{m.rotation.z=(i?1:-1)*(.13*sin(t*1.74)+k*.44-(b.open?.52:0));m.rotation.y=(i?1:-1)*k*.78})
-  masks.forEach((m,i)=>m.rotation.z=sin(t*2.37+i)*(.15+k*.37))
+  arms.forEach((m,i)=>{m.rotation.z=(i?1:-1)*(.13*sin(t*1.74)+k*.61-.84*strike+.18*shock-(b.open?.52:0));m.rotation.y=(i?1:-1)*k*.78})
+  masks.forEach((m,i)=>{
+   m.rotation.z=sin(t*2.37+i)*(.15+k*.37)
+   m.position.z=1.31+.54*k-.29*shock+.11*sin(t*2+i)
+   m.rotation.y=(i-2)*(.31*k-.2*shock)
+  })
   halo.scale.setScalar(4+sin(t*4)+k*2)
   core.material=b.open?glow:wind?angry:fire
   if(!wind)return
@@ -1625,11 +1670,12 @@ function makeMaul(root,bake,arms,ghost){
  return animateMaul(m,arms,gem,ghost,ribbon(root,ghost?0x67fff1:0xffcb73,.52))
 }
 function furnaceActor(root,beetle,boss){
- const model=group(root),body=group(model),limbs=[],plates=[]
+ const model=group(root),body=group(model),limbs=[],plates=[],arms=[]
  shadow(model,0,0,beetle?3.4:3,2.6)
  if(beetle){
   ball(body,iron,0,.65,0,.92,.62,1.06,1)
   for(let d of [-1,1]){
+   for(let j=-1;j<=1;j++)box(body,bronze,d*.41,1.28-.061*j*j,.12+j*.35,.68,.078,.093).rotation.z=-d*.27
    ball(body,0xc04219,.39*d,.88,.11,.52,.51,.88,1).rotation.z=-d*.26
    cyl(body,light,.32*d,.61,-1,.016,.132,.8,5).rotation.x=-1.87
    for(let j=-1;j<=1;j++){
@@ -1644,6 +1690,13 @@ function furnaceActor(root,beetle,boss){
   flare(body,0,.75,-.96,1.63)
  }else{
   for(let d of [-1,1]){
+   const arm=group(model,.79*d,2.03,0)
+   cyl(arm,iron,0,-.31,0,.238,.186,.61,7)
+   cyl(arm,bronze,0,-.51,0,.239,.232,.13,7)
+   box(arm,iron,0,-.76,-.14,.49,.49,.59)
+   for(let j=-1;j<=1;j++)box(arm,bronze,j*.141,-.79,-.415,.104,.31,.12)
+   batch(arm);arms.push(arm)
+   if(boss)for(let j=0;j<3;j++)cyl(body,j===1?light:iron,d*(.35+j*.21),2.73-j*.12,-.11,.017,.184,.86,6).rotation.z=-d*(.31+.32*j)
    cyl(body,iron,.34*d,.61,0,.32,.25,1.16,8)
    box(body,dark,.34*d,.19,-.132,.62,.35,.86)
    cyl(body,bronze,.34*d,.75,0,.32,.34,.15,8)
@@ -1662,18 +1715,20 @@ function furnaceActor(root,beetle,boss){
    plates.push(m)
   }
  }
+ body.children[0].userData.coat=normalMat
  const core=ball(body,fire,0,1.76,-.71,.407,.406,.222,1)
  core.visible=!beetle
  const tool=group(model)
  if(!beetle){
   box(tool,iron,0,0,0,1.32,1.01,1.07)
   for(let i of [-1,1])box(tool,bronze,i*.586,0,0,.26,1.18,1.26)
-  batch(tool);emblem(tool,0,0,.565,.36,fire)
+  batch(tool).userData.coat=normalMat;emblem(tool,0,0,.565,.36,fire)
  }
  const handle=cyl(model,bronze,0,0,0,.134,.134,1,7),v=new V(),grip=new V()
  handle.visible=!beetle
  return (f,t)=>{
   model.visible=!!f;if(!f)return
+  track(f,model)
   const size=boss?2.31:f.prime?1.47:1
   model.scale.setScalar(size)
   let wind=boss?f.state==='wind':f.mode==='warn',q=wind?unit(1-f.t/f.period):0
@@ -1681,22 +1736,34 @@ function furnaceActor(root,beetle,boss){
   let x=f.x+(u?(f.aim.x-f.x)*u:0),s=f.s+(u?(f.aim.s-f.s)*u:0)
   model.position.set(x,0,-s);model.rotation.y=-f.dir
   body.position.y=.061*sin(t*4)+.085*abs(sin(f.step))*f.run+(beetle?1.85*sin(u*PI):0)
-  body.rotation.x=f.mode==='stun'?-.26*ease(f.t/.13)+.43*flinch(f):wind?.19*sin(q*PI):0
+  const shock=impact(f)
+  body.rotation.x=f.mode==='stun'?-.26*ease(f.t/.13)+.43*shock:wind?.19*sin(q*PI):0
+  body.rotation.z=shock*(boss?.061:.135)
   body.children[0].material=f.flash>0?hot:normalMat
   if(beetle){
-   limbs.forEach((m,i)=>{m.rotation.x=.47*sin(t*12+i*PI);m.position.y=.61+body.position.y})
+   body.rotation.x+=.45*sin(2*PI*u)
+   limbs.forEach((m,i)=>{
+    m.rotation.z=(i<3?1:-1)*(.62*sin(u*PI)+.31*shock)
+    m.rotation.x=.47*sin(t*12+i*PI);m.position.y=.61+body.position.y
+   })
    return
   }
   plates.forEach((m,i)=>m.visible=boss?!f.open&&f.phase<3:f.armor>i)
   core.material=f.open||f.phase===3?glow:fire
-  let raise=ease(q*1.72),slam=ease((q-.76)/.24)
+  const recovery=f.mode==='recover'?ease((f.t-.97)/.43):0
+  let raise=ease(q*1.72),slam=ease((q-.76)/.24)+recovery
+  body.rotation.x+=.093*shock-.11*slam
+  arms[0].rotation.set(.34+.4*raise-.44*shock,0,-.38-.31*raise)
+  arms[1].rotation.set(.61+1.98*(raise+recovery)-1.51*slam,0,.42-.31*slam)
+  for(const arm of arms)arm.position.y=2.03+body.position.y
   tool.position.set(1.23,1.44+2.21*raise,-.66)
   if(slam&&(!boss||f.type==='drop'||f.type==='double')){
    const a=boss?angle(f,f.aim)-f.dir:0,r=boss?dist(f,f.aim)/size:2.3
    tool.position.lerp(v.set(sin(a)*r,.62,-cos(a)*r),slam)
   }
   tool.children[0].material=wind&&f.type==='drop'?bright:normalMat
-  grip.set(.81,1.98+body.position.y,0)
+  // O cabo acompanha a manopla durante a preparação e a descida.
+  grip.set(0,-.76,-.14).applyQuaternion(arms[1].quaternion).add(arms[1].position)
   handle.position.copy(grip).lerp(tool.position,.5)
   v.subVectors(tool.position,grip);handle.scale.y=v.length();handle.quaternion.setFromUnitVectors(up,v.normalize())
  }
