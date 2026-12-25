@@ -10,7 +10,7 @@ export function stickOrigin(rect,x,y){
 
 export function touchControls(surface,stick,buttons,press){
  let origin,owner=null
- const state={x:0,s:0,guard:false,reset}
+ const state={x:0,s:0,guard:false,heavy:false,reset}
  const fingers=new Map()
  const knob=stick.firstElementChild
  function center(){
@@ -23,7 +23,7 @@ export function touchControls(surface,stick,buttons,press){
   center()
   for(const b of fingers.values())b.classList.remove('down')
   fingers.clear()
-  state.guard=false
+  state.guard=state.heavy=false
  }
  for(const b of buttons){
   b.onpointerdown=e=>{
@@ -32,7 +32,7 @@ export function touchControls(surface,stick,buttons,press){
    fingers.set(e.pointerId,b)
    if(b.classList.contains('down'))return
    b.classList.add('down')
-   if(b.dataset.skill==='guard')state.guard=true
+   if(b.dataset.skill==='guard'||b.dataset.skill==='heavy')state[b.dataset.skill]=true
    press(b.dataset.skill)
   }
   b.onpointerup=b.onpointercancel=b.onlostpointercapture=e=>{
@@ -40,7 +40,7 @@ export function touchControls(surface,stick,buttons,press){
    fingers.delete(e.pointerId)
    for(const other of fingers.values())if(other===b)return
    b.classList.remove('down')
-   if(b.dataset.skill==='guard')state.guard=false
+   if(b.dataset.skill==='guard'||b.dataset.skill==='heavy')state[b.dataset.skill]=false
   }
  }
  surface.onpointerdown=e=>{

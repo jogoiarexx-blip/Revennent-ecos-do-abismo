@@ -14,6 +14,24 @@ export function swing(action,chain,side,time=action.t){
  if(pair&&!heavy&&chain!==4)yaw*=side
  if(chain===3)yaw*=-1
  const arc=(.5-sweep)*2
+ if(move==='rise'||move==='flurry'||move==='dive'){
+  const reach=action.reach||3
+  let x,y,z
+  if(move==='rise'){
+   x=side*(.28+.67*arc*arc)
+   y=.23+3.08*sweep*sweep
+   z=-reach+.8*arc*arc
+  }else if(move==='flurry'){
+   x=side*(.28+2.14*arc)
+   y=1.43+.34*side+.33*arc
+   z=-reach+arc*arc*1.64
+  }else{
+   x=side*(.25+.36*arc)
+   y=.26+3.25*max(0,arc)
+   z=-reach+3.05*max(0,arc)**2
+  }
+  return {x,y,z,power,sweep,load,release,heavy,pair,enabled}
+ }
  if(action.finish&&!action.hammer){
   // O encontro das lâminas coincide com o instante de dano, inclusive no salto.
   const drop=move==='sky',reach=action.reach??2.15
@@ -41,6 +59,8 @@ export function bodyPose(a,chain){
  let v=load*(1-release),drive=v*ease(sweep*1.88)
  // O peso passa para a perna da frente no contato e volta durante a recuperação.
  const brace=v*ease(sweep*2)*(1-ease((sweep-.5)*2))*(heavy?1:.48)
+ if(a.move==='rise')return {brace,twist:.32*(2*sweep-1)*v,bend:(.38*sweep-.24*(1-sweep))*v,drive:.8*drive,lift:sweep*v}
+ if(a.move==='flurry')return {brace,twist:(chain%2?1:-1)*(sweep-.5)*2.9*v,bend:-.13*v,drive,lift:.4*v}
  if(a.finish&&!a.hammer){
   const cut=!heavy&&a.move!=='sky'
   return {brace:brace*(cut?1.38:1),twist:(cut?.44:.18)*(2*sweep-1)*v,

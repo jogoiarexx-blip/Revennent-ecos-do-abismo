@@ -742,3 +742,21 @@ test('Finalizações • reduz o pico de faíscas, respeita movimento reduzido e
   assert.equal(rings[0].children[0].material.color.getHex(),0xff6216)
  }
 })
+
+test('O corpo do alvo acompanha o arco do combo nos dois níveis de detalhe',async()=>{
+ const View=await loadView(),v=new View({replaceChildren(){}})
+ const {ComboPractice}=await import('../js/game/practice.js')
+ for(const low of [true,false]){
+  v.reset();v.low=low;v.resize()
+  const g=new ComboPractice(new Game().arsenal,true,(k,val)=>{if(k==='fx')v.fx(val)})
+  for(let i=0;i<184;i++){
+   g.step(1/60,{})
+   if(i%6===0){v.frame(g,.1);checkTransforms(v)}
+   if(i===108){
+    assert.ok(g.foes[0].y>1.5)
+    assert.ok(v.foes[0].man.root.children[0].position.y>1)
+   }
+  }
+  assert.ok(g.result)
+ }
+})

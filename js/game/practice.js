@@ -172,3 +172,47 @@ export class FinishPractice extends Game{
   }
  }
 }
+
+// O treino usa a física da campanha e um alvo que volta ao estado inicial
+// ao pousar. Só o impacto da Queda após pelo menos um corte completa a série.
+export class ComboPractice extends Game{
+ constructor(source,demo,emit){
+  super({stress:true,save:{marketClear:true},arsenal:new Arsenal(source.save())})
+  this.emit=(event,val)=>{
+   if(['fx','sound','move'].includes(event))emit?.(event,val)
+  }
+  this.skill={name:'Combo aéreo',detail:'Segure o ataque pesado e solte quando a barra ficar dourada. Use um ou dois golpes leves no ar e termine com o pesado.'}
+  this.demo=demo;this.tick=0;this.result=''
+  this.marketClear=this.counter=false
+  this.p.s=57
+  this.spawn(0,.32,59.35)
+  this.foes[0].hp=this.foes[0].max=600
+ }
+ get interact(){return ''}
+ instructions(device){
+  const [,light,heavy]=keys[device],f=this.foes[0],a=this.p.action
+  if(this.result)return [this.result,this.demo?'Agora é a sua vez.':'Repita ou volte à pausa.']
+  if(a?.move==='dive')return ['Queda da maré','Derrube o alvo']
+  if(f.air){
+   if(f.cuts)return ['Queda da maré','Finalize com '+heavy]
+   return ['Corte suspenso','Use '+light+' para subir']
+  }
+  if(a?.canCharge&&!a.released)return ['Carregue o golpe',a.charged?'Solte '+heavy+' agora':'Continue segurando '+heavy]
+  if(a?.charged||a?.move==='rise')return ['Lançamento','Prepare o golpe leve']
+  if(this.p.lights===1&&this.p.chainTime>0)return ['Ascensão','Use '+heavy+' para lançar']
+  return ['Segure '+heavy+' e solte ao carregar','Ou use '+light+' → '+heavy+' para lançar']
+ }
+ step(dt,input){
+  this.tick++;this.time+=dt;this.elapsed+=dt
+  if(this.demo){
+   const i=this.tick
+   input={heavy:i>=16&&i<73,press:{heavy:i===16||i===136,light:i===102}}
+  }
+  const f=this.foes[0],m=input.press||{},cut=f.air&&f.cuts>0
+  this.hero(dt,{heavy:input.heavy,press:{light:m.light,heavy:m.heavy}})
+  if(f.hp<f.max&&this.p.action?.move==='dive'&&cut)this.result='Sequência concluída'
+  f.hp=f.max;f.flash=Math.max(0,f.flash-dt)
+  if(!f.air&&f.mode==='stun'&&(f.t-=dt)<=0)f.mode='walk'
+  if(this.demo&&this.tick>=244)this.finished=true
+ }
+}

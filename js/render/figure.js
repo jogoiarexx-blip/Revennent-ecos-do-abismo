@@ -49,5 +49,9 @@ export function weaponLight(light,p,echo,time,reduced){
   const classic=heavy&&!a.hammer&&!(p.gear?.elos>1)
   light.color.setHex(classic?0xffb653:weaponTone(p.gear,a.hammer).light)
  }
- return Math.max(power,.36+u*(heavy?5:3.9))
+ if(a.charge){
+  light.position.y+=.86
+  power=Math.max(power,1.15+4.6*a.charge)
+ }
+ return Math.max(power,.36+u*(a.charged?6.8:heavy?5:3.9))
 }

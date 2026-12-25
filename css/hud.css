@@ -197,3 +197,6 @@
 #impacts .execution{color:#fff1bc;font-size:clamp(30px,3vw,44px)}
 #impacts .execution::before{content:"✦ ";font-size:.65em}
 .finishing #touch{display:none}
+#combat #follow.charged{color:#ffe399;border-color:#ffbd59;background:linear-gradient(90deg,#48281644,#3b210cf2)}
+#combat #follow.charged i{box-shadow:0 0 7px #ffc76a}
+.comboPractice #move,.comboPractice #abilities button:not(.light,.heavy){display:none}

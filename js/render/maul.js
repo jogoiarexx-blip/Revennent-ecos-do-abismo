@@ -54,7 +54,7 @@ export function animateMaul(m,arms,gem,ghost,trail){
   m.rotation.set(-angle,0,0)
   swing.copy(m.quaternion)
   m.quaternion.slerpQuaternions(stowed,swing,u)
-  gem.scale.setScalar(size+(ghost?.45:1.5)*weight)
+  gem.scale.setScalar(size+(ghost?.45:1.5)*weight+(a.charge||0)*.84)
   const dt=a.t-a.impact
   // Distância do canto mais baixo da cabeça ao piso durante uma passada.
   // Corrige o cabo antes de resolver os braços, inclusive em uma finalização.

@@ -1,3 +1,4 @@
+import {flight,airAction,airborneHit,launchable,holdStrike,names} from './aerial.js'
 import {canWindUp,approach,evade,salvo} from './tactics.js'
 import {stride} from './motion.js'
 import {Arsenal,caches,gear,pad,bounty} from './arsenal.js'
@@ -96,7 +97,7 @@ export class Game{
  get finisher(){
   if(this.p.action?.finish||this.p.dodge||this.p.stun||this.p.y>.3)return null
   let best=null,d=3.65
-  for(let f of this.foes)if(f.hp>0&&f.hp<=f.max*.42&&dist(this.p,f)<d){best=f;d=dist(this.p,f)}
+  for(let f of this.foes)if(!f.air&&f.hp>0&&f.hp<=f.max*.42&&dist(this.p,f)<d){best=f;d=dist(this.p,f)}
   return best
  }
  finisherName(f){
@@ -263,7 +264,7 @@ export class Game{
  }else{
  let shield=f.kind===1&&f.mode==='walk'&&facing(f,src)>.25&&!bypass
  if(shield){dmg*=.16;this.pulse('guard',f);this.emit('shield')}
- else if(f.kind!==1||bypass||f.mode==='recover'){f.mode='stun';f.y=0;f.t=stun;f.wait=stun+.21;let a=angle(src,f);f.dx=sin(a)*3;f.dz=cos(a)*3;f.knock=.14}
+ else if(f.kind!==1||bypass||f.mode==='recover'){f.mode='stun';if(!f.air)f.y=0;f.t=stun;f.wait=stun+.21;let a=angle(src,f);f.dx=sin(a)*3;f.dz=cos(a)*3;f.knock=.14}
  }
  const loss=min(f.hp,dmg)
  f.hp=max(0,f.hp-dmg);f.flash=.14
@@ -280,7 +281,10 @@ export class Game{
   const before=f.hp,skills=this.arsenal.skills
   if(skills.has('sentence')&&before<=f.max*.35)damage*=1.2
   this.wound(f,damage,a,true,stun)
-  if(a===this.p&&f.hp<before&&skills.has('emberFlow'))a.mana=min(100,a.mana+6)
+  if(a===this.p&&f.hp<before){
+   if(skills.has('emberFlow'))a.mana=min(100,a.mana+6)
+   if(a.action?.charged)airborneHit(this,f,a.action)
+  }
  }
  strike(a,type,damage,ghost=false){
  const move=a.action?.move,sweep=move==='sweep',riposte=move==='riposte'
@@ -288,14 +292,18 @@ export class Game{
  if(heavy&&this.cache?.id==='claw'&&!this.cracked&&!this.arsenal.owned.has('claw')&&dist(a,this.cache)<reach){
   this.cracked=true;this.pulse('fall',this.cache);this.emit('say','O lacre se partiu.')
  }
- this.pulse(ghost?'eslash':heavy?'smash':'slash',a,a.dir,a.action?.hammer?{hammer:true}:undefined)
+ if(!ghost&&move==='dive'&&a.airTarget)this.pulse('smash',a.airTarget,a.dir,{ground:true,radius:2})
+ else this.pulse(ghost?'eslash':heavy&&move!=='rise'?'smash':'slash',a,a.dir,a.action?.hammer?{hammer:true}:undefined)
  const quake=!ghost&&a.action?.hammer&&this.arsenal.skills.has('quake')
  if(quake)this.pulse('impact',a,1,{radius:3.8})
  for(let f of [...this.foes,this.boss]){
  if(!f||f.hp<=0)continue
  if(dist(a,f)<reach+(f===this.boss?1.9:.35)&&(sweep||facing(a,f)>(heavy?-.5:-.12)||dist(a,f)<1)){
  if(a.action?.hammer)this.hammerHit(f,a,damage,.64)
- else this.wound(f,damage,a,heavy||riposte,heavy||riposte?.64:.31)
+ else{
+  this.wound(f,damage,a,heavy||riposte,heavy||riposte?.64:.31)
+  if(!ghost&&a===this.p&&(a.action?.charged||move==='rise'||move==='flurry'||move==='dive'))airborneHit(this,f,a.action)
+ }
  if(sweep&&f.hp>0&&f!==this.boss&&f.kind!==5){const u=angle(a,f);f.dx=sin(u)*10;f.dz=cos(u)*10;f.knock=.28}
  }else if(quake&&f!==this.boss&&dist(a,f)<3.8)this.wound(f,22,a,false,.28)
  }
@@ -310,6 +318,7 @@ export class Game{
  if(p.hp<=0){this.done='dead';this.deaths++;this.emit('death',this.deaths);this.emit('finish','dead')}
  }
  hero(dt,input){
+ flight(this,dt)
  let p=this.p,m=input.press||{},x=input.x||0,s=input.s||0,l=hypot(x,s)
  for(let k of ['dodge','inv','flash','pull','stun','chainTime','combo','ash','rage'])p[k]=max(0,p[k]-dt)
  p.mana=min(100,p.mana+dt*(this.arsenal.armor==='scales'?7:3.5))
@@ -324,25 +333,32 @@ export class Game{
  if(m.act)this.act()
  if(p.action?.finish)return
  if(m.pull&&!m.act)this.pull()
- if(m.light||m.heavy)this.queue={type:m.heavy?'heavy':'light',ttl:.21}
+ if(m.light||m.heavy)this.queue={type:m.heavy?'heavy':'light',ttl:p.airTarget?.34:.21}
  this.queue.ttl-=dt
- if(m.dodge&&p.dodge<=0&&!p.stun&&(!p.action||p.action.t>p.action.impact)){
+ if(m.dodge&&p.dodge<=0&&!p.stun&&(!p.action||p.action.charge||p.action.t>p.action.impact)){
  p.dodge=.55;p.action=null;p.roll=l>.1?atan2(x,s):p.dir+PI;this.pulse('dash',p)
  }
  let movable=!p.stun&&!p.dodge
- if(m.jump&&p.y<=0&&movable){p.vy=8.4;this.emit('sound','jump')}
+ if(m.jump&&p.y<=0&&movable&&!p.action?.charge){p.vy=8.4;this.emit('sound','jump')}
  p.vy-=dt*20;p.y=max(0,p.y+p.vy*dt);if(p.y===0)p.vy=0
  p.guard=!!input.guard&&movable&&(!p.action||p.action.t>p.action.impact+.04)
  p.block=p.guard?p.block+dt:0
  if(p.guard)p.action=null
  if(this.queue.ttl>0&&movable&&!p.action&&!p.guard){
  let heavy=this.queue.type==='heavy'
- let f=this.nearest();if(f&&dist(p,f)<(f===this.boss?7:5.5))p.dir=angle(p,f);else if(l>.1)p.dir=atan2(x,s)
+ let f=p.airTarget||this.nearest();if(f&&dist(p,f)<(f===this.boss?7:5.5))p.dir=angle(p,f);else if(l>.1)p.dir=atan2(x,s)
  const sweep=heavy&&p.chainTime>0&&p.lights===2
+ const rise=heavy&&p.chainTime>0&&p.lights===1&&p.y===0&&launchable(f)&&dist(p,f)<3.9
  p.lights=heavy?0:p.chainTime>0?(p.lights||0)+1:1
  p.chain=p.chainTime>0?(p.chain+1)%this.arsenal.chain:0;p.chainTime=.98
  p.action={record:!!this.e.rec,t:0,type:this.queue.type,impact:heavy?.32:.13,len:heavy?.72:.38,damage:(heavy?36*(this.arsenal.charm==='claw'?1.2:1):[18,18,30,34,46][p.chain])*this.arsenal.damage*(this.gift==='forca'?1.3:1)*(p.rage?1.35:1)}
- if(sweep){
+ if(p.airTarget){
+  airAction(p,p.action,f,heavy)
+  p.action.damage*=this.gift==='forca'?1.3:1
+ }else if(rise){
+  Object.assign(p.action,{move:'rise',impact:.23,len:.43,reach:max(1.25,dist(p,f))})
+  p.action.damage*=.6
+ }else if(sweep){
   Object.assign(p.action,{move:'sweep',impact:.31,len:.82})
   p.action.damage*=1.46
  }else if(!heavy&&p.riposte){
@@ -355,17 +371,18 @@ export class Game{
  }
  if(p.action.move&&this.arsenal.skills.has(p.action.move))
   p.action.damage*=p.action.move==='riposte'?1.30:1.25
- this.queue={};this.emit('sound',heavy?'heavy':'light')
+ if(heavy&&!p.action.move&&p.y===0&&input.heavy)Object.assign(p.action,{canCharge:true,held:0})
+ this.queue={};this.emit('sound',p.action.type==='heavy'?'heavy':'light')
  }
  let a=p.action
- if(a){a.t+=dt;if(!a.hit&&a.t>=a.impact){
+ if(a&&!holdStrike(a,input.heavy,dt,this.emit)){a.t+=dt;if(!a.hit&&a.t>=a.impact){
  a.hit=true;this.strike(p,a.type,a.damage)
- if(a.move)this.emit('move',{sweep:'Maré circular',sky:'Corte aéreo',riposte:'Resposta do Eco'}[a.move])
+ if(a.move||a.charged)this.emit('move',a.charged?'Golpe carregado':names[a.move])
  if(this.e.rec&&a.record&&!this.e.attack)this.e.attack={ref:a,move:a.move,hammer:a.hammer,time:this.e.age,type:a.type,damage:a.damage,pos:{x:p.x,s:p.s,dir:p.dir}}
  }if(a.t>=a.len)p.action=null}
  const oldX=p.x,oldS=p.s
  if(p.dodge>.2){p.x+=sin(p.roll)*dt*9.7;p.s+=cos(p.roll)*dt*9.7}
- else if(movable&&l>.08){let speed=(p.guard?2:p.action?2.1:5.8)*dt/max(1,l)
+ else if(movable&&l>.08){let speed=(p.guard?2:p.action?.charge?1.15:p.action?2.1:5.8)*dt/max(1,l)
  p.x+=x*speed;p.s+=s*speed
  if(!p.action&&!p.guard)p.dir=atan2(x,s)
  }

@@ -9,12 +9,12 @@ function fixture(){
   const classes=new Set()
   return {dataset:{skill},style:{},classList:{add:k=>classes.add(k),remove:k=>classes.delete(k),contains:k=>classes.has(k)},setPointerCapture(){}}
  }
- const surface=element(),stick=element(),guard=element('guard'),jump=element('jump'),pressed=[]
+ const surface=element(),stick=element(),guard=element('guard'),heavy=element('heavy'),jump=element('jump'),pressed=[]
  stick.firstElementChild=element()
  stick.getBoundingClientRect=()=>({left:100,top:300,width:100,height:100})
  surface.getBoundingClientRect=()=>({left:10,top:200})
- const state=touchControls(surface,stick,[guard,jump],skill=>pressed.push(skill))
- return {surface,stick,guard,jump,state,pressed}
+ const state=touchControls(surface,stick,[guard,heavy,jump],skill=>pressed.push(skill))
+ return {surface,stick,guard,heavy,jump,state,pressed}
 }
 const point=(pointerId,clientX=150,clientY=350)=>({pointerId,clientX,clientY,preventDefault(){}})
 
@@ -117,4 +117,18 @@ test('Os impactos reutilizam os espaços, respeitam movimento reduzido e expiram
  assert.equal(nodes[1].textContent,'Aparou!')
  pool.clear()
  assert.ok(nodes.every(n=>n.hidden))
+})
+
+test('Carga por toque só termina ao soltar o último dedo ou pausar',()=>{
+ const {heavy,state,pressed}=fixture()
+ heavy.onpointerdown(point(1))
+ heavy.onpointerdown(point(2))
+ heavy.onpointerup(point(1))
+ assert.ok(state.heavy)
+ heavy.onpointercancel(point(2))
+ assert.ok(!state.heavy)
+ assert.deepEqual(pressed,['heavy'])
+ heavy.onpointerdown(point(3))
+ state.reset()
+ assert.ok(!state.heavy)
 })

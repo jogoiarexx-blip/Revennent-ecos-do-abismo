@@ -1,6 +1,6 @@
 # Revennent • Ecos do Abismo
 
-Jogo de ação 3D em Three.js. A versão 0.8.8 inclui o Porto de Namar, os Jardins Funerários, as Forjas do Abismo, o Arquivo Inferior, a Fortaleza do Abismo e o Coração do Abismo. Iram pode gravar dois segundos de movimento e um golpe para projetar um Eco, ativar mecanismos e atacar junto com ele.
+Jogo de ação 3D em Three.js. A versão 0.8.9 inclui o Porto de Namar, os Jardins Funerários, as Forjas do Abismo, o Arquivo Inferior, a Fortaleza do Abismo e o Coração do Abismo. Iram pode gravar dois segundos de movimento e um golpe para projetar um Eco, ativar mecanismos e atacar junto com ele.
 
 [Leia o GDD completo, versão 1.2](docs/GDD-Ecos-do-Abismo.md). O documento descreve a campanha planejada. O protótipo condensa os seis capítulos em percursos curtos. Os tempos de campanha do GDD são metas de produção.
 
@@ -13,6 +13,15 @@ Jogo de ação 3D em Three.js. A versão 0.8.8 inclui o Porto de Namar, os Jardi
 - `css/` contém os estilos. Imagens, texturas e fontes ficam em `assets/`.
 - `vendor/three/` contém o Three.js local. As licenças ficam em `licenses/`.
 - `tests/` reúne os testes, incluindo a verificação dos caminhos relativos do Pages.
+
+## Combos aéreos na versão 0.8.9
+
+Entre em **Pausa → Treinar combos aéreos** para assistir à demonstração e praticar sem gastar Ecos ou alterar a campanha. Use **E** para pular a demonstração ou repetir.
+
+- Segure **K** por 0,7 s e solte quando a barra ficar dourada. O golpe carregado dos Elos ou do Martelo ganha 50% de dano direto. A carga é liberada automaticamente após 1,4 s.
+- Para lançar um inimigo comum, use o golpe carregado ou **J → K** (Ascensão). O alvo precisa sobreviver ao impacto. Chefes, Carcereiros, Asas Fendidas e alvos com armadura resistem ao lançamento.
+- Com o alvo no ar, pressione **J** para subir e cortar. Use **J** mais uma vez se quiser prolongar o combo e finalize com **K** (Queda da maré).
+- **J → J → K** continua ativando a Maré circular. No controle, use **X** para o ataque leve e **Y** para o pesado. Na tela de toque, use os botões de ataque leve e pesado.
 
 ## Finalizações e armas na versão 0.8.8
 

@@ -92,7 +92,7 @@ export class Forge extends Game{
  cast(){Garden.prototype.cast.call(this)}
  get fireTarget(){return null}
  strike(a,type,damage,ghost=false){
-  if(type!=='heavy'||!this.hammer||a.action?.move==='sweep')return super.strike(a,type,damage,ghost)
+  if(type!=='heavy'||!this.hammer||a.action?.move)return super.strike(a,type,damage,ghost)
   this.pulse(ghost?'eslash':'smash',a,a.dir,{hammer:true})
   if(!ghost&&this.stage===13&&!this.vigor&&dist(a,seal)<2.6){
    this.vigor=true;this.p.hp=this.hpmax;this.reward('forge-seal',80,null,seal);this.check();this.emit('say','Selo partido • +15 de vida')

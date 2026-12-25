@@ -157,7 +157,7 @@ export function createFortress(view,kit){
    body.rotation.x=(f.state==='dash'?-.57:weak?-.37:.15*load-.36*cut-.21*follow)+.24*shock
    body.rotation.y=(mage?0:.55*load-1.11*cut-.56*follow)+.17*shock
    const sidestep=f.evadeTime?sin(PI*f.evadeTime/.23):0
-   body.position.y-=.15*sidestep
+   body.position.y+=(f.air?f.y/actor.scale.y:0)-.15*sidestep
    body.rotation.z=-.13*shock+(f.evadeSide||0)*.21*sidestep
    face.material=weak?glow:wind?fire:angry;gem.material=weak?glow:wind?angry:fire
    coat.material=f.flash>0?bright:coat.userData.coat

@@ -421,7 +421,7 @@ function resonance(root,arm,i,bake,ghost){
   head.position.copy(end);head.rotation.set(q?q.sweep*PI:0,i*.46+(q?q.sweep*1.4:0),i*.42)
   const tone=weaponTone(o.gear,false,ghost)
   spark.material.color.setHex(tone.core)
-  spark.scale.setScalar(.59+(q?.power||0)*.78+(ghost?0:.08*((o.gear?.elos||1)-1)))
+  spark.scale.setScalar(.59+(a?.charge||0)*.77+(q?.power||0)*.78+(ghost?0:.08*((o.gear?.elos||1)-1)))
   cord.position.copy(hand).lerp(end,.5);line.subVectors(end,hand)
   cord.scale.y=line.length();cord.quaternion.setFromUnitVectors(up,line.normalize())
   wake.strip.visible=edge.strip.visible=false
@@ -608,6 +608,10 @@ function iram(root,body,chest,bake,ghost){
   body.rotation.y=a?.move==='sweep'?tau*ease(a.t/a.len):0
   body.position.set(.037*strideWave,y+.98*(1-cos(turn))-.36*tuck-.085*settle-.045*brace+.052*strideWave*wave-.106*run-.108*drive-(guard?.087:0)+.014*sin(t*3),-.98*sin(turn)-.31*drive)
   chest.rotation.set(-.136*run-.17*settle-(guard?.24:0)-tuck*.85+.29*recoil+pose.bend+.019*cos(t*2.67),pose.twist+w*.206,.052*w-.105*side+recoil*.23,'YXZ')
+  if(a?.move==='rise'){
+   body.position.y-=.18*(1-lift)*pose.brace
+   chest.rotation.x+=.23*lift
+  }
   if(a?.move==='sky')chest.rotation.x+=.38*lift-.47*drive
   if(a?.move==='riposte')body.position.z-=.36*drive
   if(a?.finish&&a.move==='sky'){
@@ -630,7 +634,7 @@ function iram(root,body,chest,bake,ghost){
    else if(o.pull>0){arm.rotation.x=1.37*sin(o.pull/.48*2.1);elbow.rotation.x=.31+.94*(1-o.pull/.48)}
    else if(a){
     let sweep=q.sweep
-    arm.rotation.x+=power*(q.heavy?3.04-2.28*ease(sweep*1.87):1.34)
+    arm.rotation.x+=power*(a.move==='rise'?.33+2.57*sweep:q.heavy?3.04-2.28*ease(sweep*1.87):1.34)
     arm.rotation.z+=i*power*(q.heavy?.25:.83)
     if(a.finish&&!q.heavy){
      arm.rotation.y+=i*power*(sweep-.5)*2.14
@@ -797,7 +801,7 @@ function actor(scene,type){
  track(o,root,hammer)
  root.position.set(o.x,0,-o.s);root.rotation.y=-o.dir
  let w=sin(o.step)*o.run
- if(!boss)groundShadow(sh,root.rotation.y,shield?2.75:2.3,shield?1.68:1.34,0,root.userData.projectShadow)
+ if(!boss)groundShadow(sh,root.rotation.y,shield?2.75:2.3,shield?1.68:1.34,o.air?o.y:0,root.userData.projectShadow)
  const sidestep=o.evadeTime?sin(PI*o.evadeTime/.23):0
  let stunned=o.mode==='stun',recoil=impact(o)*(shield?.68:1),sag=stunned?ease(o.t/.17):0
  let wind=o.mode==='warn'?ease((1-o.t/o.period)*1.7):0
@@ -805,9 +809,13 @@ function actor(scene,type){
  let recover=o.mode==='recover'?ease(o.t/(shield?1.3:.92)):0
  let down=boss&&o.state==='weak',aim=boss&&o.state==='wind'?1-o.t/o.period:0
  let raise=ease(aim*1.47),slam=ease((aim-.79)/.21),sweep=o.type==='braço'
- body.position.y=abs(w)*.071+.015*sin(t*2.7+o.x)-.098*wind-.108*recover-.095*sag-.031*recoil-.16*sidestep
+ body.position.y=(o.air?o.y:0)+abs(w)*.071+.015*sin(t*2.7+o.x)-.098*wind-.108*recover-.095*sag-.031*recoil-.16*sidestep
  chest.rotation.set(-.08*o.run+(.45*recoil-.23*sag)+.13*wind-.39*recover+.22*sidestep,
     .119*w+.62*wind-1.25*cut-.56*recover+.36*recoil,.19*sag-.12*recoil+(o.evadeSide||0)*.24*sidestep)
+ if(o.air){
+  chest.rotation.x+=.22*o.y
+  chest.rotation.z-=.12*o.y
+ }
  if(boss){
   body.position.y=-1.08+sin(t*1.45)*.21-(down?1.58:0)-.52*slam
   chest.rotation.x=down?-.55:o.state==='chain'?-.43:.21*raise-.57*slam
@@ -1184,7 +1192,8 @@ export class View {
  if(!this.at)this.at=new V()
  if(g.archive&&g.boss&&!g.crossing)target.x=p.x*.76+g.boss.x*.24
  const aimX=g.archive&&g.boss&&!g.crossing?target.x:p.x*(branch?1:tree?.53:b?.46:.91)
- this.at.lerp(new V(aimX+focusX,tree?2.05:b?3.14:.85+.97*intro,-mid),a)
+ const lift=!this.reduced&&p.airTarget?p.airTarget.y*.42:0
+ this.at.lerp(new V(aimX+focusX,tree?2.05:b?3.14:.85+.97*intro+lift,-mid),a)
  this.pulseAge+=dt
  if(this.reduced){this.shake=0;this.pulsePower=0}
  const zoom=1+cameraPulse(this.pulseAge,this.pulsePower)
@@ -1575,7 +1584,7 @@ function choir(scene){
   const release=f.mode==='recover'?ease((f.t-.81)/.35):0
   body.rotation.x=.27*flinch(f)+.14*chant-.25*release
   body.rotation.z=.14*flinch(f)
-  body.position.y=.24*chant+.112*sin(t*3+f.ix)+(f.mode==='stun'?-.21:.15)
+  body.position.y=(f.air?f.y:0)+.24*chant+.112*sin(t*3+f.ix)+(f.mode==='stun'?-.21:.15)
   body.children[0].material=f.flash>.065?bright:normalMat
   let q=f.mode==='warn'?1-f.t/f.period:0
   discs.forEach((m,i)=>m.rotation.set((1-q)*sin(t+i)*1.4,(1-q)*cos(t+i)*1.2,t))
@@ -1898,7 +1907,7 @@ function furnaceActor(root,beetle,boss){
   let u=beetle?ease((q-.45)/.55):0
   let x=f.x+(u?(f.aim.x-f.x)*u:0),s=f.s+(u?(f.aim.s-f.s)*u:0)
   model.position.set(x,0,-s);model.rotation.y=-f.dir
-  body.position.y=.061*sin(t*4)+.085*abs(sin(f.step))*f.run+(beetle?1.85*sin(u*PI):0)
+  body.position.y=(f.air?f.y:0)+.061*sin(t*4)+.085*abs(sin(f.step))*f.run+(beetle?1.85*sin(u*PI):0)
   const shock=impact(f)
   body.rotation.x=f.mode==='stun'?-.26*ease(f.t/.13)+.43*shock:wind?.19*sin(q*PI):0
   body.rotation.z=shock*(boss?.061:.135)

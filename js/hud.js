@@ -69,6 +69,11 @@ export function stickAxes(x,y,radius){
 // As janelas usam o relógio da simulação para acompanhar pausas e impactos.
 export function followUp(p){
  if(p.action?.finish||p.dodge>0||p.stun>0)return null
+ if(p.action?.charge)return {skill:'heavy',name:p.action.charged?'Solte agora':'Carregando',left:p.action.charge}
+ const f=p.airTarget
+ if(f?.hp>0&&f.air&&p.action?.move!=='dive')return f.cuts>=1?
+  {skill:'heavy',name:'Queda da maré',left:ratio(f.air,.8)}:
+  {skill:'light',name:'Corte suspenso',left:ratio(f.air,1)}
  if(p.riposte>0)return {skill:'light',name:'Resposta do Eco',left:ratio(p.riposte,.75)}
  if(p.lights===2&&p.chainTime>0)return {skill:'heavy',name:'Maré circular',left:ratio(p.chainTime,.98)}
  return null
