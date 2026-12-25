@@ -801,3 +801,69 @@ test('Seis arenas compartilham as três marcas e a câmera volta à campanha',as
  v.reset();v.frame(new Game(),.016);checkTransforms(v)
  assert.ok(marks.every(m=>!m.zone.visible))
 })
+
+test('Proteções articuladas usam a mesma geometria no retrato, na campanha e no Eco',async()=>{
+ const View=await loadView(),v=new View({replaceChildren(){}}),g=new Game()
+ const a=g.arsenal
+ const pieces=actor=>{
+  const meshes=[]
+  actor.root.traverseVisible(m=>{if(m.isMesh&&m.parent.name.startsWith('gear'))meshes.push(m)})
+  return meshes
+ }
+ g.e.ghost={...g.p,x:2}
+ for(const id of ['shell','scales','leaves']){
+  a.armor=id
+  v.low=false;v.resize();v.frame(g,.016);v.portrait(a,100)
+  const full=pieces(v.player),portrait=pieces(v.model.hero),echo=pieces(v.echo)
+  assert.equal(full.length,3)
+  let detailed=0,light=0
+  for(const [i,m] of full.entries()){
+   assert.ok(m.parent.name.startsWith('gear'+id))
+   assert.equal(m.geometry,portrait[i].geometry)
+   assert.equal(m.geometry,echo[i].geometry)
+   detailed+=m.geometry.index.count
+  }
+  v.low=true;v.resize();v.frame(g,.016)
+  for(const [i,m] of full.entries()){
+   light+=m.geometry.index.count
+   assert.equal(m.geometry,echo[i].geometry)
+   assert.equal(portrait[i].geometry,m.userData.variants.full)
+  }
+  assert.ok(light<detailed,id)
+  a.armor=''
+  v.frame(g,.016)
+  assert.equal(pieces(v.player).length,0)
+  assert.equal(pieces(v.echo).length,0)
+ }
+})
+
+test('As duas partes do manto reagem à corrida e ao giro de esquiva',async()=>{
+ const View=await loadView(),v=new View({replaceChildren(){}}),g=new Game()
+ g.arsenal.armor='leaves'
+ v.frame(g,.016)
+ const panels=[-1,1].map(d=>v.player.root.getObjectByName('gearleavesCape'+d))
+ const idle=panels.map(m=>m.rotation.x)
+ g.p.gait=1
+ v.frame(g,.016)
+ panels.forEach((m,i)=>assert.ok(m.rotation.x<idle[i]-.5))
+ g.p.gait=0;g.p.dodge=.3;g.p.roll=1.2
+ v.frame(g,.016);checkTransforms(v)
+ panels.forEach((m,i)=>assert.ok(m.rotation.x<idle[i]-.2))
+})
+
+test('A luz única acompanha cada mão, o martelo carregado e a trajetória no ar',async()=>{
+ const {Vector3}=await import('../vendor/three/three.module.js')
+ const View=await loadView(),v=new View({replaceChildren(){}}),g=new Game()
+ const light=v.aurora,point=new Vector3()
+ for(const chain of [0,1])for(const dir of [0,1.5,3.8])for(const hammer of [false,true]){
+  const action=hammer?{type:'heavy',hammer:true,t:.18,impact:.48,len:.93,charge:1}:
+   {type:'light',move:'flurry',reach:2.7,t:.115,impact:.135,len:.3}
+  Object.assign(g.p,{chain,dir,hammer,action,y:hammer?0:1.2})
+  v.frame(g,.016)
+  const tip=hammer?v.player.maul:v.player.tips[chain?0:1]
+  tip.getWorldPosition(point)
+  assert.equal(light,v.aurora)
+  assert.ok(light.position.distanceTo(point)<.001)
+  assert.ok(light.intensity>3)
+ }
+})

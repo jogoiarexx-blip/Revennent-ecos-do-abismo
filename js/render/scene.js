@@ -1,3 +1,4 @@
+import {wardrobe} from './wardrobe.js'
 import {compactShape,groundShadow,weaponLight} from './figure.js'
 import {slabGeometry,pavingTone,foliage} from './scenery.js'
 import {Defeats,track,recoil as impact} from './enemy-motion.js'
@@ -12,7 +13,7 @@ import {resizeSurface} from './resolution.js'
 import {createArchive} from './archive-view.js'
 import {caches,pad} from '../game/arsenal.js'
 import * as F from '../game/forge.js'
-import {swing,bodyPose,ease,unit,rollPose,flinch} from '../game/motion.js'
+import {swing,bodyPose,combatStance,ease,unit,rollPose,flinch} from '../game/motion.js'
 import {span,isSide,plate,lens,relic,lamps,pyres,crypt,memory,map} from '../game/garden.js'
 import {Compat} from './compat.js'
 import * as T from '../../vendor/three/three.module.js'
@@ -70,7 +71,7 @@ function merged(obj,material,compact=false){
  obj.updateWorldMatrix(true,true)
  let inv=obj.matrixWorld.clone().invert(),mx=new T.Matrix4(),nm=new T.Matrix3()
  obj.traverse(m=>{
- if(!m.isMesh)return
+ if(!m.isMesh||compact&&m.userData.fullOnly)return
  let g=compact?compactShape(m.geometry):m.geometry,attr=g.attributes,base=positions.length/3
  mx.multiplyMatrices(inv,m.matrixWorld);nm.getNormalMatrix(mx)
  for(let i=0;i<attr.position.count;i++){
@@ -379,9 +380,10 @@ function drawTrail(wake,edge,a,chain,side,y,hand,strength){
  }
  wake.attr.needsUpdate=edge.attr.needsUpdate=true
 }
-function resonance(root,arm,i,bake,ghost){
+function resonance(root,arm,i,bake,ghost,tips){
  const chroma=ghost?0x6bffff:0x36e6e7
  const anchor=group(arm,0,-.43,-.042),head=group(root)
+ tips.push(head)
  let ring=tor(head,bronze,0,0,0,.215,.28,PI*.82);ring.rotation.z=.26
  ring=tor(head,light,0,0,0,.215,.23,PI*.82);ring.rotation.z=PI+.26
  for(let k of [-1,1]){
@@ -435,7 +437,7 @@ function resonance(root,arm,i,bake,ghost){
  }
 }
 function iram(root,body,chest,bake,ghost){
- let arms=[],legs=[],weapons=[],parts=[],hair=0x261b19,linen=0xdbc6a2,navy=0x243c42,steel=0x879da4
+ let arms=[],legs=[],weapons=[],tips=[],parts=[],hair=0x261b19,linen=0xdbc6a2,navy=0x243c42,steel=0x879da4
  const armor=(obj,name)=>{parts.push(bake(obj,name))}
  // Casaco naval cruzado, cinto e fecho de família.
  cyl(chest,navy,0,.162,0,.383,.248,.578,10).scale.z=.247
@@ -475,7 +477,8 @@ function iram(root,body,chest,bake,ghost){
  for(let i of [-1,1]){
   ball(chest,skin,.175*i,.698,0,.038,.06,.039,1)
   box(chest,hair,.078*i,.744,-.202,.101,.027,.033).rotation.z=i*.19
-  box(chest,0x241812,.074*i,.708,-.21,.068,.018,.017)
+  box(chest,0x241812,.074*i,.708,-.21,.071,.024,.017)
+  box(chest,linen,.077*i,.709,-.222,.051,.011,.009)
   box(chest,hair,.154*i,.655,-.074,.046,.15,.073).rotation.x=.31
  }
  box(chest,skin,0,.672,-.218,.051,.073,.045)
@@ -513,7 +516,6 @@ function iram(root,body,chest,bake,ghost){
   box(chest,0x306775,k*.245,-.161,.165,.16,.21,.092).rotation.z=k*.18
  }
  armor(chest,'chest')
- const dress=wardrobe(chest,bake,ghost)
  const crest=group(chest)
  for(const k of [-1,1]){
   const ring=group(crest,0,.206,k*.361)
@@ -585,12 +587,13 @@ function iram(root,body,chest,bake,ghost){
   armor(elbow,'bracer'+i)
   cyl(elbow,glow,0,-.118,0,.158,.156,.027,9)
   elbow.name=i<0?'leftForearm':'rightForearm'
-  arms.push({arm,elbow});weapons.push(resonance(root,elbow,i,bake,ghost))
+  arms.push({arm,elbow});weapons.push(resonance(root,elbow,i,bake,ghost,tips))
  }
+ const dress=wardrobe(chest,arms,bake,{group,box,bud,cyl,tor,light,bronze,iron})
  const maul=makeMaul(chest,bake,arms,ghost)
  let sh=shadow(root,0,0,2.2,1.38);sh.visible=!ghost
  if(!ghost)sh.material=shadowMat.clone()
- return {root,show(o,t){
+ return {root,tips,maul:chest.getObjectByName('maul'),show(o,t){
   root.visible=!!o;if(!o)return
   const y=o.y||0,a=o.action,guard=o.guard
   const {turn,tuck,settle,dir}=rollPose(o)
@@ -608,6 +611,13 @@ function iram(root,body,chest,bake,ghost){
   body.rotation.y=a?.move==='sweep'?tau*ease(a.t/a.len):0
   body.position.set(.037*strideWave,y+.98*(1-cos(turn))-.36*tuck-.085*settle-.045*brace+.052*strideWave*wave-.106*run-.108*drive-(guard?.087:0)+.014*sin(t*3),-.98*sin(turn)-.31*drive)
   chest.rotation.set(-.136*run-.17*settle-(guard?.24:0)-tuck*.85+.29*recoil+pose.bend+.019*cos(t*2.67),pose.twist+w*.206,.052*w-.105*side+recoil*.23,'YXZ')
+  const stance=a?combatStance(a,o.chain):null
+  if(stance){
+   body.position.x+=stance.shift
+   body.position.y-=stance.crouch*(1-jump)
+   chest.rotation.y+=stance.follow
+   chest.rotation.z+=stance.hip*.26
+  }
   if(a?.move==='rise'){
    body.position.y-=.18*(1-lift)*pose.brace
    chest.rotation.x+=.23*lift
@@ -624,6 +634,12 @@ function iram(root,body,chest,bake,ghost){
    let power=q?.power||0
    let flex=run*(.41+.8*max(0,-cos(step)*i))+.87*jump+1.67*tuck+.48*settle+.21*brace+.51*drive+(guard?.58:.11)
    thigh.rotation.set(.48*flex+i*(w*.75+.56*jump+.34*drive+.13),0,i*(.094+.44*side+.17*drive+(guard?.17:0)))
+   if(stance){
+    flex+=stance.crouch*4*(1-jump)
+    thigh.rotation.x+=(i*stance.lead+stance.crouch*2)*(1-jump)
+    thigh.rotation.y=i*.13*brace+stance.hip
+    thigh.rotation.z+=i*.12*stance.cover
+   }
    knee.rotation.x=-flex
    arm.rotation.set(-.16-i*w*.59+.78*jump+.46*tuck+.33*settle,0,i*(.21+.045*sin(2*t)+.34*jump))
    elbow.rotation.x=.48+.62*run+1.15*tuck
@@ -633,6 +649,11 @@ function iram(root,body,chest,bake,ghost){
    }
    else if(o.pull>0){arm.rotation.x=1.37*sin(o.pull/.48*2.1);elbow.rotation.x=.31+.94*(1-o.pull/.48)}
    else if(a){
+    if(!q.enabled&&stance.cover){
+     arm.rotation.x+=.66*stance.cover
+     arm.rotation.y+=i*.46*stance.cover
+     elbow.rotation.x+=1.04*stance.cover
+    }
     let sweep=q.sweep
     arm.rotation.x+=power*(a.move==='rise'?.33+2.57*sweep:q.heavy?3.04-2.28*ease(sweep*1.87):1.34)
     arm.rotation.z+=i*power*(q.heavy?.25:.83)
@@ -643,12 +664,15 @@ function iram(root,body,chest,bake,ghost){
     const reach=.49+.63*lift-.38*power+.82*drive*(1-power)
     elbow.rotation.x+=(reach-elbow.rotation.x)*q.load*(1-q.release)
    }
+   tails[j].visible=o.gear?.armor!=='leaves'
+   // Nas couraças o tecido sai debaixo da última placa.
+   tails[j].position.y=o.gear?.armor?-.039:.446
    tails[j].rotation.set(-.23-.89*run-.6*drive-.45*tuck+.14*settle+.14*sin(6*t+i)-.24*lag,
     -.16*side+.19*lag,i*.19+sin(t*4+i*.7)*.13-.28*pose.twist-.26*lag)
   }
   for(let part of parts)part.material=!ghost&&o.flash>.21?hot:part.userData.finish
   maul(o,a,chest,w)
-  dress(o.gear,t,run)
+  dress(o,t,run,pose,tuck,side)
   for(let animate of weapons)animate(o,y)
  }}
 }
@@ -670,6 +694,7 @@ function actor(scene,type){
  if(avCache[key2].lite)m.userData.variants=avCache[key2]
  m.userData.finish=material
  m.castShadow=!ghost&&!id.startsWith('fin');m.receiveShadow=!ghost;return m}
+ bake.has=id=>!!avCache[key+id]
  if(hero)return iram(root,body,chest,bake,ghost)
  for(let i of [-1,1]){
  let leg=group(body,i*.18,.9,0)
@@ -714,6 +739,16 @@ function actor(scene,type){
   }else if(!boss){
    for(let j=0;j<3;j++)box(chest,j===1?bronze:0x6f2c29,.32*i,.3-j*.126,-.21,.28,.081,.084).rotation.z=i*.44
   }
+ }
+ // Divisas no dorso e cristas distintas para os dois guardiões.
+ if(!boss)for(const d of [-1,1]){
+  for(let j=0;j<3;j++){
+   const x=d*(.11+.067*j),h=.29-.114*j
+   const band=box(chest,shield?(j===1?iron:bronze):clothc,x,h,.366-.023*j,.236,.087,.052)
+   band.rotation.z=-d*.47
+   bud(chest,shield?light:0xd4653a,x,h,.404-.023*j,.025,.035,.024)
+  }
+  bud(chest,shield?0xd7a456:0xb83726,d*.146,.894,.14,.082,shield?.165:.245,.115).rotation.z=d*.64
  }
  if(boss){
  for(let i of [-1,1])for(let j=0;j<3;j++){
@@ -812,6 +847,14 @@ function actor(scene,type){
  body.position.y=(o.air?o.y:0)+abs(w)*.071+.015*sin(t*2.7+o.x)-.098*wind-.108*recover-.095*sag-.031*recoil-.16*sidestep
  chest.rotation.set(-.08*o.run+(.45*recoil-.23*sag)+.13*wind-.39*recover+.22*sidestep,
     .119*w+.62*wind-1.25*cut-.56*recover+.36*recoil,.19*sag-.12*recoil+(o.evadeSide||0)*.24*sidestep)
+ if(!boss){
+  // O guarda adianta o ombro no contato e retoma o apoio após o corte.
+  const surge=cut+recover,plant=wind*(1-cut)
+  body.position.z=.105*plant-(shield?.265:.19)*surge+.085*recoil
+  body.position.x=.084*(surge-plant)
+  chest.rotation.z+=(shield?-.16:.14)*(plant-surge)
+  if(shield&&o.mode==='walk')chest.rotation.y-=.25
+ }
  if(o.air){
   chest.rotation.x+=.22*o.y
   chest.rotation.z-=.12*o.y
@@ -829,6 +872,13 @@ function actor(scene,type){
   let u=j?1:-1
   legs[j].rotation.x=w*.65*u+u*(.23*wind+.31*recover)
   arm.rotation.set(-u*w*.5+.23,0,u*(.17+.048*sin(2*t)))
+  if(!boss){
+   legs[j].rotation.z=u*(.063+.13*(wind+recover))
+   if(shield&&!j&&o.mode==='walk'){
+    arm.rotation.x+=.29
+    arm.rotation.y-=.22
+   }
+  }
   if(!boss){
    if(stunned)arm.rotation.x-=.67*recoil
    if(shield&&!j&&!stunned)arm.rotation.x+=.48*recoil+.17*wind
@@ -1243,7 +1293,8 @@ export class View {
  this.sky.style.transform='translate3d(calc(-50% + '+shift+'px),calc(-66% + '+horizon+'vh),0)'
  this.flashTime=this.reduced?0:max(0,this.flashTime-dt)
  const flash=ease(this.flashTime/.21)
- const basePower=weaponLight(this.aurora,p,e,t,this.reduced)
+ this.player.show(p,t)
+ const basePower=weaponLight(this.aurora,p,e,t,this.reduced,this.player)
  this.aurora.position.lerp(this.flashAt,flash)
  this.aurora.intensity=basePower+(this.flashPower-basePower)*flash
  this.aurora.color.lerp(this.flashTint,flash)
@@ -1263,7 +1314,7 @@ export class View {
   const distance=light.userData.depth-p.s
   light.visible=distance>-15&&distance<40
  }
- this.player.show(p,t);if(e.ghost)e.ghost.gear=g.arsenal;this.echo.show(e.ghost,t)
+ if(e.ghost)e.ghost.gear=g.arsenal;this.echo.show(e.ghost,t)
  if(b?.hp<=0)b=null
  this.boss.show(b,t)
  this.mass.position.y=g.counter?-2:0;this.pad.visible=g.counter;this.padGlow.scale.setScalar(3.8+.56*sin(t*3))
@@ -1730,55 +1781,6 @@ function matriarch(scene){
  }
 }
 
-function wardrobe(chest,bake,ghost){
- // Os conjuntos são fundidos uma vez e usam a mesma geometria no retrato e na aventura.
- const wear={}
- for(let id of ['shell','scales','leaves','claw','ember','prism']){
-  let g=wear[id]=group(chest)
-  if(id==='shell'||id==='scales'){
-   const shell=id==='shell'
-   for(let d of [-1,1]){
-    for(let j=0;j<4;j++){
-     let x=d*(.142-.012*j),y=.347-j*.093
-     const plate=box(g,shell?j%2?0xb77b44:0xd59d5d:j%2?0x579292:0x41777e,x,y,-.235,.285-j*.019,.116,.054)
-     plate.rotation.z=d*(.35-.046*j)
-     if(!shell)for(let k=0;k<3;k++)ball(g,0x86b5b2,x+d*(k-1)*.078,y-.031,-.27,.052,.069,.026)
-     box(g,shell?bronze:0x4f9091,x,y,.246,.25,.097,.04).rotation.z=d*.28
-    }
-    for(let j=0;j<3;j++){
-     let wing=box(g,shell?light:0x84c7bd,d*(.298+j*.049),.482-.044*j,0,.184,.053,.372)
-     wing.rotation.z=d*(shell?.49:-.32)
-    }
-   }
-   for(let d of [-1,1])tor(g,shell?light:0xc6eee4,0,.212,d*.283,.143,.112)
-  }else if(id==='leaves'){
-   g.position.set(0,.463,.303)
-   for(let j=-5;j<=5;j++){
-    let h=1.26-.019*j*j
-    let m=box(g,j%2?0x467154:0x2b5946,j*.075,-h*.5,.062*cos(j*1.5),.103,h,.064)
-    m.rotation.z=j*.038
-    box(g,light,j*.097,-h+.043,.063*cos(j*1.5),.096,.066,.078).rotation.z=PI*.25
-    ball(g,j%2?0xacb25e:0x698c41,.077*j,-.036,0,.098,.167,.126).rotation.z=-j*.38
-   }
-   emblem(g,0,-.47,.113,.202,light)
-  }else{
-   let color=id==='claw'?0xffb970:id==='ember'?0xff5b15:0x74fff6
-   for(let d of [-1,1]){
-    tor(g,light,d*.218,.015,d*.289,.089,.141)
-    box(g,color,d*.218,.014,d*.298,.088,.088,.069).rotation.z=PI/4
-    for(let j=-1;j<=1;j++){
-     let fang=cyl(g,color,d*.218+j*.043,-.087,d*.294,.031,.003,.178-.049*abs(j),5)
-     fang.rotation.z=j*.32
-    }
-   }
-  }
-  bake(g,'gear'+id)
- }
- return (a,t,run)=>{
-  for(let id in wear)wear[id].visible=!!a&&(id===a.armor||id===a.charm)
-  wear.leaves.rotation.x=-.235-.89*run+.078*sin(t*4)
- }
-}
 function expeditions(view){
  const rows=caches.map(c=>{
   const root=group(view.scene,0,0,-c.s),floor=group(root),base=group(root),lit=group(root)

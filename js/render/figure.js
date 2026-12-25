@@ -32,7 +32,7 @@ export function groundShadow(mesh,yaw,width,depth,height,project){
 
 // Uma só luz móvel acompanha a arma. A força vem da distância ao instante
 // de contato e diminui antes de a arma voltar ao repouso.
-export function weaponLight(light,p,echo,time,reduced){
+export function weaponLight(light,p,echo,time,reduced,model){
  const a=p.action
  let power=p.rage?5:echo.rec?3.7+(reduced?0:Math.sin(time*8)):.36
  light.position.set(p.x,p.y+1.02,-p.s+.4)
@@ -41,17 +41,18 @@ export function weaponLight(light,p,echo,time,reduced){
  const heavy=a.hammer||a.type==='heavy'&&a.move!=='sweep'
  const charge=Math.max(0,1-Math.abs(a.t-a.impact)/(heavy?.24:.16))
  const u=charge*charge*(3-2*charge)
- const reach=(a.hammer?1.8:heavy?2.3:1.45)*u
- light.position.x+=Math.sin(p.dir)*reach
- light.position.z-=Math.cos(p.dir)*reach
- light.position.y+=u*(heavy?-.34:.32)
+ // A pose já foi calculada neste quadro. A luz usa a cabeça do martelo
+ // ou o Elo da mão ativa, inclusive ao girar, saltar e atacar de lado.
+ const tip=a.hammer?model.maul:model.tips[p.chain%2?0:1]
+ const wind=a.charge||(a.charged&&a.t<a.impact?1-u:0)
+ if(u>0||wind>0){
+  tip.getWorldPosition(light.position)
+  light.position.y=Math.max(.39,light.position.y)
+ }
  if(!p.rage){
   const classic=heavy&&!a.hammer&&!(p.gear?.elos>1)
   light.color.setHex(classic?0xffb653:weaponTone(p.gear,a.hammer).light)
  }
- if(a.charge){
-  light.position.y+=.86
-  power=Math.max(power,1.15+4.6*a.charge)
- }
+ if(wind)power=Math.max(power,.36+5.39*wind)
  return Math.max(power,.36+u*(a.charged?6.8:heavy?5:3.9))
 }

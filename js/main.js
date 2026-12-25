@@ -10,7 +10,7 @@ import {Resolution} from './render/resolution.js'
 import {Game,width,areas,dist,weight,stone,altar,brake,west,east} from './game/game.js'
 import {Garden,liveFires,plate,lens} from './game/garden.js'
 import {begin,volume,sound,music} from './audio.js'
-import {Arsenal,gear,forge,upgradePreview,caches,pad as prismPlate} from './game/arsenal.js'
+import {Arsenal,gear,forge,fitting,upgradePreview,caches,pad as prismPlate} from './game/arsenal.js'
 import {Forge} from './game/forge.js'
 import {Archive,seal as archiveSeal,memory as lastBoat} from './game/archive.js'
 const $=id=>document.getElementById(id)
@@ -671,7 +671,7 @@ function frame(){
  const now=performance.now()
  simulate(now)
  if(page==='arsenal'&&mode==='overlay'&&now-portraitAt>(config.reduced?500:42)){
-  view.portrait(arsenal,now,portraitYaw,game.hammer);portraitAt=now
+  view.portrait(preview||arsenal,now,portraitYaw,game.hammer);portraitAt=now
  }
  if(!view?.renderer.software||now-renderedAt>12)paint(now)
  requestAnimationFrame(frame)
@@ -691,12 +691,14 @@ setInterval(()=>{
 },1000/60)
 home();requestAnimationFrame(frame)
 
-let portraitAt=0,portraitYaw=0
+let portraitAt=0,portraitYaw=0,preview=null
 const numerals=['','I','II','III','IV']
-function inventory(back,tab=0,sel=0,msg='',ownedOnly=false){
+function inventory(back,tab=0,sel=0,msg='',ownedOnly=false,trial=''){
  if(!game||game.stress||loading)return
  const a=arsenal,app=$('app'),pane=$('pane'),prev=page==='arsenal'?pane.querySelector('.armBody')?.scrollTop||0:0
- if(page!=='arsenal'&&page!=='review')portraitYaw=0
+ if(page!=='arsenal'&&page!=='review'||preview&&!trial)portraitYaw=0
+ preview=trial?fitting(a,trial):null
+ if(trial)portraitYaw=trial==='leaves'?Math.PI:0
  function close(){
   app.classList.remove('armory')
   view.frame(game,0);draw(0);back()
@@ -778,7 +780,7 @@ function inventory(back,tab=0,sel=0,msg='',ownedOnly=false){
   }
   list+='</div>'
  }else if(tab===1){
-  hint='Use uma proteção e um amuleto. Escolha um item em uso para removê-lo.'
+  hint='Use o olho para experimentar. Selecione uma peça em uso para removê-la.'
   list+=button('filterGear','Obtidos · '+a.owned.size+' / '+Object.keys(gear).length+' <b>'+(ownedOnly?'Mostrar todos':'Só obtidos')+'</b>',idx=>inventory(back,tab,idx,'',!ownedOnly),'aria-pressed="'+ownedOnly+'"')
   for(let slot of ['armor','charm']){
    if(ownedOnly&&!Object.keys(gear).some(k=>gear[k].slot===slot&&a.owned.has(k))){
@@ -793,10 +795,17 @@ function inventory(back,tab=0,sel=0,msg='',ownedOnly=false){
     if(ownedOnly&&!has)continue
     const effect=id==='prism'&&a.skills.has('resonance')?'Com Sintonia, o Eco repete 95% do dano.':item.effect
     const detail=has?effect+(!using&&a[slot]?' Substitui '+gear[a[slot]].name+'.':''):item.where
+    const showing=trial===id
+    list+='<div class="fittingRow'+(showing?' trying':'')+'">'
     list+=button('gearRow compact '+(using?'worn':''),row(slot==='armor'?'outfit':'fragment',item.name,detail,using?'Em uso':has?'Usar':'Buscar'),idx=>{
      if(!has){inventory(back,2,4,item.name+'  ·  '+item.where);return}
      a.wear(id);sound('open');inventory(back,tab,idx,item.name+(using?' saiu do conjunto.':' agora está em uso.'),ownedOnly)
     })
+    const action=showing?'Encerrar prévia':'Experimentar '+item.name
+    list+=button('tryOn',icon('eye'),idx=>{
+     const text=showing?'':('Prévia · '+item.name+' • '+effect)
+     inventory(back,1,idx,text,ownedOnly,showing?'':id)
+    },'aria-label="'+action+'" title="'+action+'" aria-pressed="'+showing+'"')+'</div>'
    }
   }
  }else{
@@ -820,7 +829,7 @@ function inventory(back,tab=0,sel=0,msg='',ownedOnly=false){
    list+='<div class="gearRow compact">'+row('blade',gear[k].name,v,a.owned.has(k)?'Obtido':'—')+'</div>'
  }
  const stats=tab===3?'<div class="armStats"><span>'+icon('sigil')+a.skills.size+' / 9 aprendidas</span><span>'+icon('fragment')+'Saldo compartilhado com a Forja</span></div>':'<div class="armStats"><span>'+icon('blade')+'Elos '+Math.round(a.damage*100)+'%</span><span>'+icon('hook')+a.chain+' golpes</span><span>'+icon('rageRune')+a.seconds+' s de Fúria</span></div>'
- const title='<div class="armTitle"><div><small>ECOS DO ABISMO &nbsp; · &nbsp; V0.9.0</small><h2>'+(tab===3?'Habilidades':'Arsenal')+'</h2></div><div class="wallet">'+icon('fragment')+'<div>'+a.coins+'<em>Fragmentos de Eco</em></div></div></div>'
+ const title='<div class="armTitle"><div><small>ECOS DO ABISMO &nbsp; · &nbsp; V0.9.1</small><h2>'+(tab===3?'Habilidades':'Arsenal')+'</h2></div><div class="wallet">'+icon('fragment')+'<div>'+a.coins+'<em>Fragmentos de Eco</em></div></div></div>'
  const body='<div class="portraitControls">'+exit+rotate+'</div><div class="armSheet">'+title+stats+'<div class="armTabs">'+tabs+'</div><div class="armBody">'+list+'</div><div role="status" class="armHint '+(msg?'response':'')+'">'+(arsenalFailed?'O navegador bloqueou a gravação. Progresso apenas nesta sessão.':msg||hint)+'</div></div>'
  app.classList.add('armory')
  panel('','','',[],close,'arsenal')
@@ -829,5 +838,5 @@ function inventory(back,tab=0,sel=0,msg='',ownedOnly=false){
  all.forEach((b,i)=>b.onclick=()=>{begin();sound('select');actions[i]()})
  menu(pane,[],sel||tab+2,all)
  if(sel>=6)pane.querySelector('.armBody').scrollTop=prev
- portraitAt=0;view.portrait(a,performance.now(),portraitYaw,game.hammer)
+ portraitAt=0;view.portrait(preview||a,performance.now(),portraitYaw,game.hammer)
 }

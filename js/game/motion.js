@@ -97,3 +97,22 @@ export function rollPose(p){
 export function flinch(f){
  return f.mode==='stun'?ease((f.flash||0)/.14):0
 }
+
+// Antecipação e recuperação usam o mesmo instante de impacto da arma.
+// Também funciona na reprodução do Eco, sem guardar o quadro anterior.
+export function combatStance(a,chain){
+ const heavy=a.type==='heavy',side=chain%2?-1:1
+ const load=ease(a.t/Math.min(.18,a.impact*.7))
+ const advance=ease((a.t-a.impact*.58)/(a.impact*.42))
+ const recover=ease((a.t-a.impact)/(a.len-a.impact))
+ const rear=load*(1-advance),front=advance*(1-recover)
+ const counter=side*(rear-front)
+ return {
+  hip:counter*(heavy?.19:.34),
+  shift:counter*(heavy?.048:.064),
+  crouch:rear*(heavy?.066:.032),
+  lead:side*(.14*rear+.24*front),
+  cover:heavy||a.move||chain===2||chain===4?0:load*(1-recover),
+  follow:side*Math.sin(Math.PI*recover)*(heavy?.06:.22)
+ }
+}

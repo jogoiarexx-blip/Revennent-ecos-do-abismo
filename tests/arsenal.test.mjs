@@ -151,3 +151,18 @@ test('Saldo insuficiente não altera o arsenal',()=>{
  assert.equal(a.coins,59)
  assert.equal(a.elos,1)
 })
+
+test('Experimentar as seis peças preserva equipamento, propriedade, saldo e gravação',async()=>{
+ const {gear,fitting}=await import('../js/game/arsenal.js')
+ const a=new Arsenal({coins:70,owned:['shell','prism'],armor:'shell',charm:'prism',hammer:3},()=>assert.fail('gravou a prévia'))
+ const before=a.save()
+ for(const id in gear){
+  const view=fitting(a,id)
+  assert.equal(view[gear[id].slot],id)
+  assert.equal(view.armor,gear[id].slot==='armor'?id:'shell')
+  assert.equal(view.charm,gear[id].slot==='charm'?id:'prism')
+  assert.equal(view.hammer,3)
+  if(!a.owned.has(id))assert.equal(a.wear(id),false)
+ }
+ assert.deepEqual(a.save(),before)
+})

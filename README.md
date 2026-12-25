@@ -1,6 +1,6 @@
 # Revennent • Ecos do Abismo
 
-Jogo de ação 3D em Three.js. A versão 0.9.0 inclui o Porto de Namar, os Jardins Funerários, as Forjas do Abismo, o Arquivo Inferior, a Fortaleza do Abismo e o Coração do Abismo. Iram pode gravar dois segundos de movimento e um golpe para projetar um Eco, ativar mecanismos e atacar junto com ele.
+Jogo de ação 3D em Three.js. A versão 0.9.1 inclui o Porto de Namar, os Jardins Funerários, as Forjas do Abismo, o Arquivo Inferior, a Fortaleza do Abismo e o Coração do Abismo. Iram pode gravar dois segundos de movimento e um golpe para projetar um Eco, ativar mecanismos e atacar junto com ele.
 
 [Leia o GDD completo, versão 1.2](docs/GDD-Ecos-do-Abismo.md). O documento descreve a campanha planejada. O protótipo condensa os seis capítulos em percursos curtos. Os tempos de campanha do GDD são metas de produção.
 
@@ -13,6 +13,14 @@ Jogo de ação 3D em Three.js. A versão 0.9.0 inclui o Porto de Namar, os Jardi
 - `css/` contém os estilos. Imagens, texturas e fontes ficam em `assets/`.
 - `vendor/three/` contém o Three.js local. As licenças ficam em `licenses/`.
 - `tests/` reúne os testes, incluindo a verificação dos caminhos relativos do Pages.
+
+## Equipamento e combate na versão 0.9.1
+
+Abra **Arsenal → Inventário** e selecione o **olho** ao lado de uma proteção ou de um amuleto para ver a peça em Iram. A prévia funciona inclusive com recompensas que você ainda não encontrou. Use **Girar Iram** para conferir as costas e os ombros. O olho encerra a prévia. **Buscar** mostra onde encontrar a peça e **Usar** equipa um item obtido.
+
+- A Couraça da Vigília tem ombreiras de bronze, a Malha de sal tem aletas e escamas, e o Manto de Nara acompanha a corrida e a esquiva. O Eco compartilha as malhas do herói.
+- Iram transfere o peso entre as pernas ao atacar. A mão livre protege o tronco nos golpes simples. Guardiões e sentinelas agora avançam o ombro ao golpear.
+- Uma única luz acompanha o Elo ativo e a cabeça do Martelo. Desligar **Tremor da câmera** mantém a luz estável. Os gráficos leves reduzem os detalhes das três proteções durante a partida.
 
 ## Chefes na versão 0.9.0
 

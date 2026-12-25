@@ -61,3 +61,15 @@ test('O apoio das pernas atinge o máximo no impacto e o recuo do inimigo termin
   assert.equal(flinch({mode:'stun',flash:0}),0)
   assert.equal(flinch({mode:'walk',flash:.14}),0)
 })
+
+test('O contrapeso da passada troca de lado e retorna à postura neutra',async()=>{
+ const {combatStance}=await import('../js/game/motion.js')
+ for(const [type,impact,len] of [['heavy',.48,.93],['light',.13,.38]]){
+  const pose=(t,chain=0)=>combatStance({type,t,impact,len},chain)
+  for(const t of [0,len])assert.ok(Object.values(pose(t)).every(x=>Math.abs(x)<1e-6))
+  assert.ok(pose(.5*impact).hip*pose(impact).hip<0)
+  assert.equal(pose(impact,0).lead,-pose(impact,1).lead)
+  assert.equal(pose(impact).cover,type==='light'?1:0)
+  assert.equal(pose(impact,2).cover,0)
+ }
+})

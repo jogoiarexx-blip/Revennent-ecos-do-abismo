@@ -108,3 +108,17 @@
  .armSheet:has(.skillTree) .armStats{display:none}
  .skillNode{min-height:6.2em}
 }
+
+/* A prévia fica ao lado da ação de equipar ou localizar. */
+.fittingRow{display:grid;grid-template-columns:minmax(0,1fr) clamp(42px,3.5em,58px);align-items:stretch;border-bottom:1px solid #b7ac8038}
+.fittingRow .gearRow{border-bottom:0}
+.fittingRow .gearRow span{min-width:0}
+.fittingRow .tryOn{display:grid;place-items:center;color:#ddc79d;min-height:42px;touch-action:pan-y}
+.tryOn svg{width:1.48em;height:1.48em;stroke-width:1.55}
+.trying{background:linear-gradient(90deg,#88d7c409,#63c4c426);box-shadow:inset -2px 0 #8bf2e6}
+.trying .tryOn[aria-pressed=true]{color:#88fff0}
+@media(max-width:480px){
+ .fittingRow .gearRow{padding-inline:.25em;gap:.32em}
+ .fittingRow .gearRow>i{display:none}
+ .fittingRow .gearRow strong{font-size:.81em}
+}

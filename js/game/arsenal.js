@@ -92,6 +92,14 @@ export class Arsenal{
  }
 }
 
+// O retrato só lê a aparência. Não expõe ao menu um gravador nem
+// modifica a lista de itens ao mostrar uma recompensa ainda fechada.
+export function fitting(a,id){
+ const item=gear[id]
+ if(!item)return a
+ return {armor:a.armor,charm:a.charm,elos:a.elos,hammer:a.hammer,claims:a.claims,[item.slot]:id}
+}
+
 // Simula a melhoria sem chamar o gravador da partida.
 export function upgradePreview(a,id){
  const item=forge.find(f=>f.id===id)
