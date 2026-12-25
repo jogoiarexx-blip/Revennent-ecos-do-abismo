@@ -101,11 +101,13 @@ test('Demonstração usa o golpe real sem gastar Ecos ou salvar',()=>{
 })
 test('Treino orienta em três dispositivos, detecta erros e permite responder na tentativa seguinte',()=>{
  const g=new ReflexPractice(new Arsenal(),false)
- for(const [lead,message] of [[17,'antecipada'],[0,'atrasada'],[8,'Faltou']]){
+ for(const [lead,message] of [[0,'atrasada'],[8,'Faltou']]){
   tick(g,g.hitAt-22)
+  assert.match(g.instructions('keyboard')[0],/Prepare a esquiva/)
+  tick(g,9)
   for(const [device,label] of [['keyboard','Shift'],['pad','B'],['touch','Duas setas']])
    assert.equal(g.instructions(device)[0],'Esquive agora · '+label)
-  tick(g,21-lead)
+  tick(g,12-lead)
   g.step(dt,{press:{dodge:true}})
   tick(g,lead+43)
   assert.ok(g.feedback.includes(message))
@@ -120,4 +122,17 @@ test('Treino orienta em três dispositivos, detecta erros e permite responder na
  g.step(dt,{press:{heavy:true}})
  tick(g,55)
  assert.equal(g.result,'Redemoinho · 49 de dano')
+})
+
+test('O aviso de esquiva aceita o comando imediato em cada passo da faixa dourada',()=>{
+ for(let left=14;left>=2;left--){
+  const g=new ReflexPractice(new Arsenal(),false)
+  tick(g,g.hitAt-left)
+  const cue=g.cue
+  g.step(dt,{press:{dodge:true}})
+  tick(g,left-1)
+  assert.equal(!!g.p.reflex,cue)
+  if(left===14)assert.equal(g.feedback,'Esquiva antecipada')
+  if(left===2)assert.equal(g.feedback,'Esquiva atrasada')
+ }
 })

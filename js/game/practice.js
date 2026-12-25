@@ -245,7 +245,8 @@ export class ReflexPractice extends Game{
  }
  get cue(){
   const left=this.hitAt-this.tick
-  return left>0&&left<=22&&!this.p.dodge
+  // O comando entra no próximo passo. Restam de 2 a 12 passos até o golpe.
+  return left>=3&&left<=13&&!this.p.dodge
  }
  instructions(device){
   const [,light,heavy]=keys[device],roll=device==='touch'?'Duas setas':device==='pad'?'B':'Shift'
@@ -254,6 +255,9 @@ export class ReflexPractice extends Game{
   if(this.p.action)return ['Contra-ataque','Acerte o guarda']
   if(this.feedback)return [this.feedback,'Prepare-se para a próxima tentativa']
   if(this.p.dodge)return ['Esquivando…','Aguarde o impacto']
+  const left=this.hitAt-this.tick
+  if(left<=2)return ['Impacto','Observe o golpe']
+  if(left<=32&&!this.cue)return ['Prepare a esquiva · '+roll,'Espere a faixa dourada']
   return this.cue?['Esquive agora · '+roll,'Depois use '+light+' ou '+heavy]:
    ['Aguarde o sinal dourado','Esquiva · '+roll]
  }
