@@ -1,3 +1,4 @@
+import {pottery} from './pottery.js'
 import {wardrobe} from './wardrobe.js'
 import {compactShape,groundShadow,weaponLight} from './figure.js'
 import {slabGeometry,pavingTone} from './scenery.js'
@@ -66,6 +67,7 @@ function tor(p,c,x,y,z,r,w=.06,arc=tau,segments=r<.25?Math.max(9,Math.ceil(18*ar
 function rod(p,c,a,b,r){let h=a.distanceTo(b),m=cyl(p,c,(a.x+b.x)/2,(a.y+b.y)/2,(a.z+b.z)/2,r,r,h,6);m.quaternion.setFromUnitVectors(up,b.clone().sub(a).normalize());return m}
 function flat(c,opacity=1){return new T.MeshBasicMaterial({color:c,opacity,transparent:opacity<1,depthWrite:opacity===1,side:T.DoubleSide})}
 const bronze=0xb57842,light=0xe8b968,iron=0x354449,dark=0x20252a,teal=0x126168,leather=0x472a21,skin=0xa86440,red=0x872a25,cloth=0x15353c,limestone=0x988874
+const chips=[flat(0xc88644),flat(0xffbf71),flat(0x48babe),flat(0xb9f6ef)]
 const glow=flat(0x75fff3),fire=flat(0xffd77e),angry=flat(0xff5020)
 function merged(obj,material,compact=false){
  const positions=[],normals=[],colors=[],uv=[],indices=[],pos=new V(),nor=new V()
@@ -251,16 +253,7 @@ function staticWorld(view){
  let xx=(width(s)-.59)*a
  for(let j=0;j<11;j++){let r=rng()*.29+.065
  bud(g,j%2?0x63574b:0x3b4744,xx-a*rng()**2,.06,-s+rng()*2,r,r*.47,r*.87).rotation.y=rng()*2}
- if(s===33||s===54||s===20||s===79){
- let pile=group(g,xx-a*.23,0,-s);pile.rotation.y=rng()*.5
- for(let j=0;j<2;j++){
- let pc=group(pile,j*.35*a,j*1.06,.25*j);pc.rotation.y=rng()*.5
- box(pc,0x6b432a,0,.51,0,1.1,1.02,1.03)
- for(let i of [-1,1]){
- box(pc,0x47392e,i*.42,.51,0,.083,1.06,1.07)
- box(pc,0xbb925d,0,.503+i*.421,0,1.13,.073,1.092)}
- box(pc,0x996943,0,.5,.552,1.23,.108,.08).rotation.z=.76
- }}
+
  }
 }
  for(let j=0;j<10;j++)box(plaza(58),0x835943,11,-.1,-57.2-.4*j,4,.21,.38)
@@ -993,6 +986,7 @@ export class View {
  this.camera=new T.PerspectiveCamera(54,1,.19,59)
  this.auto=1;this.t=0;this.shake=0
  staticWorld(this)
+ this.pottery=pottery(scene,{box,bud,cyl,tor,mesh,merged,normalMat})
  this.vaults=expeditions(this)
  this.bossChain=group(scene);this.riptide=group(scene)
  for(let i=0;i<13;i++){let t=tor(this.bossChain,i%2?light:bronze,0,0,-i*.34,.181,.335);t.rotation.y=PI/2;t.rotation.z=i*PI/2}
@@ -1082,6 +1076,22 @@ export class View {
  }
  fx(info){
  const {kind,k,other}=info
+ if(kind==='crack'||kind==='pot'||kind==='wood'){
+  if(this.reduced)return
+  const count=kind==='crack'?3:this.low||this.renderer.software?5:10
+  for(let i=0;i<count;i++){
+   const v=this.particles[this.pt++%this.particles.length]
+   if(v.collect&&v.life>0)continue
+   const a=(i+rng())*tau/count,r=.9+rng()*1.6
+   v.debris=kind;v.collect=v.streak=false;v.rebound=true
+   v.curl=0;v.life=.72+.19*rng();v.gravity=15
+   v.vx=r*sin(a)+.6*sin(k);v.vz=r*cos(a)-.6*cos(k);v.vy=1.4+rng()*2
+   v.m.position.set(info.x,.61,-info.s)
+   v.m.rotation.set(a,0,a)
+   v.m.material=chips[(kind==='pot'?2:0)+i%2]
+  }
+  return
+ }
  if(kind==='gold'&&other?.fragments&&!this.reduced){
   const count=this.low||this.renderer.software?4:other.fragments>=100?9:6
   for(let i=0;i<count;i++)for(let tail=0;tail<2;tail++){
@@ -1148,7 +1158,7 @@ export class View {
  for(let j=0;j<num;j++){
  let v=this.particles[this.pt++%this.particles.length],a=directional&&j%3?angle+(rng()-.5)*1.6:rng()*tau,r=rng()*4
  if(v.collect&&v.life>0)continue
- v.collect=false
+ v.collect=v.debris=false
  v.life=.15+rng()*.46;v.rebound=ground&&!this.reduced&&j%2===0
  v.vx=sin(a)*r;v.vz=cos(a)*r;v.vy=rng()*5
  v.streak=block||hit||kind==='smash'||kind==='crush'||kind==='sever'
@@ -1210,6 +1220,7 @@ export class View {
  phaseMarks(this,g.boss)
  const falling=this.defeats.bossFalling
  if(g.garden&&falling)tree=true
+ this.pottery.show(g)
  this.vaults(g,t)
  if(g.heart&&!this.machine)this.machine=createHeart(this,{group,box,paver,ball,cyl,tor,batch,disc,emblem,flare,warning,arcMat,glow,fire,bright,angry})
  if(this.machine)this.machine.root.visible=!!g.heart

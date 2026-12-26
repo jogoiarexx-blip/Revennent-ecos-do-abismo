@@ -54,6 +54,13 @@ export function advanceSpark(v,dt,up,velocity){
  if(v.rebound&&p.y<.048&&v.vy<0){
   p.y=.048;v.vy*=-.38;v.vx*=.71;v.vz*=.71;v.rebound=false
  }
+ if(v.debris){
+  const size=(v.debris==='crack'?.052:.097)*Math.min(1,v.life*6)
+  if(p.y<.042){p.y=.042;v.vx=v.vy=v.vz=0}
+  else{m.rotation.x+=dt*9;m.rotation.z+=dt*v.vx*6}
+  m.scale.set(size*.72,size*(v.debris==='pot'?1.13:1.95),size*.41)
+  return
+ }
  const r=(.13*v.life+.017)*Math.min(1,v.life*21)
  if(v.streak){
   m.scale.set(r*.52,r*3.49,r*.52)
@@ -65,7 +72,7 @@ export function advanceSpark(v,dt,up,velocity){
 // é imediato na simulação, mesmo se a partida terminar durante a animação.
 export function launchFragment(v,source,index,count,tail=false){
  v.collect=true
- v.streak=v.rebound=false
+ v.streak=v.rebound=v.debris=false
  v.total=.63+.055*index
  v.lag=tail?.043:0
  v.life=v.total+v.lag

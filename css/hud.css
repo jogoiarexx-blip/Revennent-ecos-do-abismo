@@ -222,3 +222,6 @@
 .reflexPractice .cue #goal{color:#ffda81;font-weight:bold}
 #hud.perfect:not(:has(#climax:not([hidden]))){box-shadow:inset 0 0 5vmin #48f5e43b}
 .perfect #combat #follow{background:linear-gradient(90deg,transparent,#063b40ef 14%);color:#b4fff0;font-weight:bold}
+
+#combat #objectHint{font-size:clamp(12px,1.15vw,17px);color:#ffe4a8}
+.brief .finds{color:#efd098;font-size:clamp(13px,1.1vw,16px)}

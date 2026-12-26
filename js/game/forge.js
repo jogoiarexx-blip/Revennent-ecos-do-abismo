@@ -1,3 +1,4 @@
+import {breakObjects} from './breakables.js'
 import {telegraph,resolveSpecial} from './boss.js'
 import {canWindUp,approach} from './tactics.js'
 import {Game,areas,base,angle,dist,clamp,facing} from './game.js'
@@ -104,6 +105,7 @@ export class Forge extends Game{
   }
   const quake=!ghost&&this.arsenal.skills.has('quake')
   if(quake)this.pulse('impact',a,1,{radius:3.8})
+  breakObjects(this,a,true,1.8,true,quake)
   for(const f of [...this.foes,this.boss]){
    if(!f||f.hp<=0)continue
    if(dist(a,f)<1.8+(f.smith?2.25:f.kind===5?1.12:.68)){

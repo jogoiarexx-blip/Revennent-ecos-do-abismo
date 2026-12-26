@@ -1,3 +1,4 @@
+import {breakObjects,separateObjects} from './breakables.js'
 import {perfect,openReflex,closeReflex,counterStrike} from './reflex.js'
 import {telegraph,resolveSpecial} from './boss.js'
 import {flight,airAction,airborneHit,launchable,holdStrike,names} from './aerial.js'
@@ -38,6 +39,7 @@ export class Game{
  let c=this.stress?3:clamp(data.cp||0,0,5)
  this.seal=!!data.seal;this.gift=data.gift||'';this.deaths=data.deaths||0;this.kills=data.kills||0;this.time=data.time||0;this.elapsed=0
  this.marketClear=!!data.marketClear||c>3;this.west=!!data.west||c>3;this.east=!!data.east||c>3;this.patio=!!data.patio||c>4
+ this.dented=new Set()
  this.cracked=false;this.lastDrop=null;this.stage=c;this.cp=c;this.done='';this.foes=[];this.loot=[];this.boss=null;this.fx=[];this.counter=c>=3;this.opened=c>=3;this.ready=false
  this.p={...base(0,cuts[c]),gear:this.arsenal,hp:this.hpmax,mana:100,fury:0,rage:0,ash:0,vy:0,guard:false,block:-1,dodge:0,inv:0,stun:0,action:null,chain:0,chainTime:0,pull:0,n:0,combo:0}
  this.e={cd:0};this.queue={};this.hintTimer=0;this.cross=0;this.enter(c,false)
@@ -170,7 +172,7 @@ export class Game{
  reward(key,n,id,place){
   if(this.drill||this.stress||!this.arsenal.credit(key,n,id))return
   const recent=this.lastDrop&&this.time-this.lastDrop.at<.8
-  this.lastDrop={at:this.time,n,id,total:n+(recent?this.lastDrop.total:0)}
+  this.lastDrop={at:this.time,n,id,rare:!!(place?.rare||recent&&this.lastDrop.rare),total:n+(recent?this.lastDrop.total:0)}
   this.pulse('gold',place,1,{fragments:n})
   if(id)this.emit('say',gear[id].name+(this.arsenal[gear[id].slot]===id?' • Em uso':' no arsenal'))
  }
@@ -298,6 +300,7 @@ export class Game{
  else this.pulse(ghost?'eslash':heavy&&move!=='rise'?'smash':'slash',a,a.dir,a.action?.hammer?{hammer:true}:undefined)
  const quake=!ghost&&a.action?.hammer&&this.arsenal.skills.has('quake')
  if(quake)this.pulse('impact',a,1,{radius:3.8})
+ breakObjects(this,a,heavy,reach,sweep,quake)
  for(let f of [...this.foes,this.boss]){
  if(!f||f.hp<=0)continue
  if(dist(a,f)<reach+(f===this.boss?1.9:.35)&&(sweep||facing(a,f)>(move==='pierce'?.85:heavy?-.5:-.12)||dist(a,f)<1)){
@@ -412,6 +415,7 @@ export class Game{
  }
  p.run=movable&&l>.08?min(1,l):0
  if(p.guard&&this.nearest())p.dir=angle(p,this.nearest())
+ separateObjects(this)
  this.limit(p)
  stride(p,p.x-oldX,p.s-oldS,dt)
  this.stepEcho(dt)

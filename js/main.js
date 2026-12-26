@@ -1,3 +1,4 @@
+import {discoveries,objectHint} from './game/breakables.js'
 import {bosses,finale,advanceFinale} from './game/boss.js'
 import {duel} from './game/duels.js'
 import {timeScale} from './game/reflex.js'
@@ -165,7 +166,7 @@ function controls(back,tab=config.touch?'touch':'pc'){
  labels.splice(-1,0,'Habilidades')
  keys.splice(-1,0,touch?'Arsenal → Habilidades':pad?'Menu → Habilidades':'H')
  let next=touch?'pad':pad?'pc':'touch'
- panel('COMO JOGAR',touch?'Tela de toque':pad?'Controle':'Teclado e mouse','<div class="list">'+labels.map((l,i)=>'<div class="row"><span>'+l+'</span><span>'+keys[i]+'</span></div>').join('')+'</div><p>Grave dois segundos e um golpe com o Eco. Repita o comando para projetá-lo. Finalize inimigos feridos de perto. Com a barra cheia, a Fúria dá 35% de dano extra por 8 s ou 10 s após a melhoria. Segure o pesado por 0,7 s e solte para dar 50% a mais de dano. Leve e pesado lançam inimigos comuns. No ar, use leve e depois pesado para derrubar. Dois leves e um pesado fazem a Maré circular. Use um leve no salto para o Corte aéreo ou após aparar para a Resposta do Eco. Esquive pouco antes do impacto e use o leve para a Presa da maré ou o pesado para o Redemoinho.</p>',[['Voltar',back],[touch?'Ver controle':pad?'Ver teclado':'Ver toque',()=>controls(back,next)]],back,'controls')
+ panel('COMO JOGAR',touch?'Tela de toque':pad?'Controle':'Teclado e mouse','<div class="list">'+labels.map((l,i)=>'<div class="row"><span>'+l+'</span><span>'+keys[i]+'</span></div>').join('')+'</div><p>Os vasos com losango se quebram com um golpe. Nas caixas, use dois leves ou um pesado. Os Ecos vão direto para o arsenal. Grave dois segundos e um golpe com o Eco. Repita o comando para projetá-lo. Finalize inimigos feridos de perto. Com a barra cheia, a Fúria dá 35% de dano extra por 8 s ou 10 s após a melhoria. Segure o pesado por 0,7 s e solte para dar 50% a mais de dano. Leve e pesado lançam inimigos comuns. No ar, use leve e depois pesado para derrubar. Dois leves e um pesado fazem a Maré circular. Use um leve no salto para o Corte aéreo ou após aparar para a Resposta do Eco. Esquive pouco antes do impacto e use o leve para a Presa da maré ou o pesado para o Redemoinho.</p>',[['Voltar',back],[touch?'Ver controle':pad?'Ver teclado':'Ver toque',()=>controls(back,next)]],back,'controls')
 }
 // Guarde a partida inteira, inclusive combates e enigmas em andamento.
 let lesson=null
@@ -244,7 +245,7 @@ function pauseSummary(g){
  const goal=g.boss?bossStatus(g).name:objective(g)[0]
  return '<section class="brief"><div><b>'+place+'</b><span>'+goal+'</span></div>'+
   '<div class="resources"><span>Vida '+Math.ceil(g.p.hp)+' / '+g.hpmax+'</span><span>Essência '+Math.floor(g.p.mana)+'</span><span>'+icon('fragment')+a.coins+'</span></div>'+
-  '<div class="loadout"><span>'+icon('outfit')+(gear[a.armor]?.name||'Sem proteção')+'</span><span>'+icon('fragment')+(gear[a.charm]?.name||'Sem amuleto')+'</span></div></section>'
+  '<div class="loadout"><span>'+icon('outfit')+(gear[a.armor]?.name||'Sem proteção')+'</span><span>'+icon('fragment')+(gear[a.charm]?.name||'Sem amuleto')+'</span></div><div class="finds">'+discoveries(g)+'</div></section>'
 }
 function confirmRetry(){
  panel('PONTO DE CONTROLE','Reiniciar trecho?','<p>Você voltará ao último ponto de controle. Os itens e as melhorias do arsenal serão mantidos.</p>',[['Cancelar',pause],['Reiniciar',retry]],pause)
@@ -525,9 +526,11 @@ function draw(dt){
   label($('foeCount'),lesson?'':n?n+(n===1?' inimigo':' inimigos'):'')
  }
  let recent=g.lastDrop&&g.time-g.lastDrop.at<2.4
+ const hint=recent||next?'':objectHint(g,config.touch?'Espada':pad.x!==undefined?'X':'J',config.touch?'Martelo':pad.x!==undefined?'Y':'K')
+ label($('objectHint'),hint)
  $('drop').hidden=!recent
  if(recent&&$('drop').dataset.at!==g.lastDrop.at+'-'+g.arsenal.coins){
-  $('drop').dataset.at=g.lastDrop.at+'-'+g.arsenal.coins;$('drop').innerHTML=icon('fragment')+'+'+g.lastDrop.total+' Ecos · '+g.arsenal.coins
+  $('drop').dataset.at=g.lastDrop.at+'-'+g.arsenal.coins;$('drop').innerHTML=icon('fragment')+(g.lastDrop.rare?'Raro · ':'')+'+'+g.lastDrop.total+' Ecos · '+g.arsenal.coins
  }
  if(lesson)mission.classList.toggle('mastered',!!g.result)
  const what=lesson&&!lesson.duel&&!lesson.finish?(g.demo?'Pular demonstração':'Repetir treino'):g.interact
@@ -844,7 +847,7 @@ function inventory(back,tab=0,sel=0,msg='',ownedOnly=false,trial=''){
    list+='<div class="gearRow compact">'+row('blade',gear[k].name,v,a.owned.has(k)?'Obtido':'—')+'</div>'
  }
  const stats=tab===3?'<div class="armStats"><span>'+icon('sigil')+a.skills.size+' / 9 aprendidas</span><span>'+icon('fragment')+'Saldo compartilhado com a Forja</span></div>':'<div class="armStats"><span>'+icon('blade')+'Elos '+Math.round(a.damage*100)+'%</span><span>'+icon('hook')+a.chain+' golpes</span><span>'+icon('rageRune')+a.seconds+' s de Fúria</span></div>'
- const title='<div class="armTitle"><div><small>ECOS DO ABISMO &nbsp; · &nbsp; V0.9.3</small><h2>'+(tab===3?'Habilidades':'Arsenal')+'</h2></div><div class="wallet">'+icon('fragment')+'<div>'+a.coins+'<em>Fragmentos de Eco</em></div></div></div>'
+ const title='<div class="armTitle"><div><small>ECOS DO ABISMO &nbsp; · &nbsp; V0.9.4</small><h2>'+(tab===3?'Habilidades':'Arsenal')+'</h2></div><div class="wallet">'+icon('fragment')+'<div>'+a.coins+'<em>Fragmentos de Eco</em></div></div></div>'
  const body='<div class="portraitControls">'+exit+rotate+'</div><div class="armSheet">'+title+stats+'<div class="armTabs">'+tabs+'</div><div class="armBody">'+list+'</div><div role="status" class="armHint '+(msg?'response':'')+'">'+(arsenalFailed?'O navegador bloqueou a gravação. Progresso apenas nesta sessão.':msg||hint)+'</div></div>'
  app.classList.add('armory')
  panel('','','',[],close,'arsenal')

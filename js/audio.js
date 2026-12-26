@@ -41,6 +41,9 @@ function air(start,end,duration,gain,attack=.011){
 export function sound(id){
  if(!ctx||!on)return
  switch(id){
+ case 'crack':air(2200,260,.1,.57);tone(210,67,.085,.21);break
+ case 'wood':air(1470,74,.28,.86);tone(140,36,.2,.33);tone(230,55,.11,.15,'triangle',.063);break
+ case 'pot':air(6610,940,.18,.53);tone(1520,760,.11,.12);tone(2430,1430,.09,.06,'sine',.057);break
  case 'ash':air(3220,54,.73,1.17,.064);tone(246,48,.58,.36);break
  case 'rage':air(510,1695,.72,.89);[73,110,220,330].forEach((f,i)=>tone(f,f*1.06,1.7,.18,'triangle',i*.087));break
  case 'spit':tone(771,162,.39,.17,'triangle');air(1700,320,.4,.68);break

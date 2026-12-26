@@ -969,3 +969,32 @@ test('Luz ambiental • mantém os emissores e preserva o cenário em cache no m
  assert.equal(v.renderer.last,cache)
  assert.ok(lights.every(l=>v.scene.children.includes(l)))
 })
+
+test('Cenário • as duas caixas compartilham a malha e os estilhaços usam o lote de faíscas',async()=>{
+ const View=await loadView(),v=new View({replaceChildren(){}})
+ const g=new Game({save:{cp:1}},(id,info)=>{if(id==='fx')v.fx(info)})
+ const pool=v.particles.slice(),[west,east]=v.pottery.slots
+ v.frame(g,.016)
+ assert.ok(west.visible&&east.visible)
+ assert.equal(west.geometry,east.geometry)
+ g.p.x=west.position.x;g.p.s=-west.position.z-2
+ g.strike(g.p,'light',12)
+ v.frame(g,.016)
+ assert.notEqual(west.geometry,east.geometry)
+ assert.equal(pool.filter(p=>p.debris==='crack'&&p.life>0).length,3)
+ g.strike(g.p,'light',12)
+ v.frame(g,.016)
+ assert.ok(!west.visible&&east.visible)
+ assert.equal(pool.filter(p=>p.debris==='wood'&&p.life>0).length,5)
+ assert.ok(pool.some(p=>p.collect&&p.life>0))
+ assert.equal(v.particles.length,pool.length)
+ assert.ok(pool.every((p,i)=>p===v.particles[i]))
+ v.reset()
+ v.reduced=true
+ const next=new Game()
+ v.frame(next,.016)
+ assert.ok(west.visible&&!east.visible)
+ assert.notEqual(west.geometry,east.geometry)
+ v.fx({kind:'pot',x:1,s:6,k:0})
+ assert.ok(!pool.some(p=>p.debris&&p.life>0))
+})
