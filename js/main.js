@@ -1,3 +1,4 @@
+import {revisit} from './game/revisit.js'
 import {memories} from './game/memories.js'
 import {objects as ruins} from './game/breakables.js'
 function journal(back,chapter){
@@ -385,7 +386,8 @@ function openAtlas(back,region=chapterOf(game?.stage),stage){
 function visit(c,back,toMap){
  if(journey)return
  journey={game,back,toMap}
- if(c.stage>=18){
+ if(c.object)game=revisit(c,arsenal,emit)
+ else if(c.stage>=18){
   game=new Archive({arsenal,save:{cp:c.stage,veil:true,revealed:true,solid:true,fixed:true}},emit)
   game.visit=c;game.p.s=c.s;game.p.x=Math.sign(c.x)*(c.edge-1)
  }else{
@@ -538,6 +540,7 @@ function objective(g,side=true){
  const p=g.p,e=g.e,t=config.touch,m=(a,b)=>t?b:a
  const c=side&&g.cache
  if(g.visit&&(g.returnPrompt||g.interact==='Voltar à jornada'))return [g.visit.name,'Recompensa guardada no arsenal.']
+ if(g.visit?.object)return [g.visit.name,'Quebre o objeto à frente com um golpe pesado.']
  if(c&&Math.abs(p.s-c.s)<2.35){
   let away=p.x*Math.sign(c.x)>c.edge-.7,done=g.arsenal.owned.has(c.id)
   if(away){
@@ -627,7 +630,7 @@ function draw(dt){
   label(title.firstElementChild,shot.style.name)
   label(title.lastElementChild,shot.style.end)
   $('act').hidden=false
-  label($('act'),(config.touch?'':pad.x!==undefined?'[RB]  ':'[E]  ')+'Pular cena')
+  label($('act'),(config.touch?'':pad.x!==undefined?'[RB]  ':'['+pretty(keyNames.act)+']  ')+'Pular cena')
   return
  }
  noticeTime-=dt;shieldTime-=dt;bannerTime-=dt
@@ -1086,7 +1089,7 @@ function inventory(back,tab=0,sel=0,msg='',ownedOnly=false,trial=''){
    list+='<div class="gearRow compact">'+row('blade',gear[k].name,v,a.owned.has(k)?'Obtido':'—')+'</div>'
  }
  const stats=tab===3?'<div class="armStats"><span>'+icon('sigil')+a.skills.size+' / 9 aprendidas</span><span>'+icon('fragment')+'Saldo compartilhado com a Forja</span></div>':'<div class="armStats"><span>'+icon('blade')+'Elos '+Math.round(a.damage*100)+'%</span><span>'+icon('hook')+a.chain+' golpes</span><span>'+icon('rageRune')+a.seconds+' s de Fúria</span></div>'
- const title='<div class="armTitle"><div><small>ECOS DO ABISMO &nbsp; · &nbsp; V0.9.14</small><h2>'+(tab===3?'Habilidades':'Arsenal')+'</h2></div><div class="wallet">'+icon('fragment')+'<div>'+a.coins+'<em>Fragmentos de Eco</em></div></div></div>'
+ const title='<div class="armTitle"><div><small>ECOS DO ABISMO &nbsp; · &nbsp; V0.9.15</small><h2>'+(tab===3?'Habilidades':'Arsenal')+'</h2></div><div class="wallet">'+icon('fragment')+'<div>'+a.coins+'<em>Fragmentos de Eco</em></div></div></div>'
  const body='<div class="portraitControls">'+exit+rotate+'</div><div class="armSheet">'+title+stats+'<div class="armTabs">'+tabs+'</div><div class="armBody">'+list+'</div><div role="status" class="armHint '+(msg?'response':'')+'">'+(arsenalFailed?'O navegador bloqueou a gravação. Progresso apenas nesta sessão.':msg||hint)+'</div></div>'
  app.classList.add('armory')
  panel('','','',[],close,'arsenal')

@@ -36,6 +36,7 @@ export const objects=chapters.flat()
 const rows=Array.from({length:40},(_,stage)=>objects.filter(o=>o.stage===stage))
 const empty=[]
 export function nearby(g){
+ if(g.focusObjects)return g.focusObjects
  if(g.stress||g.drill||g.visit)return empty
  return rows[g.stage]||empty
 }
