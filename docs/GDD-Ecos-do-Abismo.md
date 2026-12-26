@@ -837,3 +837,5 @@ CP03 só é aprovado se não houver bloqueador, o Eco puder ser entendido, o per
 0.9.9 · Dueto recompensa a sincronização do Retorno do Eco com os Elos ou o Martelo. A janela de 280 ms usa o relógio de simulação. O aviso combina texto, acorde e luz ciano. O modo sem tremor dispensa o clarão.
 
 0.9.10 · Pausa → Desempenho mostra mediana, p95, p99, pico e contagem acima de 100 ms. Histograma de 0,1 ms com saturação a partir de 1 s e pico independente. O painel não mede memória em bytes. Validação externa e percurso de referência ainda pendentes.
+
+0.9.11 · Praça em duas ondas com checkpoint antes e depois do sentinela. No Mercado, o cantor se junta aos três devotos e ao escudeiro que guarda a armadura. Ele usa o mesmo aviso de 1,12 s e o mesmo disparo dos Jardins. A alavanca oeste cancela a gravação e reabre a comporta antes da solução. Os dois novos inimigos rendem, uma única vez, 40 e 32 fragmentos respectivamente. Saves antigos que já passaram do Mercado conservam os saldos.

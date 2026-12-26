@@ -1009,6 +1009,18 @@ export class View {
  box(this.mass,iron,0,.8,0,1.38,1.6,1.4)
  for(let y of [.15,1.45])box(this.mass,bronze,0,y,0,1.54,.12,1.54)
  emblem(this.mass,0,.85,.736,.45,fire);flare(this.mass,0,1,.73,2.4)
+ this.portChoir=group(scene)
+ this.portSolo=choir(this.portChoir)
+ this.portAim=lineZone(this.portChoir,.68,16)
+ this.portBolts=Array.from({length:2},()=>{
+  const shot=group(this.portChoir)
+  ball(shot,hot,0,0,0,.219,.219,.44,1);flare(shot,0,0,0,1.81,0xff5627)
+  return shot
+ })
+ this.resetArm=group(scene,west.x+.86,1.43,-west.s+.75)
+ cyl(this.resetArm,bronze,0,.36,0,.057,.062,.72,6)
+ ball(this.resetArm,fire,0,.76,0,.155)
+ this.resetArm.rotation.z=-.61
  this.ratchet=group(scene,brake.x,.072,-brake.s)
  cyl(this.ratchet,iron,0,.012,0,1.49,1.58,.16,20)
  disc(this.ratchet,glow,0,.107,0,1.49,.93)
@@ -1029,7 +1041,7 @@ export class View {
  let shrine=group(scene,0,0,-altar.s)
  for(let i=0;i<4;i++)cyl(shrine,i%2?bronze:iron,0,.2+i*.28,0,1.47-i*.23,1.53-i*.23,.28,8)
  this.blessing=group(shrine,0,2.15,0);emblem(this.blessing,0,0,0,.76,glow);flare(this.blessing,0,0,0,4,0x4affec)
- this.portTools=group(scene);this.portTools.add(this.pad,this.mass,this.ratchet,shrine,this.treasure,...this.gates,...this.wheels.map(o=>o.base))
+ this.portTools=group(scene);this.portTools.add(this.portChoir,this.resetArm,this.pad,this.mass,this.ratchet,shrine,this.treasure,...this.gates,...this.wheels.map(o=>o.base))
  this.inferno=group(scene)
  for(let i=0;i<2;i++){
   let m=arc(this.inferno,1,PI*.81,i?0xffee95:0xff6216);m.position.y=i*.32+.056;m.rotation.z=i*.093
@@ -1364,6 +1376,19 @@ export class View {
  this.mass.position.y=g.counter?-2:0;this.pad.visible=g.counter;this.padGlow.scale.setScalar(3.8+.56*sin(t*3))
  this.treasure.position.y=1.16+.13*sin(t*3);this.treasure.rotation.y=sin(t*2)*.54;this.treasure.visible=!g.seal
  this.ratchet.visible=g.pressure
+ this.resetArm.visible=!!g.pressure
+ this.portChoir.visible=this.port.visible&&g.stage===3&&!g.marketClear&&!g.stress
+ if(this.portChoir.visible){
+  const singer=g.foes.find(f=>f.kind===3&&f.hp>0)
+  this.portSolo(singer||null,t)
+  this.portAim.visible=singer?.mode==='warn'
+  if(this.portAim.visible){this.portAim.position.set(singer.x,.065,-singer.s);this.portAim.rotation.y=-singer.dir}
+  this.portBolts.forEach((m,i)=>{
+   const a=g.shots[i]
+   m.visible=!!a
+   if(a){m.position.set(a.x,a.y,-a.s);m.rotation.y=-Math.atan2(a.vx,a.vs)}
+  })
+ }
  this.wheels.forEach(({base,wheel,gem},i)=>{
  base.visible=g.marketClear
  let open=i?g.east:g.west

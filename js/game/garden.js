@@ -1,5 +1,5 @@
 import {telegraph,resolveSpecial} from './boss.js'
-import {canWindUp,approach,packBusy,salvo} from './tactics.js'
+import {packBusy,salvo} from './tactics.js'
 import {Game,base,clamp,angle,dist,facing,PI,sin,cos,min,max,abs} from './game.js'
 
 export const relic={x:0,s:35},crypt={x:-13.3,s:43},memory={x:13.4,s:87}
@@ -163,53 +163,6 @@ export class Garden extends Game{
   this.emit('say','As raízes formaram uma ponte. Busque o mapa de Nara.')
  }
 
- enemy(f,dt){
-  if(f.kind<2)return super.enemy(f,dt)
-  let p=this.p,d=dist(f,p),dir=angle(f,p),dog=f.kind===2
-  f.wait-=dt;f.t-=dt;f.flash-=dt;f.run=0
-  if(f.knock>0){f.knock-=dt;f.x+=dt*f.dx;f.s+=dt*f.dz}
-  if(f.mode==='walk'){
-   f.dir=dir
-   if(d<(dog?6.6:13)&&f.wait<=0&&canWindUp(this,dog?.87:1.12,f.kind,f)){
-    f.mode='warn';f.t=f.period=dog?.87:1.12
-    f.aim=pos(p.x,p.s);this.emit('sound','warn')
-   }else{
-    // Mastins cercam sem ocupar a posição do salto. Cantores preservam distância.
-    if(dog)approach(this,f,dir,d,dt,3.34,d<4.8)
-    else approach(this,f,d<4?dir+PI:dir,d,dt,1.83,d>=4&&d<8.5)
-   }
-  }else if(f.mode==='warn'&&f.t<=0){
-   if(dog){f.from=pos(f.x,f.s);f.mode='leap';f.t=.39}
-   else{
-    this.shots.push({x:f.x,s:f.s,y:1.2,vx:sin(f.dir)*9,vs:cos(f.dir)*9,life:2.3})
-    this.pulse('spit',f);f.mode='recover';f.t=1.16
-   }
-  }else if(f.mode==='leap'){
-   const q=clamp(1-f.t/.39,0,1)
-   f.x=f.from.x+(f.aim.x-f.from.x)*q;f.s=f.from.s+(f.aim.s-f.from.s)*q
-   f.y=1.25*sin(q*PI)
-   if(f.t<=0){
-    f.mode='recover';f.t=1.2;f.y=0;this.pulse('impact',f)
-    this.melee(f,2.25,-2,1.23,16,false)
-   }
-  }else if(f.t<=0&&f.mode!=='warn'){f.mode='walk';f.wait=dog?.75:1.26}
-  if(f.mode!=='leap'&&f.mode!=='warn')for(let o of [...this.foes,p])if(o!==f){
-   let a=angle(o,f),l=max(0,1.52-dist(o,f))
-   f.x+=sin(a)*l*.51;f.s+=cos(a)*l*.51
-  }
-  this.limit(f)
- }
- projectiles(dt){
-  for(let a of this.shots){
-   a.x+=a.vx*dt;a.s+=a.vs*dt;a.life-=dt
-   if(near(a,this.p,.83)&&this.p.y<1.16){
-    a.life=0
-    if(this.p.guard){this.pulse('parry',this.p);this.p.mana=min(100,this.p.mana+9)}
-    else this.hurt(a,13,false)
-   }
-  }
-  this.shots=this.shots.filter(a=>a.life>0)
- }
  bossStep(dt){
   let b=this.boss,p=this.p
   if(!b)return

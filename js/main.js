@@ -518,7 +518,9 @@ function objective(g,side=true){
  if(g.stress)return ['Arena de treino','Derrote os oito guardiões.']
  switch(g.stage){
  case 0:return ['Siga em direção ao farol',m('Avance com W ou com as setas.','Use o analógico à esquerda para avançar.')]
- case 1:return g.ready?['Atravesse a passarela','Siga o marcador dourado.']:['Derrote os devotos',g.elapsed<7?m('Ataque com J ou K. O alvo é escolhido automaticamente.','Use a espada para atacar e o martelo para um golpe pesado.'):m('Segure Q para defender. Pressione Shift para esquivar.','Segure o escudo para defender. Toque nas setas duplas para esquivar.')]
+ case 1:
+ if(g.sentry&&!g.ready)return ['Rompa a guarda do sentinela',m('Apare com Q ou use K para atravessar o escudo.','Toque no escudo ao receber o golpe ou ataque com o martelo.')]
+ return g.ready?['Atravesse a passarela','Siga o marcador dourado.']:['Derrote os devotos',g.elapsed<7?m('Ataque com J ou K. O alvo é escolhido automaticamente.','Use a espada para atacar e o martelo para um golpe pesado.'):m('Segure Q para defender. Pressione Shift para esquivar.','Segure o escudo para defender. Toque nas setas duplas para esquivar.')]
  case 2:
  if(!g.counter)return ['Puxe o contrapeso',dist(weight,p)>6?p.s>37?'Volte em direção ao bloco dourado, no início da sala.':'Aproxime-se do bloco marcado à direita.':m('Use F ou E para puxar o contrapeso.','Toque em Puxar contrapeso.')]
  if(g.opened)return ['Atravesse o portão','A memória mantém o caminho aberto.']
@@ -527,12 +529,13 @@ function objective(g,side=true){
  if(e.frames)return ['Projete o Eco junto à grade',dist(e.frames[0],stone)>1.55?m('Use T para liberar o Eco e grave sobre a placa.','Solte o Eco e grave de novo sobre a placa.'):p.s<42.5?'Saia da placa e vá até a grade ao centro.':m('Pressione T novamente e atravesse a grade.','Toque novamente no símbolo do Eco e atravesse.')]
  return ['Abra a grade com o Eco',g.onStone?m('Pressione T e fique parado por dois segundos.','Toque no símbolo do Eco e fique parado por dois segundos.'):'Pise no círculo turquesa à esquerda.']
  case 3:
+ if(g.foes.some(f=>f.kind===3&&f.hp>0))return ['Silencie o cantor',m('Desvie da linha ou segure Q. Puxe o cantor com F.','Saia da linha ou segure o escudo. Use o gancho no cantor.')]
  if(g.marketClear&&!g.west)return ['Feche a comporta oeste',dist(p,west)<3?'Puxe a roda para conter a corrente.':p.s>66?'Volte até a roda da esquerda.':'Siga até a roda dourada, à esquerda do portão.']
  if(g.pressure){
  if(e.rec)return ['Grave a trava','Permaneça na placa enquanto o Eco grava.']
  if(e.ghost)return ['Solte a roda leste',g.brakeOn?m('Use F perto da roda direita antes que o Eco desapareça.','Use o gancho junto à roda da direita.'):m('Pressione T para liberar o Eco e repetir.','Toque no Eco e tente de novo.')]
  if(e.frames)return ['Leve a memória à roda leste',dist(e.frames[0],brake)>1.6?'Solte o Eco e grave parado sobre a placa.':dist(p,east)>3.75?'Atravesse até a roda da direita antes de projetar.':m('Pressione T para projetar e F para puxar a roda.','Toque no Eco e depois no gancho.')]
- return ['Mantenha a trava pressionada',dist(p,brake)<1.6?m('Pressione T e grave parado.','Toque no Eco e grave parado.'):'Encontre a placa turquesa ao sul da roda esquerda.']
+ return ['Mantenha a trava pressionada',dist(p,brake)<1.6?m('Pressione T e grave parado.','Toque no Eco e grave parado.'):'Grave na placa turquesa. A alavanca oeste reinicia a trava.']
  }
  return g.ready?['Siga até o santuário',g.seal?'Avance pelo portão aberto.':'Há um selo de vigor na passarela lateral direita.']:['Liberte o mercado',shieldTime>0?'Quebre a guarda com um golpe pesado ou ataque pelas costas.':m('Puxe um devoto com F. Use T para gravar e repetir um golpe.','Use o gancho para puxar e o martelo contra escudos.')]
  case 4:
@@ -1040,7 +1043,7 @@ function inventory(back,tab=0,sel=0,msg='',ownedOnly=false,trial=''){
    list+='<div class="gearRow compact">'+row('blade',gear[k].name,v,a.owned.has(k)?'Obtido':'—')+'</div>'
  }
  const stats=tab===3?'<div class="armStats"><span>'+icon('sigil')+a.skills.size+' / 9 aprendidas</span><span>'+icon('fragment')+'Saldo compartilhado com a Forja</span></div>':'<div class="armStats"><span>'+icon('blade')+'Elos '+Math.round(a.damage*100)+'%</span><span>'+icon('hook')+a.chain+' golpes</span><span>'+icon('rageRune')+a.seconds+' s de Fúria</span></div>'
- const title='<div class="armTitle"><div><small>ECOS DO ABISMO &nbsp; · &nbsp; V0.9.10</small><h2>'+(tab===3?'Habilidades':'Arsenal')+'</h2></div><div class="wallet">'+icon('fragment')+'<div>'+a.coins+'<em>Fragmentos de Eco</em></div></div></div>'
+ const title='<div class="armTitle"><div><small>ECOS DO ABISMO &nbsp; · &nbsp; V0.9.11</small><h2>'+(tab===3?'Habilidades':'Arsenal')+'</h2></div><div class="wallet">'+icon('fragment')+'<div>'+a.coins+'<em>Fragmentos de Eco</em></div></div></div>'
  const body='<div class="portraitControls">'+exit+rotate+'</div><div class="armSheet">'+title+stats+'<div class="armTabs">'+tabs+'</div><div class="armBody">'+list+'</div><div role="status" class="armHint '+(msg?'response':'')+'">'+(arsenalFailed?'O navegador bloqueou a gravação. Progresso apenas nesta sessão.':msg||hint)+'</div></div>'
  app.classList.add('armory')
  panel('','','',[],close,'arsenal')

@@ -39,6 +39,7 @@ export class Game{
  reset(data){
  let c=this.stress?3:clamp(data.cp||0,0,5)
  this.seal=!!data.seal;this.gift=data.gift||'';this.deaths=data.deaths||0;this.kills=data.kills||0;this.time=data.time||0;this.elapsed=0
+ this.plaza=data.plaza===true;this.sentry=data.sentry===true||this.plaza
  this.marketClear=!!data.marketClear||c>3;this.west=!!data.west||c>3;this.east=!!data.east||c>3;this.patio=!!data.patio||c>4
  this.runStats=null
  this.dented=new Set()
@@ -47,13 +48,18 @@ export class Game{
  this.e={cd:0};this.queue={};this.hintTimer=0;this.cross=0;this.enter(c,false)
  }
  get hpmax(){return 100+(this.seal?10:0)+(this.gift==='vida'?25:0)}
- save(){return {cp:this.cp,marketClear:this.marketClear,west:this.west,east:this.east,patio:this.patio,seal:this.seal,gift:this.gift,kills:this.kills,time:this.time,deaths:this.deaths}}
+ save(){return {cp:this.cp,sentry:this.sentry,plaza:this.plaza,marketClear:this.marketClear,west:this.west,east:this.east,patio:this.patio,seal:this.seal,gift:this.gift,kills:this.kills,time:this.time,deaths:this.deaths}}
  check(){if(!this.stress&&!this.visit)this.emit('save',this.save())}
  enter(c,save=true){
- this.stage=c;this.cp=c;this.ready=false;this.e={cd:0};this.elapsed=0;this.loot=[];this.cross=0;this.p.mana=100
+ this.shots=[];this.stage=c;this.cp=c;this.ready=false;this.e={cd:0};this.elapsed=0;this.loot=[];this.cross=0;this.p.mana=100
  if(save)this.p.hp=min(this.hpmax,this.p.hp+25)
- if(c===1){this.spawn(0,-2,19);this.spawn(0,2.5,21)}
+ if(c===1){
+  if(this.plaza)this.ready=true
+  else if(this.sentry)this.postSentry()
+  else{this.spawn(0,-2,19);this.spawn(0,2.5,21)}
+ }
  if(c===3&&!this.marketClear){this.spawn(0,-4,59);this.spawn(0,3,57);this.spawn(0,2,65);this.spawn(1,-2,63)
+ if(!this.stress)this.spawn(3,4.2,67)
  if(this.stress){for(let i=0;i<4;i++)this.spawn(i%2,-6+4*i,67)}}
  if(c===4){
  this.p.hp=this.hpmax
@@ -61,6 +67,11 @@ export class Game{
  }
  if(c===5){this.p.hp=this.hpmax;this.boss={...base(0,108),hp:880,max:880,phase:1,state:'rest',t:2.3,n:0,type:'',dir:PI,shots:[],weak:0,exposed:false,stagger:0}}
  this.emit('stage',c);if(save)this.check()
+ }
+ postSentry(){
+  this.spawn(1,0,22.5)
+  this.foes[0].ix=2
+  this.foes[0].wait=1.25
  }
  spawn(kind,x,s){let hp=[66,124,84,76][kind];this.foes.push({...base(x,s),hp,max:hp,kind,dir:PI,mode:'walk',t:0,wait:this.foes.length*.39+.45,ix:this.foes.length})}
  pulse(kind,a,k=1,other){this.emit('fx',{kind,x:a.x,s:a.s,y:a.y||0,k,other})}
@@ -189,6 +200,7 @@ export class Game{
  if(this.sideAction)return this.sideAction
  if(this.finisher)return 'Finalizar • '+this.finisherName(this.finisher)
  if(this.stage===3&&this.marketClear&&!this.west&&dist(this.p,west)<3)return 'Fechar comporta oeste'
+ if(this.pressure&&dist(this.p,west)<2.35)return 'Reiniciar comportas'
  if(this.brakeOn&&dist(this.p,east)<3.75)return 'Soltar a roda leste'
  if(this.stage===4&&this.patio&&!this.gift&&dist(this.p,altar)<3.3)return 'Escolher bênção'
  if(this.stage===3&&this.marketClear&&!this.seal&&dist(this.p,seal)<2)return 'Pegar selo de vigor'
@@ -201,6 +213,10 @@ export class Game{
  if(this.visit){if(this.returnPrompt)this.emit('return');return}
  if(this.finisher){this.execute(this.finisher);return}
  const what=this.interact
+ if(what==='Reiniciar comportas'){
+  this.e={cd:0};this.west=false;this.p.pull=0
+  this.check();this.pulse('echo',west);this.emit('say','Trava reiniciada. Feche a comporta oeste.');return
+ }
  if(what==='Fechar comporta oeste'||what==='Soltar a roda leste'){this.pull();return}
  if(what==='Escolher bênção')this.emit('shrine')
  if(what==='Pegar selo de vigor'){this.seal=true;this.p.hp=this.hpmax;this.emit('say','Selo de vigor   +10 de vida');this.pulse('gold',this.p);this.check()}
@@ -439,6 +455,53 @@ export class Game{
  this.stepEcho(dt)
  }
  enemy(f,dt){
+  if(f.kind<2)return this.footSoldier(f,dt)
+  let p=this.p,d=dist(f,p),dir=angle(f,p),dog=f.kind===2
+  f.wait-=dt;f.t-=dt;f.flash-=dt;f.run=0
+  if(f.knock>0){f.knock-=dt;f.x+=dt*f.dx;f.s+=dt*f.dz}
+  if(f.mode==='walk'){
+   f.dir=dir
+   if(d<(dog?6.6:13)&&f.wait<=0&&canWindUp(this,dog?.87:1.12,f.kind,f)){
+    f.mode='warn';f.t=f.period=dog?.87:1.12
+    f.aim={x:p.x,s:p.s};this.emit('sound','warn')
+   }else{
+    // Mastins cercam sem ocupar a posição do salto. Cantores preservam distância.
+    if(dog)approach(this,f,dir,d,dt,3.34,d<4.8)
+    else approach(this,f,d<4?dir+PI:dir,d,dt,1.83,d>=4&&d<8.5)
+   }
+  }else if(f.mode==='warn'&&f.t<=0){
+   if(dog){f.from={x:f.x,s:f.s};f.mode='leap';f.t=.39}
+   else{
+    this.shots.push({x:f.x,s:f.s,y:1.2,vx:sin(f.dir)*9,vs:cos(f.dir)*9,life:2.3})
+    this.pulse('spit',f);f.mode='recover';f.t=1.16
+   }
+  }else if(f.mode==='leap'){
+   const q=clamp(1-f.t/.39,0,1)
+   f.x=f.from.x+(f.aim.x-f.from.x)*q;f.s=f.from.s+(f.aim.s-f.from.s)*q
+   f.y=1.25*sin(q*PI)
+   if(f.t<=0){
+    f.mode='recover';f.t=1.2;f.y=0;this.pulse('impact',f)
+    this.melee(f,2.25,-2,1.23,16,false)
+   }
+  }else if(f.t<=0&&f.mode!=='warn'){f.mode='walk';f.wait=dog?.75:1.26}
+  if(f.mode!=='leap'&&f.mode!=='warn')for(let o of [...this.foes,p])if(o!==f){
+   let a=angle(o,f),l=max(0,1.52-dist(o,f))
+   f.x+=sin(a)*l*.51;f.s+=cos(a)*l*.51
+  }
+  this.limit(f)
+ }
+ projectiles(dt){
+  for(let a of this.shots){
+   a.x+=a.vx*dt;a.s+=a.vs*dt;a.life-=dt
+   if(dist(a,this.p)<.83&&this.p.y<1.16){
+    a.life=0
+    if(this.p.guard){this.pulse('parry',this.p);this.p.mana=min(100,this.p.mana+9)}
+    else this.hurt(a,13,false)
+   }
+  }
+  this.shots=this.shots.filter(a=>a.life>0)
+ }
+ footSoldier(f,dt){
  let p=this.p,d=dist(p,f),t=angle(f,p);f.wait-=dt;f.t-=dt;f.flash-=dt;f.run=0
  if(f.knock>0){f.x+=f.dx*dt;f.s+=f.dz*dt;f.knock-=dt}
  let shield=f.kind,r=shield?3:2.35
@@ -498,12 +561,22 @@ export class Game{
  if(this.done)return
  this.foes=this.foes.filter(f=>f.hp>0)
  for(let f of this.foes)if(f.hp>0&&!this.done)this.enemy(f,dt)
+ if(this.shots.length&&this.foes.length&&!this.done)this.projectiles(dt)
+ if(this.done)return
  this.bossStep(dt);if(this.done)return
  let p=this.p,c=this.stage
  if(c===0)this.ready=true
  if(c===3&&!this.foes.length&&!this.marketClear&&!this.stress){
- this.marketClear=true;this.e={cd:0};this.check();this.emit('say','Mercado livre. Encontre as rodas das comportas.');this.pulse('gold',p)}
+ this.shots.length=0;this.marketClear=true;this.e={cd:0};this.check();this.emit('say','Mercado livre. Encontre as rodas das comportas.');this.pulse('gold',p)}
  if(c===3&&this.east)this.ready=true
+ if(c===1&&!this.foes.length&&!this.ready){
+  if(!this.sentry){
+   this.sentry=true;this.postSentry();this.check()
+   this.emit('say','O sentinela chegou. Ataque por trás ou use um golpe pesado.')
+   return
+  }
+  this.plaza=true;this.check()
+ }
  if((c===1||this.stress)&&!this.foes.length&&!this.ready){this.ready=true;this.emit('say',c===1?'Caminho livre até o depósito.':this.stress?'Arena de treino concluída':'O portão se abriu. Há um selo à direita.');this.pulse('gold',p);if(this.stress){this.done='won';this.emit('finish','won')}}
  if(c===2&&p.s>45.85){this.opened=true;this.ready=true}
  if(c===4&&!this.foes.length&&!this.patio){this.patio=true;this.check();this.pulse('gold',p);this.emit('say','O último guardião caiu. O santuário despertou.')}
