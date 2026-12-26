@@ -1,0 +1,36 @@
+import {feats} from './game/feats.js'
+
+const icon=id=>'<svg aria-hidden="true"><use href="#'+id+'"/></svg>'
+const metrics=[
+ ['kills','Inimigos derrotados'],['hits','Acertos com dano'],['echo','Acertos do Eco'],['finishes','Finalizações'],
+ ['parries','Aparos perfeitos'],['dodges','Esquivas perfeitas'],['combo','Maior combo'],['rush','Abates em 12 segundos'],
+ ['parryBest','Aparos em um trecho'],['dodgeBest','Esquivas em um trecho']
+]
+function statistics(r){
+ return '<div class="ledgerStats">'+metrics.map(([key,name])=>'<div><span>'+name+'</span><b>'+r.totals[key].toLocaleString('pt-BR')+'</b></div>').join('')+'</div>'
+}
+function tile(r,f,pin){
+ const ready=r.ready.has(f.id),paid=r.paid(f),tracked=pin===f
+ const value=paid?f.target:Math.min(f.target,r.value(f))
+ const text=paid?'Recebido':ready?'Resgatar':tracked?'Desafixar':'Acompanhar'
+ const attr=paid?'div':'button data-feat="'+f.id+'"'
+ return '<'+attr+' class="medal '+(paid?'paid':ready?'earned':tracked?'pinned':'')+'">'+
+  '<i>'+icon(f.icon)+'</i><div class="featInfo"><strong>'+f.name+'</strong><span>'+f.detail+'</span>'+
+  '<div class="featBar"><div><div style="width:'+100*value/f.target+'%"></div></div>'+value+' / '+f.target+'</div></div>'+
+  '<div class="fee"><span>'+icon('fragment')+f.prize+'</span><b>'+text+'</b></div></'+(paid?'div':'button')+'>'
+}
+export function featSheet(r,tab,pin,message){
+ const earned=feats.filter(f=>r.paid(f)||r.ready.has(f.id)).length
+ const tabs=['Jornada','Combate','Estatísticas'].map((name,i)=>{
+  const n=feats.filter(f=>f.tab===i&&r.ready.has(f.id)).length
+  return '<button data-tab="'+i+'" aria-pressed="'+(tab===i)+'">'+name+(n?' · '+n:'')+'</button>'
+ }).join('')
+ const content=tab===2?statistics(r):'<div class="medals">'+feats.filter(f=>f.tab===tab).map(f=>tile(r,f,pin)).join('')+'</div>'
+ const tip=tab===2?'Combate na campanha desde a v0.9.6 · Os quatro últimos valores são recordes.':
+  tab===1?'Os desafios valem na campanha. A contagem por trecho recomeça ao reiniciar.':
+  'Escolha uma conquista para acompanhar durante a jornada. Cada prêmio pode ser resgatado uma vez.'
+ return '<div class="ledger"><header><div class="laurel" style="--earned:'+360*earned/feats.length+'deg">'+icon('sigil')+'</div>'+
+  '<div><small>'+earned+' DE '+feats.length+' CONCLUÍDAS</small><h2>Conquistas</h2></div>'+
+  '<div class="balance">'+icon('fragment')+r.arsenal.coins+' Ecos</div><button data-exit>Voltar</button></header>'+
+  '<nav>'+tabs+'</nav><div class="featBody">'+content+'</div><footer role="status">'+(message||tip)+'</footer></div>'
+}

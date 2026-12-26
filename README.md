@@ -1,6 +1,6 @@
 # Revennent • Ecos do Abismo
 
-Jogo de ação 3D em Three.js. A versão 0.9.5 inclui o Porto de Namar, os Jardins Funerários, as Forjas do Abismo, o Arquivo Inferior, a Fortaleza do Abismo e o Coração do Abismo. Iram pode gravar dois segundos de movimento e um golpe para projetar um Eco, ativar mecanismos e atacar junto com ele.
+Jogo de ação 3D em Three.js. A versão 0.9.6 inclui o Porto de Namar, os Jardins Funerários, as Forjas do Abismo, o Arquivo Inferior, a Fortaleza do Abismo e o Coração do Abismo. Iram pode gravar dois segundos de movimento e um golpe para projetar um Eco, ativar mecanismos e atacar junto com ele.
 
 [Leia o GDD completo, versão 1.2](docs/GDD-Ecos-do-Abismo.md). O documento descreve a campanha planejada. O protótipo condensa os seis capítulos em percursos curtos. Os tempos de campanha do GDD são metas de produção.
 
@@ -13,6 +13,18 @@ Jogo de ação 3D em Three.js. A versão 0.9.5 inclui o Porto de Namar, os Jardi
 - `css/` contém os estilos. Imagens, texturas e fontes ficam em `assets/`.
 - `vendor/three/` contém o Three.js local. As licenças ficam em `licenses/`.
 - `tests/` reúne os testes, incluindo a verificação dos caminhos relativos do Pages.
+
+## Conquistas e desafios na versão 0.9.6
+
+Abra **Conquistas** no menu inicial, na pausa ou nos resultados da campanha. No teclado, **G** abre ou fecha o painel e as setas laterais alternam entre Jornada, Combate e Estatísticas. No celular, toque no cartão da meta.
+
+- **Acompanhar** fixa uma meta na tela. O painel exibe a melhor marca e o indicador durante a partida acompanha a tentativa atual.
+- **Resgatar** adiciona o prêmio ao arsenal. As 12 conquistas rendem até 430 Ecos. O saldo e o registro do resgate são salvos juntos, uma vez por conquista.
+- **Jornada** reconhece os objetos quebrados, baús, habilidades e chefes registrados no arsenal, inclusive de partidas anteriores.
+- **Combate** registra combos, aparos, esquivas perfeitas, acertos do Eco, finalizações e abates em até 12 segundos. Os desafios por trecho recomeçam ao mudar de trecho ou reiniciar a tentativa.
+- **Estatísticas** reúne os resultados de combate da campanha desde a versão 0.9.6. Treinos, demonstrações e visitas opcionais não geram pontos de combate.
+
+Os dados ficam no navegador atual. A gravação das estatísticas agrupa os eventos de combate a cada 1,5 segundo e também ocorre ao pausar, consultar conquistas, ocultar ou sair da página. Os dados anteriores da campanha permanecem nos mesmos espaços de salvamento.
 
 ## Mapa da jornada na versão 0.9.5
 

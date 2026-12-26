@@ -183,7 +183,7 @@ export class Forge extends Game{
     const radius=type==='drop'?3.4:2.5
     this.pulse('smash',b.aim,0,{ground:true,radius})
     if(dist(p,b.aim)<radius&&p.y<.8){
-     if(type==='double'&&p.guard&&p.block<=.17){p.riposte=.75;this.pulse('parry',p);p.inv=.38}
+     if(type==='double'&&p.guard&&p.block<=.17){p.riposte=.75;this.records?.record(this,'parry');this.pulse('parry',p);p.inv=.38}
      else this.hurt(b,type==='drop'?30:16,false)
     }
     if(type==='drop'&&anvils.some(v=>dist(v,b.aim)<2.25)){this.expose(b);return}

@@ -27,6 +27,7 @@ export const facing=(a,b)=>cos(angle(a,b)-a.dir)
 export function base(x,s){return {x,s,y:0,dir:0,flash:0,step:0,run:0,gait:0,forward:1,side:0,knock:0,dx:0,dz:0}}
 export class Game{
  constructor(opt={},emit=()=>{}){
+ this.records=opt.records
  this.arsenal=opt.arsenal||new Arsenal();this.emit=emit; this.easy=opt.easy; this.stress=opt.stress;this.reset(opt.save||{})
  if(opt.visit){
   let c=this.visit=this.cache
@@ -39,6 +40,7 @@ export class Game{
  let c=this.stress?3:clamp(data.cp||0,0,5)
  this.seal=!!data.seal;this.gift=data.gift||'';this.deaths=data.deaths||0;this.kills=data.kills||0;this.time=data.time||0;this.elapsed=0
  this.marketClear=!!data.marketClear||c>3;this.west=!!data.west||c>3;this.east=!!data.east||c>3;this.patio=!!data.patio||c>4
+ this.runStats=null
  this.dented=new Set()
  this.cracked=false;this.lastDrop=null;this.stage=c;this.cp=c;this.done='';this.foes=[];this.loot=[];this.boss=null;this.fx=[];this.counter=c>=3;this.opened=c>=3;this.ready=false
  this.p={...base(0,cuts[c]),gear:this.arsenal,hp:this.hpmax,mana:100,fury:0,rage:0,ash:0,vy:0,guard:false,block:-1,dodge:0,inv:0,stun:0,action:null,chain:0,chainTime:0,pull:0,n:0,combo:0}
@@ -273,9 +275,10 @@ export class Game{
  const loss=min(f.hp,dmg)
  f.hp=max(0,f.hp-dmg);f.flash=.14
  if(loss>0&&src===this.e.ghost&&this.arsenal.skills.has('siphon'))this.p.hp=min(this.hpmax,this.p.hp+5)
- if(src===this.p){if(!src.rage&&dmg>0)src.fury=min(100,src.fury+min(15,Math.ceil(dmg*.36))+(this.arsenal.charm==='ember'?5:0))
+ if(loss>0&&src===this.p){if(!src.rage)src.fury=min(100,src.fury+min(15,Math.ceil(dmg*.36))+(this.arsenal.charm==='ember'?5:0))
  this.p.n=this.p.combo>0?this.p.n+1:1;this.p.combo=2;this.p.mana=min(100,this.p.mana+4)}
  const finish=src===this.p&&src.action?.finish===f
+ if(loss>0)this.records?.record(this,'hit',{echo:src===this.e.ghost,kill:f.hp===0,finish})
  this.pulse('hit',f,dmg>23?1.5:1,{x:src.x,s:src.s,giant:!!f.phase,loss,echo:src===this.e.ghost,finish})
  if(f.hp<=0){this.drop(f);this.pulse('fall',f,1,{defeated:f,finish,dir:src.dir,heavy:src.action?.type==='heavy'});if(f===this.boss){if(f.voice)return;else if(f.glass){this.shatter=1.35;this.boss=null;this.emit('say','O espelho se partiu. O caminho da fortaleza está livre.')}else if(f.smith){this.boss=null;this.emit('say','O elevador está livre.')}else if(f.tree)this.uproot();else{this.done='won';this.emit('finish',this.done)}}
  else{this.kills++;this.p.hp=min(this.hpmax,this.p.hp+(this.arsenal.armor==='leaves'?15:7))}}
@@ -329,7 +332,7 @@ export class Game{
  }
  if(p.reflex)closeReflex(p)
  if(p.guard&&parry){
- if(p.block<=.17){p.riposte=.75;this.pulse('parry',p);p.inv=.38;if(src!==this.boss)this.wound(src,22,p,true,1.6);else{src.state='weak';src.t=3.3}return}
+ if(p.block<=.17){p.riposte=.75;this.records?.record(this,'parry');this.pulse('parry',p);p.inv=.38;if(src!==this.boss)this.wound(src,22,p,true,1.6);else{src.state='weak';src.t=3.3}return}
  this.pulse('guard',p);dmg*=.2
  }else{if(!p.rage){p.stun=.23;p.action=null}this.pulse('hurt',p)}
  p.hp=max(0,p.hp-dmg*(this.easy?.58:1)*(this.arsenal.armor==='shell'?.82:1));p.inv=.67;p.flash=.31;p.combo=0

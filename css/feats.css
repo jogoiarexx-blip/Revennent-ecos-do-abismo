@@ -1,0 +1,75 @@
+#pane:has(.ledger){max-width:min(96%,1080px);padding:0;max-height:none;text-align:left}
+.ledger{
+ --line:#e3bc7652;--ink:#071922;
+ height:min(92dvh,740px);font-size:clamp(14px,1.22vw,17px);display:flex;flex-direction:column;
+ background:radial-gradient(ellipse at 10% 0%,#224348,transparent 54%),linear-gradient(120deg,#081d25,#0a171f);
+ border:1px solid var(--line);box-shadow:0 12px 44px #0008
+}
+.ledger header,.ledger .balance,.ledger nav,.medal,.fee span,.featBar,.ledgerStats>div{display:flex;align-items:center}
+.ledger header{gap:1em;padding:1em 1.6em}
+.ledger small,.fee span,.medal strong{color:var(--gold)}
+#pane .ledger h2{font-size:clamp(32px,4vw,54px);margin:1px 0 0}
+.laurel,.medal i{display:grid;place-items:center;border-radius:50%;color:var(--gold);flex:none}
+.laurel{width:4.6em;height:4.6em;background:radial-gradient(closest-side,#0b222c 90%,transparent 93%),conic-gradient(var(--gold) var(--earned),#acc9c32e 0)}
+.laurel svg{width:68%;height:68%}
+.ledger .balance{margin-left:auto;gap:.3em;color:var(--teal);white-space:nowrap}
+.ledger header button,.fee b{border:1px solid var(--line);padding:.4em .85em;color:#f7dbab}
+.ledger nav{border-block:1px solid var(--line);justify-content:center;background:#040e1670}
+.ledger nav button{flex:1;padding:.73em .2em;color:#c6dad8;border-bottom:2px solid transparent}
+.ledger nav [aria-pressed=true]{color:#ffe3a5;border-color:var(--gold);background:linear-gradient(transparent,#cd984128)}
+.ledger button.selected,.ledger button:focus-visible{background-color:#244951;outline:1px solid #eec881;outline-offset:-2px}
+.featBody{overflow-y:auto;scrollbar-width:thin;scrollbar-color:#b99862 transparent;overscroll-behavior:contain;touch-action:pan-y;flex:1}
+.medals,.ledgerStats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.7em;padding:1.3em;min-height:100%}
+.medal,.ledgerStats>div{position:relative;gap:.92em;border:1px solid #9aada839;background-color:#101f29;text-align:left;padding:1.05em}
+.medal i{width:2.85em;height:2.85em;border:1px solid #ddbd8288;background:#061821;box-shadow:0 0 0 3px #acb99913}
+.medal i svg{width:60%;height:60%}
+.featInfo{flex:1;min-width:0}
+.medal strong{font:700 1.43em/1.04 Corm,Georgia}
+.featInfo>span{display:block;color:#cadcd8;line-height:1.24;font-size:.96em;margin:.33em 0}
+.fee{text-align:center}
+.fee span{justify-content:center;gap:.25em;margin-bottom:.57em}
+.fee svg{width:1em;height:1em}
+.fee b{display:block;font-size:.86em;font-weight:400}
+.featBar{gap:.8em;color:#aec8c3;font-size:.85em}
+.featBar>div{height:3px;flex:1;background:#46646b}
+.featBar>div>div{height:100%;background:var(--teal)}
+.earned{background:linear-gradient(110deg,#66503270,transparent);border-color:#c89d58}
+.earned .fee b{background:#edc47b;color:#11232b}
+.pinned,.paid{border-color:#6bc0af94;background-color:#123336}
+.pinned .fee b,.paid .fee b,.paid strong,.paid i{color:var(--teal);border-color:transparent}
+.ledgerStats>div{justify-content:space-between;color:#d5e2dc}
+.ledgerStats b{font:700 1.7em Corm,Georgia;color:var(--teal)}
+.ledger footer{padding:.8em 1em;text-align:center;color:#cfddd9;border-top:1px solid var(--line);font-size:.94em}
+#combat #featTip{font-size:clamp(12px,1.05vw,16px);color:#fadd9f}
+#choices:has(button:nth-child(10)){margin-top:2.2vh}
+#choices:has(button:nth-child(10)) .option{height:4.65vh;min-height:24px}
+@media(max-width:900px),(max-height:610px){
+ .ledger{height:96dvh}
+ .ledger header{padding:.5em .9em;gap:.7em}
+ .laurel{width:3.3em;height:3.3em}
+ .ledger nav button{padding:.56em .2em}
+ .medals,.ledgerStats{gap:.5em;padding:.65em}
+ .medal,.ledgerStats>div{padding:.68em;gap:.7em}
+ .medal i{width:2.25em;height:2.25em}
+ .ledger footer{padding:.53em .9em}
+ .fee b{padding:.35em .48em}
+}
+@media(max-width:760px){
+ .medals,.ledgerStats{grid-template-columns:1fr}
+ .ledger .balance svg,.laurel{display:none}
+ .ledger small{font-size:10px}
+ .ledger header{gap:.4em}
+ .ledger header button{padding:.4em .55em}
+ #pane .ledger h2{font-size:27px}
+}
+@media(max-height:525px) and (orientation:landscape){
+ #choices:has(button:nth-child(10)) .option{height:5.65vh;min-height:18px}
+ .ledger header{padding:.32em .8em}
+ .laurel{display:none}
+ #pane .ledger h2{font-size:23px;margin:0}
+ .ledger nav button{padding:.38em .15em}
+ .ledger footer{font-size:12px}
+}
+@media(max-width:400px){.medal i{display:none}.ledger .balance{font-size:13px}}
+
+@media(orientation:portrait){#front:has(button:nth-child(10)){bottom:9%}}

@@ -4,7 +4,7 @@ import {seal,memory} from './archive.js'
 
 const starts=[0,6,12,18,25,30,40]
 const titles=['Porto de Namar','Jardins Funerários','Forjas do Abismo','Arquivo Inferior','Fortaleza do Abismo','Coração do Abismo']
-const bosses=['boss-5','boss-11','smith','leviathan','veyr','voice']
+export const bossClaims=['boss-5','boss-11','smith','leviathan','veyr','voice']
 export const chapterOf=stage=>starts.findIndex((n,i)=>stage>=n&&stage<starts[i+1])
 export const archives=[
  {...seal,stage:19,id:'a-seal',edge:9,name:'Sala sem nome',hint:'Use o Véu nas lentes e siga à esquerda.'},
@@ -55,6 +55,6 @@ export function atlas(saves,a,live=null){
    const group=items.filter(item=>item.kind===kind)
    return {kind,total:group.length,done:count(group)}
   }).filter(t=>t.total)
-  return {title,playing,cp,first,stages,stats,done:count(items),total:items.length,boss:found(bosses[i])||i===5&&!!slot.complete}
+  return {title,playing,cp,first,stages,stats,done:count(items),total:items.length,boss:found(bossClaims[i])||i===5&&!!slot.complete}
  })
 }

@@ -9,6 +9,7 @@ export function timeScale(p,enabled){
 export function openReflex(g,source){
  const p=g.p
  if(!perfect(p)||p.reflex||p.inv>0||g.done||!source)return
+ g.records?.record(g,'dodge')
  p.reflex=windowTime
  p.attacker=source.hp>0?source:null
  p.riposte=0
