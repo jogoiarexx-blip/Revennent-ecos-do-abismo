@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Revennent · Teste de resistência</title>
+<link rel="stylesheet" href="../css/style.css">
+<style>
+body{color:#fef2d8;background:#09171c;font:16px system-ui}
+aside{position:fixed;left:3vw;top:4vh;max-width:min(94vw,34em);max-height:90vh;overflow:auto;background:#081923ec;border:1px solid #b79b63;padding:1em 1.35em;z-index:5}
+h1{font:normal 1.5em Georgia;margin:.3em 0}small{color:#8ee2d4;letter-spacing:.12em}
+button,a{color:#ffe5ae;border:1px solid #886b43;background:#15353c;padding:.52em .8em;cursor:pointer;display:inline-block;font:inherit}
+output{display:block;white-space:pre-wrap;user-select:text;font: .92em/1.55 monospace;margin:.7em 0}
+[hidden]{display:none}
+</style>
+<div id="world"></div>
+<aside>
+<small>REVENNENT · LABORATÓRIO</small>
+<h1 id="state">Teste de resistência</h1>
+<div id="intro"><p>Seis capítulos, seis chefes e uma arena com oito inimigos. A sessão usa um perfil temporário e não grava partidas.</p>
+<label><input type="checkbox" id="lite"> Gráficos leves</label>
+<p><button id="quick">Teste de 90 s</button> <button id="full">Sessão de 60 min</button></p></div>
+<output id="stats"></output>
+<button hidden id="stop">Encerrar</button> <a href="../">Voltar ao jogo</a>
+</aside>
+<script type="module" src="./endurance-browser.mjs"></script>
+</html>

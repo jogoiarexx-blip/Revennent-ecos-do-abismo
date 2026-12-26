@@ -343,6 +343,8 @@ Entre pelo menu principal ou prossiga após os Jardins. O capítulo tem seis pon
 
 ## Testes
 
+[Laboratório de desempenho](https://jogoiarexx-blip.github.io/Revennent-ecos-do-abismo/tests/desempenho.html) · Escolha 90 segundos para conferir as cenas ou 60 minutos para o teste prolongado. O perfil é temporário e não escreve no armazenamento. Use a mesma resolução e mantenha a aba ativa. O teste percorre o início de cada capítulo, os seis duelos e o Mercado com oito inimigos, num único renderizador. A cada troca há uma pausa curta. O histograma exclui o aquecimento inicial de cinco segundos e as pausas. As contagens de recursos WebGL não equivalem a bytes de memória. Para testar menus, áudio e saves, use o jogo normal.
+
 Com Node.js 22 ou superior, execute `node --test tests/*.test.mjs` na raiz. Os testes cobrem os percursos, os chefes, o combate, os baús e a evolução dos equipamentos. A simulação do Leviatã usa comandos a 60 Hz. Para conferir a taxa de renderização no seu aparelho, ative **Opções → Mostrar FPS** e experimente **Gráficos → Leves**.
 
 ## Licenças de terceiros
