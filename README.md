@@ -1,6 +1,6 @@
 # Revennent • Ecos do Abismo
 
-Jogo de ação 3D em Three.js. A versão 0.9.4 inclui o Porto de Namar, os Jardins Funerários, as Forjas do Abismo, o Arquivo Inferior, a Fortaleza do Abismo e o Coração do Abismo. Iram pode gravar dois segundos de movimento e um golpe para projetar um Eco, ativar mecanismos e atacar junto com ele.
+Jogo de ação 3D em Three.js. A versão 0.9.5 inclui o Porto de Namar, os Jardins Funerários, as Forjas do Abismo, o Arquivo Inferior, a Fortaleza do Abismo e o Coração do Abismo. Iram pode gravar dois segundos de movimento e um golpe para projetar um Eco, ativar mecanismos e atacar junto com ele.
 
 [Leia o GDD completo, versão 1.2](docs/GDD-Ecos-do-Abismo.md). O documento descreve a campanha planejada. O protótipo condensa os seis capítulos em percursos curtos. Os tempos de campanha do GDD são metas de produção.
 
@@ -13,6 +13,16 @@ Jogo de ação 3D em Three.js. A versão 0.9.4 inclui o Porto de Namar, os Jardi
 - `css/` contém os estilos. Imagens, texturas e fontes ficam em `assets/`.
 - `vendor/three/` contém o Three.js local. As licenças ficam em `licenses/`.
 - `tests/` reúne os testes, incluindo a verificação dos caminhos relativos do Pages.
+
+## Mapa da jornada na versão 0.9.5
+
+Abra **Mapa da jornada** no menu inicial ou na pausa. No teclado, **M** abre e fecha o mapa durante a campanha. As setas laterais alternam capítulos. Selecione uma ilha e um trecho para ver o objetivo, as pistas e os achados que ainda faltam. A simulação fica pausada durante a consulta.
+
+A rota liga seis capítulos e 40 trechos. A contagem inclui quatro baús, 11 relíquias e troféus e 30 objetos quebráveis. O mapa separa a exploração do avanço da história. Ele lê os dados do arsenal e os pontos de controle existentes. Selos e memórias que dependem da partida acompanham o salvamento daquele capítulo.
+
+Durante a campanha, **Visitar** leva a baús e desvios do Arquivo ainda pendentes em trechos já ultrapassados. Selecione **Voltar à jornada** para retornar ao mapa e depois feche-o para continuar no mesmo ponto. A consulta pelo menu inicial não inicia uma visita.
+
+O mapa usa os ícones do jogo e uma ilustração vetorial construída ao abrir a tela. Não usa novas texturas nem atualizações por quadro.
 
 ## Objetos quebráveis na versão 0.9.4
 
