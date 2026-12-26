@@ -84,3 +84,10 @@
  .tally{gap:.45em;font-size:.85em}
  .tally svg{display:none}
 }
+
+.chronicle{text-align:left;max-width:38rem;margin:0 auto 1em}
+.chronicle article{padding:.8em 0;border-top:1px solid #d8b97b40}
+.chronicle article small{color:#b2e3dd;letter-spacing:.08em}
+.chronicle h3{color:var(--gold);font:700 1.45em Georgia,serif;margin:.3em 0}
+#pane .chronicle p{margin:.3em 0;line-height:1.42}
+@media(max-width:760px){.atlas header{flex-wrap:wrap;gap:.4em}.atlas header button{padding:.35em .6em}.atlas header .overall{font-size:.85em}}

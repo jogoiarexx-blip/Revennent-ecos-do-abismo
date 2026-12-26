@@ -1,3 +1,4 @@
+import {memories} from './memories.js'
 import {objects} from './breakables.js'
 import {caches,gear} from './arsenal.js'
 import {seal,memory} from './archive.js'
@@ -46,7 +47,7 @@ export function atlas(saves,a,live=null){
   add(30,'relic','Selo de Namar','Ative o receptor e procure à esquerda.',slot.relics&1)
   add(31,'relic','Lembrança do jardim','Após os condutos, procure à direita.',slot.relics&2)
   for(const o of objects){
-   const label=o.type==='vase'?'Vaso':'Caixa'
+   const label=(memories.has(o.key)?'Memória · ':'Selo de vigor · ')+(o.type==='vase'?'Vaso':'Caixa')
    add(o.stage,'object',label+(o.x<0?' à esquerda':' à direita'),o.rare?'Raro · 18 Ecos':o.value+' Ecos',found(o.key))
   }
   const items=stages.flatMap(s=>s.items)

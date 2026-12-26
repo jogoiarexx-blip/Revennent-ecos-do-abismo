@@ -1,3 +1,4 @@
+import {collection,memories,seals} from './memories.js'
 import {restoreSkills,skillPlan} from './skills.js'
 // O arsenal pertence ao jogador, enquanto cada capítulo guarda o próprio percurso.
 export const forge=[
@@ -32,6 +33,7 @@ export class Arsenal{
   this.coins=Number.isSafeInteger(save.coins)?Math.max(0,save.coins):0
   this.skills=restoreSkills(save.skills)
   this.claims=new Set(Array.isArray(save.claims)?save.claims:[])
+  this.collection=collection(this.claims)
   this.owned=new Set((Array.isArray(save.owned)?save.owned:[]).filter(k=>gear[k]))
   this.armor='';this.charm=''
   for(let k of this.owned)if(save[gear[k].slot]===k)this[gear[k].slot]=k
@@ -49,6 +51,7 @@ export class Arsenal{
   ]
   for(let [ok,stage,foes] of cleared)if(ok)foes.forEach((kind,i)=>this.credit(...bounty(stage,i,kind)))
  }
+ get bonusLife(){return 10*Math.floor(this.collection.vigor/3)}
  get damage(){return 1+(this.elos-1)*.1}
  get hammerDamage(){return 1+.12*(this.hammer-1)}
  get chain(){return this.elos===4?5:this.elos>=2?4:3}
@@ -73,6 +76,8 @@ export class Arsenal{
  credit(key,n,id){
   if(this.claims.has(key))return false
   this.claims.add(key);this.coins+=n
+  if(memories.has(key))this.collection.notes++
+  if(seals.has(key))this.collection.vigor++
   if(id){
    this.owned.add(id)
    const slot=gear[id].slot

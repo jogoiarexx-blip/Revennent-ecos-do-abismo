@@ -45,7 +45,7 @@ export function atlasSheet(data,index,stage,goal,canVisit){
    (open?'<div class="detail"><div class="task">'+(s.past?'Trecho percorrido':task)+'</div>'+items+'</div>':'')+'</section>'
  }).join('')
  const sum=key=>data.reduce((v,d)=>v+d[key],0)
- return '<div class="atlas"><header><div><small>ECOS DO ABISMO</small><h2>Mapa da jornada</h2></div><div class="overall">'+icon('fragment')+sum('done')+' / '+sum('total')+' achados</div><button data-close>Voltar</button></header>'+
+ return '<div class="atlas"><header><div><small>ECOS DO ABISMO</small><h2>Mapa da jornada</h2></div><div class="overall">'+icon('fragment')+sum('done')+' / '+sum('total')+' achados</div><button data-journal>Memórias</button><button data-close>Voltar</button></header>'+
   '<div class="atlasBody"><div class="chart"><div class="isles">'+chart+markers+'</div></div>'+
   '<div class="region"><div class="regionHead"><small>CAPÍTULO '+sites[index][2]+(region.boss?' · CHEFE VENCIDO':'')+'</small><h3>'+region.title+'</h3>'+
   '<div class="tally">'+stats+'</div><div class="progress"><div style="width:'+100*region.done/region.total+'%"></div></div></div>'+

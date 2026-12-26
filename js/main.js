@@ -1,3 +1,19 @@
+import {memories} from './game/memories.js'
+import {objects as ruins} from './game/breakables.js'
+function journal(back,chapter){
+ const found=arsenal.collection
+ const list=ruins.filter(o=>chapterOf(o.stage)===chapter&&memories.has(o.key))
+ const region=['Porto de Namar','Jardins Funerários','Forjas do Abismo','Arquivo Inferior','Fortaleza do Abismo','Coração do Abismo'][chapter]
+ const entries=list.map(o=>{
+  const note=memories.get(o.key)
+  const place=areas[o.stage]+' · '+(o.type==='vase'?'Vaso':'Caixa')+(o.x<0?' à esquerda':' à direita')
+  return '<article><small>'+place+'</small>'+(arsenal.claims.has(o.key)?
+    '<h3>'+note.title+'</h3><p>'+note.story+'</p>':'<p>Memória ainda não encontrada.</p>')+'</article>'
+ }).join('')
+ panel('MEMÓRIAS DE NAMAR · '+found.notes+'/18',region,
+  '<div class="chronicle"><p>Selos de vigor · '+found.vigor+'/12 &nbsp; · &nbsp; Vida máxima +'+arsenal.bonusLife+'</p><p>Cada três selos dos vasos e caixas concedem 10 de vida máxima.</p>'+entries+'</div>',
+  [['Voltar ao mapa',back],['Capítulo seguinte',()=>journal(back,(chapter+1)%6)],['Capítulo anterior',()=>journal(back,(chapter+5)%6)]],back)
+}
 import {Hints} from './game/hints.js'
 const hintsByGame=new WeakMap()
 function hintMenu(g){
@@ -353,12 +369,13 @@ function openAtlas(back,region=chapterOf(game?.stage),stage){
   sound('select')
   const d=b.dataset
   if(d.close!==undefined)return back()
+  if(d.journal!==undefined)return journal(()=>openAtlas(back,region,stage),region)
   if(d.region!==undefined)return openAtlas(back,Number(d.region))
   if(d.stage!==undefined)return openAtlas(back,region,Number(d.stage))
   const point=data[region].stages.flatMap(s=>s.items).find(o=>o.visit?.id===d.visit)?.visit
   if(canVisit&&point)visit(point,back,()=>openAtlas(back,region,point.stage))
  }
- const selected=stage===undefined?1+region:all.findIndex(b=>b.dataset.stage===String(stage))
+ const selected=stage===undefined?all.findIndex(b=>b.dataset.region===String(region)):all.findIndex(b=>b.dataset.stage===String(stage))
  menu(pane,[],selected,all)
  // Recriar o painel sob o cursor não deve roubar a seleção do teclado.
  for(const b of all){b.onpointermove=b.onpointerenter;b.onpointerenter=null}
@@ -784,8 +801,9 @@ window.addEventListener('keydown',e=>{
   if(e.code==='KeyM'){after();return}
   if(e.code==='ArrowLeft'||e.code==='ArrowRight'){
    e.preventDefault()
-   const chapter=buttons.findIndex(b=>b.getAttribute('aria-pressed')==='true')-1
-   buttons[1+(chapter+(e.code==='ArrowLeft'?5:1))%6].click()
+   const regions=buttons.filter(b=>b.dataset.region!==undefined)
+   const chapter=regions.findIndex(b=>b.getAttribute('aria-pressed')==='true')
+   regions[(chapter+(e.code==='ArrowLeft'?5:1))%6].click()
    return
   }
  }
@@ -1068,7 +1086,7 @@ function inventory(back,tab=0,sel=0,msg='',ownedOnly=false,trial=''){
    list+='<div class="gearRow compact">'+row('blade',gear[k].name,v,a.owned.has(k)?'Obtido':'—')+'</div>'
  }
  const stats=tab===3?'<div class="armStats"><span>'+icon('sigil')+a.skills.size+' / 9 aprendidas</span><span>'+icon('fragment')+'Saldo compartilhado com a Forja</span></div>':'<div class="armStats"><span>'+icon('blade')+'Elos '+Math.round(a.damage*100)+'%</span><span>'+icon('hook')+a.chain+' golpes</span><span>'+icon('rageRune')+a.seconds+' s de Fúria</span></div>'
- const title='<div class="armTitle"><div><small>ECOS DO ABISMO &nbsp; · &nbsp; V0.9.13</small><h2>'+(tab===3?'Habilidades':'Arsenal')+'</h2></div><div class="wallet">'+icon('fragment')+'<div>'+a.coins+'<em>Fragmentos de Eco</em></div></div></div>'
+ const title='<div class="armTitle"><div><small>ECOS DO ABISMO &nbsp; · &nbsp; V0.9.14</small><h2>'+(tab===3?'Habilidades':'Arsenal')+'</h2></div><div class="wallet">'+icon('fragment')+'<div>'+a.coins+'<em>Fragmentos de Eco</em></div></div></div>'
  const body='<div class="portraitControls">'+exit+rotate+'</div><div class="armSheet">'+title+stats+'<div class="armTabs">'+tabs+'</div><div class="armBody">'+list+'</div><div role="status" class="armHint '+(msg?'response':'')+'">'+(arsenalFailed?'O navegador bloqueou a gravação. Progresso apenas nesta sessão.':msg||hint)+'</div></div>'
  app.classList.add('armory')
  panel('','','',[],close,'arsenal')

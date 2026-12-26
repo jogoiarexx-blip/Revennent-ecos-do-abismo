@@ -1,3 +1,4 @@
+import {memories,seals} from './memories.js'
 import {encounter} from './journey.js'
 import {breakObjects,separateObjects} from './breakables.js'
 import {perfect,openReflex,closeReflex,counterStrike} from './reflex.js'
@@ -48,7 +49,7 @@ export class Game{
  this.p={...base(0,cuts[c]),gear:this.arsenal,hp:this.hpmax,mana:100,fury:0,rage:0,ash:0,vy:0,guard:false,block:-1,dodge:0,inv:0,stun:0,action:null,chain:0,chainTime:0,pull:0,n:0,combo:0}
  this.e={cd:0};this.queue={};this.hintTimer=0;this.cross=0;this.enter(c,false)
  }
- get hpmax(){return 100+(this.seal?10:0)+(this.gift==='vida'?25:0)}
+ get hpmax(){return 100+(this.arsenal.bonusLife||0)+(this.seal?10:0)+(this.gift==='vida'?25:0)}
  save(){return {cp:this.cp,sentry:this.sentry,plaza:this.plaza,marketClear:this.marketClear,west:this.west,east:this.east,patio:this.patio,seal:this.seal,gift:this.gift,kills:this.kills,time:this.time,deaths:this.deaths}}
  check(){if(!this.stress&&!this.visit)this.emit('save',this.save())}
  enter(c,save=true){
@@ -184,7 +185,17 @@ export class Game{
   return true
  }
  reward(key,n,id,place){
+  const before=this.hpmax
   if(this.drill||this.stress||!this.arsenal.credit(key,n,id))return
+  if(seals.has(key)){
+   const life=this.hpmax-before
+   this.p.hp=min(this.hpmax,this.p.hp+life)
+   this.emit('say','Selo de vigor · '+this.arsenal.collection.vigor+'/12'+(life?' · +10 de vida máxima':''))
+   this.emit('sound',life?'vigor':'memory')
+  }else if(memories.has(key)){
+   this.emit('say','Memória · '+memories.get(key).title+' · '+this.arsenal.collection.notes+'/18')
+   this.emit('sound','memory')
+  }
   const recent=this.lastDrop&&this.time-this.lastDrop.at<.8
   this.lastDrop={at:this.time,n,id,rare:!!(place?.rare||recent&&this.lastDrop.rare),total:n+(recent?this.lastDrop.total:0)}
   this.pulse('gold',place,1,{fragments:n})
