@@ -27,11 +27,12 @@ function play(opt={}){
 test('Percurso completo com duas travas, selo, santuário, duas fases e vitória',()=>{
  let {g,saves,events,press,tick,go,fight}=play()
  go(0,15);fight()
+ assert.equal(g.kills,3);assert.ok(saves.some(s=>s.cp===1&&s.sentry&&!s.plaza))
  go(0,33);press('act');assert.ok(g.counter)
  go(stone.x,stone.s);press('echo');tick({},122);assert.equal(g.e.frames.length,40)
  go(0,45);tick({s:1},35);assert.ok(g.p.s<46)
  press('echo');go(0,54);assert.equal(g.stage,3);assert.ok(!g.e.ghost)
- fight();assert.ok(g.marketClear&&!g.ready)
+ fight();assert.ok(g.marketClear&&!g.ready);assert.equal(g.kills,8)
  go(0,59);go(seal.x,seal.s);press('act');assert.equal(g.hpmax,110)
  go(0,59);go(west.x,west.s-1.9);press('act');assert.ok(g.pressure)
  let resume=play({save:saves.at(-1)});assert.ok(resume.g.pressure);assert.equal(resume.g.foes.length,0)
@@ -47,7 +48,7 @@ test('Percurso completo com duas travas, selo, santuário, duas fases e vitória
  let press={heavy:i%15===0,pull:b.state==='chain',jump:b.state==='wind'&&b.t<.42&&b.type==='onda',dodge:b.state==='wind'&&b.t<.24&&b.type!=='onda'}
  tick({x:press.dodge?(g.p.x>0?-1:1):Math.abs(g.p.x)>.09?-Math.sign(g.p.x):0,press})
  }
- assert.equal(phases.size,2);assert.ok(seen.has('punho'));assert.ok(seen.has('sal'));assert.equal(g.done,'won');assert.equal(g.kills,9)
+ assert.equal(phases.size,2);assert.ok(seen.has('punho'));assert.ok(seen.has('sal'));assert.equal(g.done,'won');assert.equal(g.kills,11)
  assert.equal(play({save:saves.at(-1)}).g.boss.hp,880)
 })
 test('O relógio do Eco expira e o portão se fecha após um erro',()=>{
