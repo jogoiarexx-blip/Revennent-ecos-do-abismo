@@ -28,12 +28,14 @@ export class Heart extends Game{
   const c=validHeart(data)?data.cp:30
   this.dual=c>30||!!data.dual
   this.links=c>31?7:c===31?(data.links&7):0
+  // Saves antigos com mecanismos resolvidos conservam a saída liberada.
+  this.wards=Number.isInteger(data.wards)?(data.wards&3):((this.dual?1:0)|(this.links===7?2:0))
   this.relics=data.relics&3
   this.complete=c===39&&data.complete===true
   this.arrive(c,false)
  }
  save(){
-  return {...super.save(),heart:true,dual:this.dual,links:this.links,relics:this.relics,complete:this.complete}
+  return {...super.save(),heart:true,wards:this.wards,dual:this.dual,links:this.links,relics:this.relics,complete:this.complete}
  }
  arrive(c,persist=true){
   if(c>30)this.dual=true
@@ -43,10 +45,23 @@ export class Heart extends Game{
   this.counter=this.torch=this.veil=c<36
   Object.assign(this.p,{...base(0,starts[c-30]),hp:this.hpmax,mana:this.counter?100:0,action:null,stun:0,vy:0,dodge:0,inv:0,ash:0,pull:0,rage:0,guard:false,combo:0})
   if(!this.counter)this.p.fury=0
+  this.guardPassage()
   if(c===32){this.spawn(0,-3,53);this.spawn(1,3,55);this.spawn(0,1,57)}
   if(c===34)this.boss={...base(core.x,core.s),voice:true,max:1600,hp:1600,phase:1,mask:0,n:0,state:'rest',t:3,dir:PI}
   this.emit('stage',c)
   if(persist)this.check()
+ }
+ guardPassage(){
+  const c=this.stage
+  if(this.foes.length)return
+  if(c===30&&this.dual&&!(this.wards&1)){
+   this.spawn(0,-5,17);this.spawn(0,1,18)
+   this.emit('say','A ressonância despertou duas sentinelas.')
+  }
+  if(c===31&&this.links===7&&!(this.wards&2)){
+   this.spawn(1,-4,38);this.spawn(0,4,39);this.spawn(0,0,40)
+   this.emit('say','Os guardiões fecharam a galeria. Quebre a guarda com o martelo.')
+  }
  }
  get pressure(){return this.stage===30&&!this.dual}
  heldAt(o){return this.e.ghost&&this.e.ghost.y<.2&&dist(this.e.ghost,o)<1.7}
@@ -79,7 +94,7 @@ export class Heart extends Game{
   }
   if(this.pressure){
    if(this.p.y>.2)return
-   this.dual=true;this.e={cd:0};this.pulse('gold',receiver);this.check();return
+   this.dual=true;this.e={cd:0};this.pulse('gold',receiver);this.guardPassage();this.check();return
   }
   if(this.socket)return this.connect(this.socket.skill)
   if(this.stage===33){
@@ -107,8 +122,7 @@ export class Heart extends Game{
     this.emit('say','Escudo rompido! Ataque o núcleo.')
    }
   }else{
-   this.links|=o.bit;this.check()
-   if(this.links===7)this.emit('say','A ponte está livre. Uma memória brilha à direita.')
+   this.links|=o.bit;this.guardPassage();this.check()
   }
   return true
  }
@@ -125,7 +139,7 @@ export class Heart extends Game{
    const d=dist(a,core),r=clamp(d,2,17.45),dir=d?angle(core,a):PI
    a.x=r*sin(dir);a.s=core.s+r*cos(dir);return
   }
-  const hi=c===30&&!this.dual?19:c===31&&this.links!==7?41:c===32&&this.foes.length?58:c===33?65.9:c===39?157:starts[c-29]
+  const hi=c===30&&(!this.dual||this.foes.length)?19:c===31&&(this.links!==7||this.foes.length)?41:c===32&&this.foes.length?58:c===33?65.9:c===39?157:starts[c-29]
   a.s=clamp(a.s,starts[c-30]-1,hi)
   if(c===31&&abs(a.x)>7.5)a.s=min(a.s,43.5)
   if(c===32&&abs(a.x)>4.5)a.s=min(a.s,59.5)
@@ -212,6 +226,13 @@ export class Heart extends Game{
   this.foes=this.foes.filter(f=>f.hp>0)
   for(const f of this.foes)if(!this.done)this.enemy(f,dt*(this.slow?.42:1))
   if(this.done)return
+  if(!this.foes.length&&(c===30&&this.dual||c===31&&this.links===7)){
+   const bit=c===30?1:2
+   if(!(this.wards&bit)){
+    this.wards|=bit;this.check()
+    this.emit('say',c===30?'Passagem livre até a galeria.':'A ponte está livre. Uma memória brilha à direita.')
+   }
+  }
   if(c>=36&&c<=38){
    const gap=gaps[c-36]
    if(abs(p.s-gap.s)<.82&&abs(p.x-gap.x)>1.18&&p.y<.45){
@@ -222,6 +243,8 @@ export class Heart extends Game{
  }
  guide(touch){
   const e=this.e,c=this.stage,b=this.boss
+  if(c===30&&this.foes.length)return ['Defenda o receptor','Mantenha as duas sentinelas à frente e use o Pulso para abrir espaço.']
+  if(c===31&&this.foes.length)return ['Abra caminho até a ponte','Quebre o escudo com o martelo ou contorne a guarda.']
   if(this.pressure&&dist(this.p,receiver)<2.3&&!this.heldAt(plate))return ['Ative as duas presenças',e.frames?'Projete o Eco da placa azul.':'Grave na placa da esquerda.']
   if(this.pressure)return ['Ative as duas presenças',e.rec?'Fique na placa até terminar a gravação.':e.ghost?this.heldAt(plate)?'Use o receptor dourado à direita.':'Desfaça o Eco e grave na placa azul.':e.frames?'Vá até o receptor da direita e projete o Eco.':(touch?'Toque no Eco':'Aperte T')+' na placa azul da esquerda e aguarde 2 s.']
   if(c===30)return ['Avance à galeria',this.relics&1?'Siga pelo arco.':'Há um selo à esquerda do arco.']

@@ -167,7 +167,9 @@ export function createHeart(view,kit){
   for(const a of arches)a.frame.visible=a.s>s-2&&a.s<s+39
   ferry.visible=s>119
   arena.visible=s>27&&s<120;axis.visible=s>40&&s<103
-  gates[0].visible=!g.dual;gates[1].visible=g.links!==7;gates[2].visible=!!g.foes.length
+  gates[0].visible=!g.dual||g.stage===30&&g.foes.length>0
+  gates[1].visible=g.links!==7||g.stage===31&&g.foes.length>0
+  gates[2].visible=g.stage===32&&g.foes.length>0
   for(const {node,sign,o,rim,blue} of pads){
    node.visible=blue?(o===plate?g.pressure:!!b):o===receiver?g.pressure:o===sanctuary?c===33:
     secrets.includes(o)?c===30+secrets.indexOf(o)&&(c===30?g.dual:g.links===7)&&!(g.relics&(1<<secrets.indexOf(o))):

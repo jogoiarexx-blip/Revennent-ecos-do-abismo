@@ -95,7 +95,10 @@ export class Fortress extends Game{
  cast(){
   if(!this.fireTarget)return Garden.prototype.cast.call(this)
   if(this.p.ash>0)return
-  this.p.ash=.52;this.pulse('ash',this.p,0);this.clearWing(2)
+  this.p.ash=.52;this.pulse('ash',this.p,0)
+  this.wing=2
+  this.summon(7,7,34);this.summon(8,13,37)
+  this.emit('say','O espelho despertou a guarda. Interrompa a conjuração com o Elo.')
  }
  pull(){
   if(this.boss)return this.emit('say','Contorne a guarda ou use o Eco pelas costas.')
@@ -240,6 +243,7 @@ export class Fortress extends Game{
   if(this.boss)return ['',this.boss.state==='guard'?'Ataque pelas costas ou projete um Eco.':'Apare o Juramento ou espere a abertura após a investida.']
   const task='Selos desligados • '+this.count+'/3'
   if(this.seals===7)return ['Atravesse o portão central','Avance pela segunda escadaria.']
+  if(this.wing===2)return ['Vença a Guarda do Espelho','Puxe a conjuradora com o Elo. Rompa a guarda do cavaleiro com o martelo.']
   if(this.wing)return [this.wing===1?'Derrote a Guarda Rubra':'Derrote a Tecelã do Eclipse',this.wing===1?'Rompa a defesa com o martelo.':'Saia do círculo ou salte. Use o Elo para puxá-la.']
   if(p.x>6&&!(this.seals&2))return [task,!this.lens?'Revele o espelho com o Véu.':this.turn===2?'Use o Pulso no espelho alinhado.':'Gire o espelho até apontar para o pátio.']
   if(p.s>34&&!(this.seals&4))return [task,this.held?'Interaja com a trava da direita.':e.rec?'Fique parado até terminar a gravação.':e.frames?'Projete o Eco e ative a trava da direita.':(touch?'Toque no Eco':'Use T')+' na placa azul à esquerda e aguarde 2 s.']

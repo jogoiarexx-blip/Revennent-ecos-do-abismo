@@ -26,7 +26,7 @@ function wing(g,bit){
  if(bit===1){
   walk(g,guard);tap(g,'act');assert.equal(g.foes.length,2);fight(g)
  }else if(bit===2){
-  walk(g,mirror);tap(g,'veil');tap(g,'act');tap(g,'act');tap(g,'ash')
+  walk(g,mirror);tap(g,'veil');tap(g,'act');tap(g,'act');tap(g,'ash');assert.equal(g.wing,2);fight(g)
  }else{
   walk(g,plate);tap(g,'echo');tick(g,121)
   walk(g,lock);tap(g,'echo');tap(g,'act');assert.equal(g.foes[0].kind,8);fight(g)
@@ -75,7 +75,7 @@ test('A trava exige o Eco, a grade exige três selos e o espelho aceita habilida
  assert.equal(skillStatus(g).veil,'')
  tap(g,'veil');tap(g,'act');tap(g,'act')
  assert.equal(skillStatus(g).ash,'')
- tap(g,'ash');assert.equal(g.seals,2)
+ tap(g,'ash');assert.equal(g.seals,0);assert.equal(g.wing,2);fight(g);assert.equal(g.seals,2)
 })
 test('Veyr • guarda frontal, abertura pelo flanco e avisos',()=>{
  const g=new Fortress({save:{cp:29,fortress:true}})

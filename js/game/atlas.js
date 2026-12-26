@@ -21,8 +21,8 @@ const goals=[
  'Siga até a alameda.','Defenda a alameda dos cantores.','Receba o Pulso e acenda os braseiros.','Alinhe o emissor da cisterna.','Limpe o anel funerário.','Derrote a Mãe das Raízes e recupere o mapa.',
  'Atravesse a doca.','Solte os dois pesos e recolha o martelo.','Liberte a passagem da prisão.','Trave a válvula com a ajuda do Eco.','Atravesse as esteiras.','Derrote o Ferreiro e suba no elevador.',
  'Abra caminho até as lentes.','Desperte o Véu e alinhe as lentes.','Fale com Sira e vença os guardas.','Alinhe o prisma e trave o contrapeso.','Liberte Nara e abra a comporta.','Escape da onda.','Vença o Leviatã e alcance a saída.',
- 'Desvie das lâminas na escada.','Desative os três selos.','Passe pelas lâminas até o santuário.','Renove o juramento no altar.','Derrote Veyr.',
- 'Projete o Eco para ativar o receptor.','Desligue os três condutos.','Abra caminho pela ponte.','Desperte o núcleo.','Derrote a Voz.','Rompa o vínculo.','Passe pela esquerda.','Passe pela direita.','Atravesse pelo centro.','Embarque com Nara.'
+ 'Desvie das lâminas na escada.','Vença as três guardas e desative os selos.','Passe pelas lâminas até o santuário.','Renove o juramento no altar.','Derrote Veyr.',
+ 'Ative o receptor e defenda a câmara.','Desligue os três condutos e libere a galeria.','Abra caminho pela ponte.','Desperte o núcleo.','Derrote a Voz.','Rompa o vínculo.','Passe pela esquerda.','Passe pela direita.','Atravesse pelo centro.','Embarque com Nara.'
 ]
 
 // Progresso de exploração e ponto de controle são independentes.

@@ -23,13 +23,25 @@ test('Coração • capítulos e salvamentos independentes',()=>{
   assert.equal(validHeart(g.save()),true)
  }
 })
+function clearPassage(g,count){
+ assert.equal(g.foes.length,count)
+ assert.equal(new Heart({save:g.save()}).foes.length,count)
+ for(let i=0;i<2100&&g.foes.length&&!g.done;i++){
+  const f=g.nearest(),d=dist(g.p,f)
+  tick(g,1,{x:d>1.5?f.x-g.p.x:0,s:d>1.5?f.s-g.p.s:0,press:g.finisher?{act:true}:d<2?{heavy:true}:{}})
+ }
+ assert.equal(g.done,'')
+ assert.equal(g.foes.length,0)
+ assert.equal(new Heart({save:g.save()}).foes.length,0)
+ tick(g,60)
+}
 test('Duas presenças, dois desvios, três poderes sem essência e guardiões até o santuário',()=>{
  let save
  const g=new Heart({},(id,val)=>{if(id==='save')save=val})
  walk(g,receiver);tap(g,'act');assert.equal(g.dual,false)
  tick(g,130,{s:1});assert.equal(g.p.s,19)
  walk(g,plate);tap(g,'echo');tick(g,121);walk(g,receiver);tap(g,'echo');tap(g,'act')
- assert.equal(save.dual,true)
+ assert.equal(save.dual,true);clearPassage(g,2)
  walk(g,secrets[0]);tap(g,'act');assert.equal(save.relics,1)
  walk(g,{x:0,s:23},.04)
  assert.equal(g.stage,31)
@@ -39,6 +51,7 @@ test('Duas presenças, dois desvios, três poderes sem essência e guardiões at
   tap(g,o.skill);assert.ok(g.links&o.bit)
   assert.equal(new Heart({save}).links,g.links)
  }
+ clearPassage(g,3)
  walk(g,secrets[1]);tap(g,'act');assert.equal(save.relics,3)
  walk(g,{x:0,s:46},.04);assert.equal(g.stage,32)
  for(let i=0;i<1600&&g.foes.length;i++){
@@ -104,4 +117,18 @@ test('Cinco avisos, mira fixa do raio, janela do Eco e dano limitado por fase',(
  b.phase=2;g.e.ghost={...memoryPlate,y:0};g.expose(3);assert.equal(b.t,5)
  g.wound(b,4000,g.p);assert.equal(b.phase,3);assert.equal(b.hp,800)
  g.wound(b,800,g.p);assert.equal(b.hp,800)
+})
+
+test('Coração • migração preserva portas abertas e checkpoints de combate mantêm guardas',()=>{
+ for(const [cp,n,bit] of [[30,2,1],[31,3,2]]){
+  const old={cp,heart:true,dual:true,links:7}
+  assert.equal(new Heart({save:old}).foes.length,0)
+  const g=new Heart({save:{...old,wards:0}})
+  assert.equal(g.foes.length,n)
+  tick(g,240,{s:1})
+  assert.equal(g.stage,cp)
+  const checkpoint=g.save()
+  assert.equal(checkpoint.wards&bit,0)
+  assert.equal(new Heart({save:checkpoint}).foes.length,n)
+ }
 })
