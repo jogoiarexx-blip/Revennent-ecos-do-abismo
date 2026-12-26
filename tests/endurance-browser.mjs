@@ -39,7 +39,7 @@ function stats(){
  const fmt=q=>timing.count?(timing.percentile(q)>=1000?'≥1000':timing.percentile(q).toFixed(1)):'—'
  $('stats').textContent=[
   caption+' · '+(r.software?'Compatível':'WebGL 2'),
-  r.domElement.width+' × '+r.domElement.height+' · '+(view.low?'Leves':'Detalhados'),
+  r.domElement.width+' × '+r.domElement.height+' · '+(view.low?'Leves':view.medium?'Médios':'Detalhados'),
   Math.floor(elapsed/1000)+' / '+limit/1000+' s · '+rendered+' quadros',
   'Mediana '+fmt(.5)+' · p95 '+fmt(.95)+' · p99 '+fmt(.99)+' ms',
   'Pico '+timing.peak.toFixed(1)+' ms · '+timing.spikes+' acima de 100 ms',
@@ -52,7 +52,12 @@ function stats(){
 }
 function finish(msg){
  active=false;$('stop').hidden=true;$('state').textContent=msg
- if(view)stats()
+ if(view){
+  stats()
+  const summary=['Revennent 0.9.19 · laboratório gráfico',msg,navigator.userAgent,'Entrada simulada · seis travessias, seis duelos, arena de oito inimigos','CPU / GPU / RAM / cache (preencher manualmente) __________________',new Date().toISOString(),$('stats').textContent,'Tela '+innerWidth+' × '+innerHeight,'Escala do dispositivo '+devicePixelRatio].join('\n')
+  $('report').href=URL.createObjectURL(new Blob([summary],{type:'text/plain;charset=utf-8'}))
+  $('report').hidden=false
+ }
 }
 function draw(now){
  if(!active)return
@@ -95,7 +100,7 @@ function draw(now){
 function start(ms){
  $('intro').hidden=true;$('state').textContent='Medindo desempenho'
  try{
-  limit=ms;view=new View($('world'));view.low=$('lite').checked;view.resize()
+  limit=ms;view=new View($('world'));view.low=$('quality').value==='Leves';view.medium=$('quality').value==='Médios';view.resize()
   view.renderer.domElement.addEventListener('webglcontextlost',()=>finish('Contexto gráfico perdido'))
   active=true;$('stop').hidden=false;requestAnimationFrame(draw)
  }catch(e){finish('Falha ao abrir · '+e.message);console.error(e)}

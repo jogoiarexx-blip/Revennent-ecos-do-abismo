@@ -40,7 +40,7 @@ function reportFrames(){
  panel('DESEMPENHO','Tempo de quadro',values+
   '<p>'+canvas.width+' × '+canvas.height+' · '+(profile())+(config.adaptive?' · Resolução automática':'')+'</p>'+
   (info?.memory&&info.render?'<p>Último quadro · '+info.render.calls+' chamadas de desenho · '+info.memory.textures+' texturas · '+info.memory.geometries+' geometrias</p>':'')+
-  '<p>Metas em ms · Mediana 16,7 · P95 20 · P99 33,3. Reinicie a medição ao mudar de perfil.</p>',
+  (config.cap30?'<p>Limite de 30 FPS · intervalo esperado de 33,3 ms por quadro.</p>':'<p>Metas em ms · Mediana 16,7 · P95 20 · P99 33,3.</p>'),
   [['Voltar',pause],['Zerar e jogar',()=>{timing.reset();resume()}]],pause)
 }
 import {actions as remappable,defaults,restore,layout,bind,valid,pretty} from './game/bindings.js'
@@ -272,6 +272,7 @@ function options(back,sel=0){
   config.low=!!config.medium
   config.medium=medium
  }else config[name]=!config[name]
+ if(['low','cap30','adaptive'].includes(name)){timing.reset();resolution.streak=0;frames=0}
  apply();begin();sound('select');options(back,i)})
 }
 function controls(back,tab=config.touch?'touch':'pc'){
@@ -1107,7 +1108,7 @@ function inventory(back,tab=0,sel=0,msg='',ownedOnly=false,trial=''){
    list+='<div class="gearRow compact">'+row('blade',gear[k].name,v,a.owned.has(k)?'Obtido':'—')+'</div>'
  }
  const stats=tab===3?'<div class="armStats"><span>'+icon('sigil')+a.skills.size+' / 9 aprendidas</span><span>'+icon('fragment')+'Saldo compartilhado com a Forja</span></div>':'<div class="armStats"><span>'+icon('blade')+'Elos '+Math.round(a.damage*100)+'%</span><span>'+icon('hook')+a.chain+' golpes</span><span>'+icon('rageRune')+a.seconds+' s de Fúria</span></div>'
- const title='<div class="armTitle"><div><small>ECOS DO ABISMO &nbsp; · &nbsp; V0.9.18</small><h2>'+(tab===3?'Habilidades':'Arsenal')+'</h2></div><div class="wallet">'+icon('fragment')+'<div>'+a.coins+'<em>Fragmentos de Eco</em></div></div></div>'
+ const title='<div class="armTitle"><div><small>ECOS DO ABISMO &nbsp; · &nbsp; V0.9.19</small><h2>'+(tab===3?'Habilidades':'Arsenal')+'</h2></div><div class="wallet">'+icon('fragment')+'<div>'+a.coins+'<em>Fragmentos de Eco</em></div></div></div>'
  const body='<div class="portraitControls">'+exit+rotate+'</div><div class="armSheet">'+title+stats+'<div class="armTabs">'+tabs+'</div><div class="armBody">'+list+'</div><div role="status" class="armHint '+(msg?'response':'')+'">'+(arsenalFailed?'O navegador bloqueou a gravação. Progresso apenas nesta sessão.':msg||hint)+'</div></div>'
  app.classList.add('armory')
  panel('','','',[],close,'arsenal')

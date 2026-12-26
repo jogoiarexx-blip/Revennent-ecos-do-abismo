@@ -17,10 +17,10 @@ output{display:block;white-space:pre-wrap;user-select:text;font: .92em/1.55 mono
 <small>REVENNENT · LABORATÓRIO</small>
 <h1 id="state">Teste de resistência</h1>
 <div id="intro"><p>Seis capítulos, seis chefes e uma arena com oito inimigos. A sessão usa um perfil temporário e não grava partidas.</p>
-<label><input type="checkbox" id="lite"> Gráficos leves</label>
+<label>Gráficos <select id="quality"><option>Detalhados</option><option>Médios</option><option>Leves</option></select></label>
 <p><button id="quick">Teste de 90 s</button> <button id="full">Sessão de 60 min</button></p></div>
 <output id="stats"></output>
-<button hidden id="stop">Encerrar</button> <a href="../">Voltar ao jogo</a>
+<a hidden id="report" download="revennent-desempenho.txt">Salvar relatório</a> <button hidden id="stop">Encerrar</button> <a href="../">Voltar ao jogo</a>
 </aside>
 <script type="module" src="./endurance-browser.mjs"></script>
 </html>

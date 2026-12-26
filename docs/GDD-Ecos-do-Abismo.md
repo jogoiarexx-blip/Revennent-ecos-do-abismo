@@ -780,7 +780,7 @@ Estado nesta versão: direção visual escrita concluída; concept art ilustrada
 
 ### Estado e evidência exigida
 
-**Estado atual: não implementado e não validado neste trabalho.** O documento define como confirmar combate, câmera, Eco e desempenho. Nenhuma medição abaixo foi executada e nenhum resultado deve ser preenchido por estimativa. Criar ou testar o jogo é uma entrega distinta da atualização do GDD.
+**Estado em 0.9.19** — Campanha implementada em formato compacto e coberta por testes de simulação. A validação humana e a medição no hardware de referência permanecem pendentes. Os critérios abaixo são metas de aprovação.
 
 O protótipo de CP03 terá 15–20 minutos, o trecho inicial do porto, dois inimigos, Elos, Elo de Atração, Retorno do Eco, um puzzle, uma arena de stress separada e Vigia simplificado. A validação do chefe completo de três fases ocorrerá antes de CP05. A arena de stress é ferramenta de teste e não aumenta a contagem de arenas da campanha.
 
@@ -858,3 +858,8 @@ O teste contínuo do perfil Guardião parte do arsenal vazio, obtém a bênção
 ## 0.9.18 — Gráficos médios e limite de quadros
 
 Em Opções, alterne entre Detalhados, Médios e Leves. Médios preserva a geometria completa com sombras projetadas e até 921.600 pixels internos. Em uma tela 1920 × 1080 isso equivale a 1280 × 720 antes do ajuste automático. O limite opcional de 30 FPS atua no desenho da partida e preserva a simulação. A resolução automática reduz a escala após duas janelas abaixo de 27 FPS em WebGL com limite ativo. A validação em GTX 1050 continua pendente.
+
+
+## 0.9.19 — Relatório de desempenho
+
+O [laboratório](../tests/desempenho.html) aceita os três perfis e oferece um relatório local ao terminar ou interromper a sessão. O jogo reinicia a medição ao trocar de perfil, limite ou resolução automática. A pausa mostra o intervalo de 33,3 ms quando o limite de 30 FPS está ativo.
