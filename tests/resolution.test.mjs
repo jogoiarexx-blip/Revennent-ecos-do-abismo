@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {Resolution,resizeSurface} from '../js/render/resolution.js'
+import {Resolution,resizeSurface,FramePacer} from '../js/render/resolution.js'
 
 test('Oscilações isoladas preservam a nitidez e duas quedas seguidas reduzem a escala',()=>{
   const r=new Resolution()
@@ -39,4 +39,31 @@ test('O WebGL só redimensiona quando necessário e respeita o orçamento de pix
     assert.ok(width*height<=(low?650000:1720000))
     assert.ok(width*height>(low?640000:1710000))
   }
+})
+
+test('30 FPS sem deriva em telas de 60, 75, 120 e 144 Hz',()=>{
+ for(const hz of [60,75,120,144]){
+  const p=new FramePacer()
+  let frames=0
+  for(let i=0;i<hz*10;i++)if(p.ready(i*1000/hz,true))frames++
+  assert.equal(frames,300)
+  assert.ok(p.ready(15000,true))
+  assert.ok(!p.ready(15005,true))
+  assert.ok(p.ready(15006,false))
+ }
+})
+test('30 FPS sustentados recuperam escala e quedas reais reduzem',()=>{
+ const r=new Resolution()
+ let scale=.9
+ for(const fps of [30,30,30])scale=r.sample(scale,fps,false,false,true)
+ assert.ok(scale>.9)
+ for(const fps of [24,24])scale=r.sample(scale,fps,false,false,true)
+ assert.ok(scale<.9)
+})
+test('Médio limita buffer de 1080p a 720p e dispensa mapa de sombras',()=>{
+ let size
+ const renderer={shadowMap:{},domElement:{},setDrawingBufferSize(w,h,d){size=[w*d,h*d]}}
+ resizeSurface(renderer,1920,1080,1,false,1,true)
+ assert.deepEqual(size,[1280,720])
+ assert.equal(renderer.shadowMap.enabled,false)
 })

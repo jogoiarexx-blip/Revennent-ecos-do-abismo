@@ -853,3 +853,8 @@ CP03 só é aprovado se não houver bloqueador, o Eco puder ser entendido, o per
 0.9.17 · A Guarda do Espelho completa os três confrontos do Pátio. No Coração, a defesa do receptor e a resistência na galeria antecedem os guardiões da ponte. A saída abre quando o combate termina. Nos dois novos encontros, o save distingue mecanismo ativado de arena vencida. Saves antigos preservam a passagem liberada.
 
 O teste contínuo do perfil Guardião parte do arsenal vazio, obtém a bênção de força, compra os dois níveis do martelo com o saldo da campanha e termina com 2.768 fragmentos. Os 416,3 segundos simulados cobrem 40 áreas, 18 arenas e seis chefes até o epílogo, sem editar a vida ou a posição dos atores. O teste representa as confirmações de menu por chamadas de jogo e exclui renderização e leitura de textos. A campanha permanece condensada em relação às estimativas da seção 9. A duração humana não foi medida.
+
+
+## 0.9.18 — Gráficos médios e limite de quadros
+
+Em Opções, alterne entre Detalhados, Médios e Leves. Médios preserva a geometria completa com sombras projetadas e até 921.600 pixels internos. Em uma tela 1920 × 1080 isso equivale a 1280 × 720 antes do ajuste automático. O limite opcional de 30 FPS atua no desenho da partida e preserva a simulação. A resolução automática reduz a escala após duas janelas abaixo de 27 FPS em WebGL com limite ativo. A validação em GTX 1050 continua pendente.

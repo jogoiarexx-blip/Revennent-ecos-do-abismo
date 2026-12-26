@@ -38,7 +38,7 @@ function reportFrames(){
   '<p>Jogue por mais de cinco segundos para concluir o aquecimento.</p>'
  const canvas=view.renderer.domElement
  panel('DESEMPENHO','Tempo de quadro',values+
-  '<p>'+canvas.width+' × '+canvas.height+' · '+(config.low?'Leves':'Detalhados')+(config.adaptive?' · Resolução automática':'')+'</p>'+
+  '<p>'+canvas.width+' × '+canvas.height+' · '+(profile())+(config.adaptive?' · Resolução automática':'')+'</p>'+
   (info?.memory&&info.render?'<p>Último quadro · '+info.render.calls+' chamadas de desenho · '+info.memory.textures+' texturas · '+info.memory.geometries+' geometrias</p>':'')+
   '<p>Metas em ms · Mediana 16,7 · P95 20 · P99 33,3. Reinicie a medição ao mudar de perfil.</p>',
   [['Voltar',pause],['Zerar e jogar',()=>{timing.reset();resume()}]],pause)
@@ -58,7 +58,7 @@ import {Heart,validHeart} from './game/heart.js'
 import {Fortress,validFortress} from './game/fortress.js'
 import {chapterNumber,bossStatus,ratio,skillStatus,followUp,impactPool} from './hud.js'
 import {touchControls} from './touch.js'
-import {Resolution} from './render/resolution.js'
+import {Resolution,FramePacer} from './render/resolution.js'
 import {Game,width,areas,dist,weight,stone,altar,brake,west,east} from './game/game.js'
 import {Garden,liveFires,plate,lens} from './game/garden.js'
 import {begin,volume,sound,music} from './audio.js'
@@ -70,8 +70,9 @@ const icon=id=>'<svg aria-hidden="true"><use href="#'+id+'"/></svg>'
 const key='revennent-namar-1'
 function get(name,fallback){try{return JSON.parse(localStorage.getItem(key+name))||fallback}catch{return fallback}}
 function set(name,data){try{localStorage.setItem(key+name,JSON.stringify(data));return true}catch{return false}}
-const resolution=new Resolution()
-let config={leftHand:false,impacts:true,adaptive:true,fps:false,audio:true,easy:false,low:false,reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,touch:navigator.maxTouchPoints>0,...get('options',{})}
+const resolution=new Resolution(),pacer=new FramePacer()
+function profile(){return config.low?'Leves':config.medium?'Médios':'Detalhados'}
+let config={leftHand:false,impacts:true,adaptive:true,fps:false,audio:true,easy:false,low:false,medium:false,cap30:false,reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,touch:navigator.maxTouchPoints>0,...get('options',{})}
 config.slowDodge??=!config.reduced
 let heartSave=get('heart',null)
 if(!validHeart(heartSave))heartSave=null
@@ -152,8 +153,8 @@ function sync(){
  $('meter').hidden=!config.fps
  if(view){
   view.reduced=config.reduced
-  if(view.low!==config.low||!config.adaptive&&view.auto!==1){
-   view.low=config.low;view.auto=1;view.resize()
+  if(view.low!==config.low||view.medium!==config.medium||!config.adaptive&&view.auto!==1){
+   view.low=config.low;view.medium=config.medium;view.auto=1;view.resize()
   }
  }
  if(game){game.easy=config.easy;game.abyss=!!config.abyss&&!game.easy}
@@ -261,11 +262,15 @@ function panel(tag,title,body,items,back,kind='panel',sel=0){
 }
 function confirmNew(){panel('PORTO DE NAMAR','Recomeçar a jornada?','<p>O novo jogo substitui o ponto de controle do porto. Você mantém os itens e as melhorias do arsenal.</p>',[['Voltar',home],['Recomeçar',()=>start(null)]],home)}
 function options(back,sel=0){
- let list=[['easy','Dificuldade',fighting(game)?difficulty(config)+' · Em combate':difficulty(config)],['audio','Som',config.audio?'Ligado':'Desligado'],['touch','Controles de toque',config.touch?'Ativos':'Ocultos'],['leftHand','Lado dos ataques',config.leftHand?'Esquerdo':'Direito'],['impacts','Indicadores de impacto',config.impacts?'Ativos':'Ocultos'],['low','Gráficos',config.low?'Leves':'Detalhados'],['adaptive','Resolução automática',config.adaptive?'Ligada':'Desligada'],['reduced','Tremor da câmera',config.reduced?'Desligado':'Ligado'],['slowDodge','Câmera lenta na esquiva',config.slowDodge?'Ligada':'Desligada'],['fps','Mostrar FPS',config.fps?'Sim':'Não']]
+ let list=[['easy','Dificuldade',fighting(game)?difficulty(config)+' · Em combate':difficulty(config)],['audio','Som',config.audio?'Ligado':'Desligado'],['touch','Controles de toque',config.touch?'Ativos':'Ocultos'],['leftHand','Lado dos ataques',config.leftHand?'Esquerdo':'Direito'],['impacts','Indicadores de impacto',config.impacts?'Ativos':'Ocultos'],['low','Gráficos',profile()],['cap30','Limite de quadros',config.cap30?'30 FPS':'Livre'],['adaptive','Resolução automática',config.adaptive?'Ligada':'Desligada'],['reduced','Tremor da câmera',config.reduced?'Desligado':'Ligado'],['slowDodge','Câmera lenta na esquiva',config.slowDodge?'Ligada':'Desligada'],['fps','Mostrar FPS',config.fps?'Sim':'Não']]
  panel('REVENNENT','Opções','<div class="list">'+list.map(([name,title,val])=>'<div class="row"><span>'+title+'</span><button data-opt="'+name+'">'+val+'</button></div>').join('')+'</div>',[['Configurar teclado',()=>keyboard(()=>options(back))],['Créditos',()=>credits(()=>options(back))],['Voltar',back]],back,'options',sel)
  $('pane').querySelectorAll('[data-opt]').forEach((b,i)=>b.onclick=()=>{let name=b.dataset.opt;if(name==='easy'){
   if(fighting(game))return
   cycle(config)
+ }else if(name==='low'){
+  const medium=!config.low&&!config.medium
+  config.low=!!config.medium
+  config.medium=medium
  }else config[name]=!config[name]
  apply();begin();sound('select');options(back,i)})
 }
@@ -926,7 +931,7 @@ function paint(now){
  if(t-measureSince>=1500){
   let fps=1000*frames/(t-measureSince)
   let soft=view.renderer.software
-  const scale=config.adaptive?resolution.sample(view.auto,fps,soft,view.renderer.slow):1
+  const scale=config.adaptive?resolution.sample(view.auto,fps,soft,view.renderer.slow,config.cap30):1
   if(scale!==view.auto){view.auto=scale;view.resize()}
   if(config.fps){
    const canvas=view.renderer.domElement
@@ -945,7 +950,7 @@ function frame(){
  if(page==='arsenal'&&mode==='overlay'&&now-portraitAt>(config.reduced?500:42)){
   view.portrait(preview||arsenal,now,portraitYaw,game.hammer);portraitAt=now
  }
- if(!view?.renderer.software||now-renderedAt>12)paint(now)
+ if((!view?.renderer.software||now-renderedAt>12)&&pacer.ready(now,config.cap30&&mode==='game'))paint(now)
  requestAnimationFrame(frame)
 }
 window.addEventListener('blur',()=>{clearInput();if(mode==='game')pause()})
@@ -1102,7 +1107,7 @@ function inventory(back,tab=0,sel=0,msg='',ownedOnly=false,trial=''){
    list+='<div class="gearRow compact">'+row('blade',gear[k].name,v,a.owned.has(k)?'Obtido':'—')+'</div>'
  }
  const stats=tab===3?'<div class="armStats"><span>'+icon('sigil')+a.skills.size+' / 9 aprendidas</span><span>'+icon('fragment')+'Saldo compartilhado com a Forja</span></div>':'<div class="armStats"><span>'+icon('blade')+'Elos '+Math.round(a.damage*100)+'%</span><span>'+icon('hook')+a.chain+' golpes</span><span>'+icon('rageRune')+a.seconds+' s de Fúria</span></div>'
- const title='<div class="armTitle"><div><small>ECOS DO ABISMO &nbsp; · &nbsp; V0.9.17</small><h2>'+(tab===3?'Habilidades':'Arsenal')+'</h2></div><div class="wallet">'+icon('fragment')+'<div>'+a.coins+'<em>Fragmentos de Eco</em></div></div></div>'
+ const title='<div class="armTitle"><div><small>ECOS DO ABISMO &nbsp; · &nbsp; V0.9.18</small><h2>'+(tab===3?'Habilidades':'Arsenal')+'</h2></div><div class="wallet">'+icon('fragment')+'<div>'+a.coins+'<em>Fragmentos de Eco</em></div></div></div>'
  const body='<div class="portraitControls">'+exit+rotate+'</div><div class="armSheet">'+title+stats+'<div class="armTabs">'+tabs+'</div><div class="armBody">'+list+'</div><div role="status" class="armHint '+(msg?'response':'')+'">'+(arsenalFailed?'O navegador bloqueou a gravação. Progresso apenas nesta sessão.':msg||hint)+'</div></div>'
  app.classList.add('armory')
  panel('','','',[],close,'arsenal')

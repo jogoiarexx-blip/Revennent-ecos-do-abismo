@@ -1071,9 +1071,10 @@ export class View {
  reset(){this.defeats.reset();this.flashTime=this.flashPower=0;this.snap=true;this.burst=0;if(this.renderer.software)this.renderer.last=null;this.shake=0;this.pulseAge=1;this.pulsePower=0;for(let f of [...this.effects,...this.particles])f.life=0}
  resize(){
  let w=max(1,innerWidth),h=max(1,innerHeight);this.camera.aspect=w/h;this.camera.fov=w/h<.9?65:53;this.camera.updateProjectionMatrix()
- resizeSurface(this.renderer,w,h,devicePixelRatio||1,this.low,this.auto)
+ resizeSurface(this.renderer,w,h,devicePixelRatio||1,this.low,this.auto,this.medium)
  const lite=!!this.low
- if(this.lite!==lite){
+ if(this.lite!==lite||this.wasMedium!==this.medium){
+  this.wasMedium=this.medium
   this.lite=lite
   const change=m=>{
    const pair=m.userData.variants
@@ -1082,7 +1083,7 @@ export class View {
   // O retrato usa sempre a versão completa, fora da cena da partida.
   for(const actor of [this.player,this.echo,...this.foes.flatMap(f=>[f.man,f.shield])]){
    actor.root.traverse(change)
-   actor.root.userData.projectShadow=lite||!!this.renderer.software
+   actor.root.userData.projectShadow=lite||this.medium||!!this.renderer.software
   }
  }
  }

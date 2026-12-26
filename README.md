@@ -1,10 +1,14 @@
 # Revennent • Ecos do Abismo
 
-Jogo de ação 3D em Three.js. A versão 0.9.17 inclui o Porto de Namar, os Jardins Funerários, as Forjas do Abismo, o Arquivo Inferior, a Fortaleza do Abismo e o Coração do Abismo. Iram pode gravar dois segundos de movimento e um golpe para projetar um Eco, ativar mecanismos e atacar junto com ele.
+Jogo de ação 3D em Three.js. A versão 0.9.18 inclui o Porto de Namar, os Jardins Funerários, as Forjas do Abismo, o Arquivo Inferior, a Fortaleza do Abismo e o Coração do Abismo. Iram pode gravar dois segundos de movimento e um golpe para projetar um Eco, ativar mecanismos e atacar junto com ele.
 
 [Leia o GDD completo, versão 1.2](docs/GDD-Ecos-do-Abismo.md). O documento descreve a campanha planejada. O protótipo condensa os seis capítulos em percursos curtos. Os tempos de campanha do GDD são metas de produção.
 
 [Jogar no GitHub Pages](https://jogoiarexx-blip.github.io/Revennent-ecos-do-abismo/)
+
+## 0.9.18 — Gráficos médios e limite de quadros
+
+Em Opções, alterne entre Detalhados, Médios e Leves. Médios preserva a geometria completa com sombras projetadas e até 921.600 pixels internos. Em uma tela 1920 × 1080 isso equivale a 1280 × 720 antes do ajuste automático. O limite opcional de 30 FPS atua no desenho da partida e preserva a simulação. A resolução automática reduz a escala após duas janelas abaixo de 27 FPS em WebGL com limite ativo. A validação em GTX 1050 continua pendente.
 
 ## 0.9.17 · A Guarda do Espelho
 
