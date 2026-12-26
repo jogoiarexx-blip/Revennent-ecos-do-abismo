@@ -1,3 +1,4 @@
+import {encounter} from './journey.js'
 import {breakObjects,separateObjects} from './breakables.js'
 import {perfect,openReflex,closeReflex,counterStrike} from './reflex.js'
 import {telegraph,resolveSpecial} from './boss.js'
@@ -28,7 +29,7 @@ export function base(x,s){return {x,s,y:0,dir:0,flash:0,step:0,run:0,gait:0,forw
 export class Game{
  constructor(opt={},emit=()=>{}){
  this.records=opt.records
- this.arsenal=opt.arsenal||new Arsenal();this.emit=emit; this.easy=opt.easy; this.stress=opt.stress;this.reset(opt.save||{})
+ this.arsenal=opt.arsenal||new Arsenal();this.emit=emit; this.easy=opt.easy;this.abyss=!!opt.abyss&&!opt.easy; this.stress=opt.stress;this.reset(opt.save||{})
  if(opt.visit){
   let c=this.visit=this.cache
   this.p.s=c.s;this.p.x=Math.sign(c.x)*(c.edge-1.4)
@@ -363,10 +364,11 @@ export class Game{
  }
  if(p.reflex)closeReflex(p)
  if(p.guard&&parry){
- if(p.block<=.17){p.riposte=.75;this.records?.record(this,'parry');this.pulse('parry',p);p.inv=.38;if(src!==this.boss)this.wound(src,22,p,true,1.6);else{src.state='weak';src.t=3.3}return}
+ if(p.block<=(this.easy?.25:.17)){p.riposte=.75;this.records?.record(this,'parry');this.pulse('parry',p);p.inv=.38;if(src!==this.boss)this.wound(src,22,p,true,1.6);else{src.state='weak';src.t=3.3}return}
  this.pulse('guard',p);dmg*=.2
  }else{if(!p.rage){p.stun=.23;p.action=null}this.pulse('hurt',p)}
- p.hp=max(0,p.hp-dmg*(this.easy?.58:1)*(this.arsenal.armor==='shell'?.82:1));p.inv=.67;p.flash=.31;p.combo=0
+ const help=this.assist&&this.assist===encounter(this)
+ p.hp=max(0,p.hp-dmg*(this.easy?.65:this.abyss?1.3:1)*(help?.7:1)*(this.arsenal.armor==='shell'?.82:1));p.inv=.67;p.flash=.31;p.combo=0
  if(p.hp<=0){this.done='dead';this.deaths++;this.emit('death',this.deaths);this.emit('finish','dead')}
  }
  hero(dt,input){
@@ -374,7 +376,7 @@ export class Game{
  let p=this.p,m=input.press||{},x=input.x||0,s=input.s||0,l=hypot(x,s)
  for(let k of ['dodge','inv','flash','pull','stun','chainTime','combo','ash','rage'])p[k]=max(0,p[k]-dt)
  if(p.reflex>0&&(p.reflex-=dt)<=0)closeReflex(p)
- p.mana=min(100,p.mana+dt*(this.arsenal.armor==='scales'?7:3.5))
+ p.mana=min(100,p.mana+dt*(this.abyss?.75:1)*(this.arsenal.armor==='scales'?7:3.5))
  if(p.action?.finish){this.execution(dt);return}
  if(m.rage){
   if(p.fury>=100){p.rage=this.arsenal.seconds;p.fury=0;this.pulse('rage',p);this.emit('say','Fúria do Eco   •   '+p.rage+' s')}
