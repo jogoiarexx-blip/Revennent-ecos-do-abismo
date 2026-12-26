@@ -826,3 +826,8 @@ Em sessão de 60 minutos, alternar exploração, combate, pausa e reinício. Nen
 | Conclusão | Avançar, repetir testes ou reduzir escopo |
 
 CP03 só é aprovado se não houver bloqueador, o Eco puder ser entendido, o percurso tiver combate e câmera funcionais, e a medição de desempenho estiver registrada. Falha em qualquer uma dessas condições bloqueia produção de arte e chefes em massa. Nesta revisão, todos os campos de resultado permanecem **não executados**.
+
+
+## Registro de implementação
+
+0.9.7 · Remapeamento de 15 ações de jogo no teclado, persistência local e créditos no menu e no encerramento. A medição na GTX 1050 e a avaliação externa da seção 20 permanecem pendentes.

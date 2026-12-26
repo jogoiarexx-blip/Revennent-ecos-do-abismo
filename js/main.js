@@ -1,3 +1,4 @@
+import {actions as remappable,defaults,restore,layout,bind,valid,pretty} from './game/bindings.js'
 import {Records,feats} from './game/feats.js'
 import {featSheet} from './feats.js'
 import {atlas,archives,chapterOf} from './game/atlas.js'
@@ -210,13 +211,17 @@ function panel(tag,title,body,items,back,kind='panel',sel=0){
 function confirmNew(){panel('PORTO DE NAMAR','Recomeçar a jornada?','<p>O novo jogo substitui o ponto de controle do porto. Você mantém os itens e as melhorias do arsenal.</p>',[['Voltar',home],['Recomeçar',()=>start(null)]],home)}
 function options(back,sel=0){
  let list=[['easy','Dificuldade',config.easy?'História':'Guardião'],['audio','Som',config.audio?'Ligado':'Desligado'],['touch','Controles de toque',config.touch?'Ativos':'Ocultos'],['leftHand','Lado dos ataques',config.leftHand?'Esquerdo':'Direito'],['impacts','Indicadores de impacto',config.impacts?'Ativos':'Ocultos'],['low','Gráficos',config.low?'Leves':'Detalhados'],['adaptive','Resolução automática',config.adaptive?'Ligada':'Desligada'],['reduced','Tremor da câmera',config.reduced?'Desligado':'Ligado'],['slowDodge','Câmera lenta na esquiva',config.slowDodge?'Ligada':'Desligada'],['fps','Mostrar FPS',config.fps?'Sim':'Não']]
- panel('REVENNENT','Opções','<div class="list">'+list.map(([name,title,val])=>'<div class="row"><span>'+title+'</span><button data-opt="'+name+'">'+val+'</button></div>').join('')+'</div>',[['Voltar',back]],back,'options',sel)
+ panel('REVENNENT','Opções','<div class="list">'+list.map(([name,title,val])=>'<div class="row"><span>'+title+'</span><button data-opt="'+name+'">'+val+'</button></div>').join('')+'</div>',[['Configurar teclado',()=>keyboard(()=>options(back))],['Créditos',()=>credits(()=>options(back))],['Voltar',back]],back,'options',sel)
  $('pane').querySelectorAll('[data-opt]').forEach((b,i)=>b.onclick=()=>{let name=b.dataset.opt;config[name]=!config[name];apply();begin();sound('select');options(back,i)})
 }
 function controls(back,tab=config.touch?'touch':'pc'){
  let touch=tab==='touch',pad=tab==='pad'
  let labels=['Movimento','Ataque leve','Ataque pesado','Defesa e aparo','Esquiva','Salto','Elo de Atração','Gravar ou projetar Eco','Ação ou finalização','Pulso de Cinzas','Fúria do Eco','Véu de Ressonância','Arsenal','Pausa']
  let keys=touch?[config.leftHand?'Analógico direito':'Analógico esquerdo','Espada','Martelo','Escudo','Duas setas','Setas para cima','Gancho','Símbolo do Eco','Botão na tela','Chama','Raio','Olho','Couraça no alto','Canto superior']:pad?['Analógico esquerdo','X','Y','LB','B','A','RT','LT','RB','Direcional ←','Direcional →','R3','Exibir','Menu']:['WASD ou setas','Clique esquerdo ou J','Clique direito ou K','Manter Q','Shift','Espaço','F','T','E','R','C','V','I','Esc']
+ if(!touch&&!pad){
+  const names=Object.keys(remappable).map(id=>pretty(keyNames[id]))
+  keys.splice(0,12,names.slice(0,4).join(' ')+' ou setas',...names.slice(4))
+ }
  labels.splice(-1,0,'Conquistas')
  keys.splice(-1,0,touch||pad?'Pausa → Conquistas':'G')
  labels.splice(-1,0,'Mapa da jornada')
@@ -377,7 +382,7 @@ function finish(){
  if(!game.stress&&game.lastDrop?.n===200&&!dead)desc+=' Você recebeu 200 Fragmentos de Eco.'
  if(game.heart){
   if(dead)desc=game.boss?'Use os três condutos, evite as marcas e ataque quando o núcleo ficar azul.':'Use o martelo para quebrar a guarda e finalize os inimigos feridos.'
-  else return panel('FIM DA CAMPANHA','Ecos do Abismo','<p>As memórias voltaram a Namar. Iram e Nara sobreviveram.</p><p>'+(game.lastDrop?.n===200?'200 Fragmentos de Eco recebidos. ':'')+'Os seis capítulos estão disponíveis no menu.</p>',[['Escolher capítulo',home],['Rever o epílogo',()=>epilogue(game,finish)],['Repetir a Voz',replayVoice],['Arsenal',()=>inventory(finish)],featOption(finish)],home,'finish')
+  else return panel('FIM DA CAMPANHA','Ecos do Abismo','<p>As memórias voltaram a Namar. Iram e Nara sobreviveram.</p><p>'+(game.lastDrop?.n===200?'200 Fragmentos de Eco recebidos. ':'')+'Os seis capítulos estão disponíveis no menu.</p>',[['Escolher capítulo',home],['Créditos',()=>credits(finish)],['Rever o epílogo',()=>epilogue(game,finish)],['Repetir a Voz',replayVoice],['Arsenal',()=>inventory(finish)],featOption(finish)],home,'finish')
  }
  let sec=Math.floor(game.time)
  panel(dead?'ECOS DO ABISMO':game.stress?'PORTO DE NAMAR':game.fortress?'FIM DO CAPÍTULO V':game.archive?'FIM DO CAPÍTULO IV':game.forge?'FIM DO CAPÍTULO III':game.garden?'FIM DO CAPÍTULO II':'FIM DO CAPÍTULO I',title,'<p>'+desc+'</p><p>'+Math.floor(sec/60)+' min '+sec%60+' s &nbsp; · &nbsp; '+game.kills+' derrotados &nbsp; · &nbsp; '+game.deaths+' quedas</p>',dead?[['Tentar novamente',retry],['Opções',()=>options(finish)],['Menu principal',home]]:game.fortress||game.archive||game.forge||game.garden?[...(game.fortress?[['Seguir para o Coração',()=>heartMenu(finish,game)]]:[]),...(game.archive?[['Seguir para a Fortaleza',()=>fortressMenu(finish,game)]]:[]),...(game.forge?[['Seguir para o Arquivo',()=>archiveMenu(finish,game)]]:[]),...(game.garden?[['Seguir para as Forjas',()=>forgeMenu(finish,game)]]:[]),['Menu principal',home],['Repetir o chefe',game.archive?()=>start({...archiveSave,beyond:false}):retry],['Arena de treino',()=>start(null,true)]]:[...(!game.stress?[['Seguir para os jardins',()=>gardenMenu(finish,game)]]:[]),['Menu principal',home],['Arena de treino',()=>start(null,true)]],home,'finish')
@@ -595,6 +600,7 @@ function draw(dt){
  label($('echoState'),!g.counter?'':e.rec?'Gravando  '+(2-e.age).toFixed(1)+' s':e.ghost?'Eco ativo  '+Math.ceil(5-e.play)+' s':e.frames?'Projetar  '+Math.ceil(e.ttl)+' s':e.cd>0?'Eco em '+Math.ceil(e.cd)+' s':'Eco disponível')
  $('banner').style.opacity=bannerTime>0?1:0;$('notice').hidden=noticeTime<=0||!!b?.special
  let [task,tip]=objective(g)
+ if(!config.touch&&pad.x===undefined&&tip)tip=tip.replace(/\b([JKQFTERCV])\b/g,(s,k)=>pretty(keyNames[defaults['Key'+k]]))
  label($('area'),lesson&&!lesson.duel?g.skill.name:g.bridge?'Ponte das raízes':areas[g.stage]);label($('goal'),task)
  label($('guide'),lesson&&!lesson.duel||b?.special?'':tip)
  if(lesson)label($('lessonTip'),tip)
@@ -639,7 +645,25 @@ function draw(dt){
  label(node.lastElementChild,target===f?'Finalizar':f.air?'No ar':danger&&lesson?.reflex?(g.cue?'Esquive!':'Prepare-se'):danger?['Defenda!','Esquive!','Salto!','Disparo!','Salto!','Esmagar!','Mergulho!','Lança!','Eclipse!'][f.kind]:f.evadeTime?'Recuo':lesson?'Alvo':f.hp<=f.max*.42?'Ferido':f.armor?'Placas '+f.armor:g.elapsed<4||f.kind>=7?['','Sentinela','Mastim de Sal','Cantor Vazio','Escaravelho','Carcereiro','Asa Fendida','Guarda Rubra','Tecelã do Eclipse'][f.kind]:'')
  })
 }
-const map={KeyV:'veil',KeyR:'ash',KeyC:'rage',KeyJ:'light',KeyK:'heavy',KeyF:'pull',KeyE:'act',KeyQ:'guard',Space:'jump',KeyT:'echo',ShiftLeft:'dodge',ShiftRight:'dodge',KeyW:'up',KeyS:'down',KeyD:'right',KeyA:'left',ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right'}
+let map=restore(get('keyboard',null)),binding=null
+let keyNames=layout(map)
+function keyboard(back,i=0,msg='Escolha uma ação e pressione a nova tecla. Teclas ocupadas serão trocadas.'){
+ binding=null
+ const rows=Object.entries(remappable).map(([id,name],n)=>[name+' · '+pretty(keyNames[id]),()=>{
+  binding={id,n,back}
+  $('keyPrompt').textContent=name+' · Pressione uma letra, número, espaço ou Shift esquerdo. Esc cancela.'
+  $('keyPrompt').scrollIntoView({block:'nearest'})
+ }])
+ panel('OPÇÕES','Teclado','<p id="keyPrompt" aria-live="polite">'+msg+'</p>',[...rows,['Restaurar padrão',()=>saveKeys(restore(),back,0)],['Voltar',back]],back,'keyboard',i)
+}
+function saveKeys(next,back,i){
+ map=next;keyNames=layout(map)
+ keyboard(back,i,set('keyboard',keyNames)?'Teclas salvas.':'Alteração válida somente nesta sessão.')
+ buttons[i]?.scrollIntoView({block:'nearest'})
+}
+function credits(back){
+ panel('REVENNENT','Créditos','<p>Desenvolvimento · jogoiarexx-blip</p><p>Motor 3D · Three.js (MIT)</p><p>Tipografia · Cormorant Garamond e Jost (SIL Open Font License)</p><p>Áudio sintetizado em tempo real com Web Audio.</p>',[['Voltar',back]],back)
+}
 function trigger(k,v){
  if(!k)return
  if(v&&!held[k])pressed[k]=true
@@ -653,9 +677,18 @@ function choice(key){
 }
 window.addEventListener('keydown',e=>{
  if(loading)return
+ if(page==='keyboard'&&binding){
+  e.preventDefault()
+  if(e.repeat)return
+  const {id,n,back}=binding
+  if(e.code==='Escape')keyboard(back,n)
+  else if(valid(e.code))saveKeys(bind(map,id,e.code),back,n)
+  else $('keyPrompt').textContent='Tecla reservada ou indisponível. Tente outra ou pressione Esc.'
+  return
+ }
  if(mode==='game'){
  if(game.finale){
-  if(e.code==='KeyE'||e.code==='Escape'){e.preventDefault();if(!e.repeat)pressed.act=true}
+  if(map[e.code]==='act'||e.code==='Escape'){e.preventDefault();if(!e.repeat)pressed.act=true}
   return
  }
  if(map[e.code]||e.code==='Escape')e.preventDefault()
@@ -963,7 +996,7 @@ function inventory(back,tab=0,sel=0,msg='',ownedOnly=false,trial=''){
    list+='<div class="gearRow compact">'+row('blade',gear[k].name,v,a.owned.has(k)?'Obtido':'—')+'</div>'
  }
  const stats=tab===3?'<div class="armStats"><span>'+icon('sigil')+a.skills.size+' / 9 aprendidas</span><span>'+icon('fragment')+'Saldo compartilhado com a Forja</span></div>':'<div class="armStats"><span>'+icon('blade')+'Elos '+Math.round(a.damage*100)+'%</span><span>'+icon('hook')+a.chain+' golpes</span><span>'+icon('rageRune')+a.seconds+' s de Fúria</span></div>'
- const title='<div class="armTitle"><div><small>ECOS DO ABISMO &nbsp; · &nbsp; V0.9.6</small><h2>'+(tab===3?'Habilidades':'Arsenal')+'</h2></div><div class="wallet">'+icon('fragment')+'<div>'+a.coins+'<em>Fragmentos de Eco</em></div></div></div>'
+ const title='<div class="armTitle"><div><small>ECOS DO ABISMO &nbsp; · &nbsp; V0.9.7</small><h2>'+(tab===3?'Habilidades':'Arsenal')+'</h2></div><div class="wallet">'+icon('fragment')+'<div>'+a.coins+'<em>Fragmentos de Eco</em></div></div></div>'
  const body='<div class="portraitControls">'+exit+rotate+'</div><div class="armSheet">'+title+stats+'<div class="armTabs">'+tabs+'</div><div class="armBody">'+list+'</div><div role="status" class="armHint '+(msg?'response':'')+'">'+(arsenalFailed?'O navegador bloqueou a gravação. Progresso apenas nesta sessão.':msg||hint)+'</div></div>'
  app.classList.add('armory')
  panel('','','',[],close,'arsenal')
