@@ -1,8 +1,13 @@
+import {seal as pier} from './game.js'
+import {crypt,memory as orchard} from './garden.js'
+import {seal as workshop,letter} from './forge.js'
+import {secrets} from './heart.js'
 import {memories} from './memories.js'
 import {objects} from './breakables.js'
 import {caches,gear} from './arsenal.js'
 import {seal,memory} from './archive.js'
 
+const paths=new Map([[3,[pier,'seal']],[8,[crypt,'bloom']],[9,[orchard,'letter']],[13,[workshop,'vigor']],[15,[letter,'letter']],[30,[secrets[0],'relics',1]],[31,[secrets[1],'relics',2]]])
 const starts=[0,6,12,18,25,30,40]
 const titles=['Porto de Namar','Jardins Funerários','Forjas do Abismo','Arquivo Inferior','Fortaleza do Abismo','Coração do Abismo']
 export const bossClaims=['boss-5','boss-11','smith','leviathan','veyr','voice']
@@ -35,17 +40,21 @@ export function atlas(saves,a,live=null){
   function add(stage,kind,name,hint,done,visit){
    if(stage>=first&&stage<end)stages[stage-first].items.push({kind,name,hint,done:!!done,visit:!done&&cp>stage?visit:null})
   }
+  function passage(stage,name,hint,done){
+   const [target,field,bit]=paths.get(stage)
+   add(stage,'relic',name,hint,done,{stage,id:'path-'+stage,name,target,field,bit})
+  }
   for(const c of caches)add(c.stage,'chest',c.name,c.hint,a.owned.has(c.id)||found('chest-'+c.id),c)
   for(const [stage,key,hint] of [[3,'scales','Derrote a sentinela do mercado.'],[9,'ember','Derrote o cantor no jardim.']])
    add(stage,'relic',gear[key].name,hint,a.owned.has(key))
-  add(3,'relic','Selo de vigor','Após o combate, siga pelo píer à direita.',slot.seal)
-  add(8,'relic','Selo das raízes','Entre na cripta à esquerda.',slot.bloom)
-  add(9,'relic','Memória de Nara','Procure a passagem à direita da cisterna.',slot.letter)
-  add(13,'relic','Selo da oficina','Golpeie o selo à esquerda com o martelo.',slot.vigor||found('forge-seal'))
-  add(15,'relic','Carta de Nara','Explore a galeria à direita.',slot.letter||found('moldes'))
+  passage(3,'Selo de vigor','Após o combate, siga pelo píer à direita.',slot.seal)
+  passage(8,'Selo das raízes','Entre na cripta à esquerda.',slot.bloom)
+  passage(9,'Memória de Nara','Procure a passagem à direita da cisterna.',slot.letter)
+  passage(13,'Selo da oficina','Golpeie o selo à esquerda com o martelo.',slot.vigor||found('forge-seal'))
+  passage(15,'Carta de Nara','Explore a galeria à direita.',slot.letter||found('moldes'))
   for(const c of archives)add(c.stage,'relic',c.name,c.hint,found(c.id)||(c.stage===19?slot.mark:slot.record),c)
-  add(30,'relic','Selo de Namar','Ative o receptor e procure à esquerda.',slot.relics&1)
-  add(31,'relic','Lembrança do jardim','Após os condutos, procure à direita.',slot.relics&2)
+  passage(30,'Selo de Namar','Ative o receptor e procure à esquerda.',slot.relics&1)
+  passage(31,'Lembrança do jardim','Após os condutos, procure à direita.',slot.relics&2)
   for(const o of objects){
    const label=(memories.has(o.key)?'Memória · ':'Selo de vigor · ')+(o.type==='vase'?'Vaso':'Caixa')
    add(o.stage,'object',label+(o.x<0?' à esquerda':' à direita'),o.rare?'Raro · 18 Ecos':o.value+' Ecos',found(o.key),{id:o.key,stage:o.stage,name:label.replace(/ · $/,''),object:o})

@@ -208,7 +208,7 @@ export class Game{
   }
  }
  get interact(){
- if(this.visit)return this.sideAction||this.returnPrompt
+ if(this.visit&&!this.visit.target)return this.sideAction||this.returnPrompt
  if(this.sideAction)return this.sideAction
  if(this.finisher)return 'Finalizar • '+this.finisherName(this.finisher)
  if(this.stage===3&&this.marketClear&&!this.west&&dist(this.p,west)<3)return 'Fechar comporta oeste'
@@ -222,7 +222,7 @@ export class Game{
  }
  act(){
  if(this.useSide())return
- if(this.visit){if(this.returnPrompt)this.emit('return');return}
+ if(this.visit&&!this.visit.target){if(this.returnPrompt)this.emit('return');return}
  if(this.finisher){this.execute(this.finisher);return}
  const what=this.interact
  if(what==='Reiniciar comportas'){

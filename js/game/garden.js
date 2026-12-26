@@ -100,7 +100,7 @@ export class Garden extends Game{
  }
  get interact(){
   let p=this.p
-  if(this.visit)return this.sideAction||this.returnPrompt
+  if(this.visit&&!this.visit.target)return this.sideAction||this.returnPrompt
   if(this.sideAction)return this.sideAction
   if(this.finisher)return super.interact
   if(this.stage===8&&!this.torch&&near(p,relic))return 'Receber o Pulso de Cinzas'
@@ -112,7 +112,7 @@ export class Garden extends Game{
   return ''
  }
  act(){
-  if(this.visit)return super.act()
+  if(this.visit&&!this.visit.target)return super.act()
   if(this.useSide())return
   const a=this.interact
   if(this.finisher){this.execute(this.finisher);return}

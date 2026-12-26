@@ -47,7 +47,7 @@ test('Mapa • aceita a coleção completa mesmo com baús já abertos em partid
 test('Mapa • visitas apenas a desvios anteriores em aberto, nunca a um ponto futuro',()=>{
  const a=new Arsenal()
  const slots=[{cp:2},{cp:11},null,{cp:21}]
- const visits=()=>atlas(slots,a).flatMap(d=>d.stages.flatMap(s=>s.items.filter(o=>o.visit&&!o.visit.object).map(o=>o.visit.id)))
+ const visits=()=>atlas(slots,a).flatMap(d=>d.stages.flatMap(s=>s.items.filter(o=>o.visit&&!o.visit.object&&!o.visit.target).map(o=>o.visit.id)))
  assert.deepEqual(visits(),['shell','leaves','prism','a-seal'])
  a.credit('chest-shell',70,'shell')
  a.credit('a-seal',80)

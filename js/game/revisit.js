@@ -34,3 +34,42 @@ export function revisit(point,arsenal,emit){
  Object.assign(g.p,{x:o.x,s:o.s-1.5,dir:0})
  return g
 }
+
+export function collected(g,c){
+ return c.bit?!!(g[c.field]&c.bit):!!g[c.field]
+}
+export function recover(g,c){
+ if(!g||chapterOf(g.stage??g.cp)!==chapterOf(c.stage))return false
+ g[c.field]=c.bit?(g[c.field]||0)|c.bit:true
+ return true
+}
+const paths=[Game,Garden,Forge,Archive,Fortress,Heart].map(Chapter=>class extends Chapter{
+ get cache(){return null}
+ get returnPrompt(){return this.visit&&collected(this,this.visit)?'Voltar à jornada':''}
+ get interact(){return this.returnPrompt||super.interact}
+ check(){
+  if(this.visit&&!this.reported&&this.returnPrompt){
+   this.reported=true
+   this.emit('recovered',this.visit)
+  }
+ }
+ step(dt,input={}){
+  const {act,light,heavy,jump}=input.press||{}
+  if(act&&this.returnPrompt){this.emit('return');return}
+  this.time+=dt;this.elapsed+=dt
+  Game.prototype.hero.call(this,dt,{x:input.x,s:input.s,press:{act,light,heavy,jump}})
+ }
+ limit(p){
+  if(!this.visit)return super.limit(p)
+  const {x,s}=this.visit.target,d=Math.sign(x)
+  p.x=d*clamp(d*p.x,Math.abs(x)-3.8,Math.abs(x)-.45)
+  p.s=clamp(p.s,s-1.1,s+1.1)
+ }
+})
+export function passage(c,arsenal,emit){
+ const {x,s}=c.target,Chapter=paths[chapterOf(c.stage)]
+ const g=new Chapter({arsenal,save:{cp:c.stage,marketClear:true,west:true,east:true,torch:true,lamps:[true,true],pack:true,aligned:true,hammer:true,weights:3,cooled:true,heart:true,dual:true,links:7}})
+ g.visit=c;g.emit=emit;g.foes=[];g.boss=null
+ Object.assign(g.p,{x:x-Math.sign(x)*3.4,s,dir:Math.sign(x)*Math.PI/2})
+ return g
+}

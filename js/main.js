@@ -1,4 +1,4 @@
-import {revisit} from './game/revisit.js'
+import {revisit,passage,recover} from './game/revisit.js'
 import {memories} from './game/memories.js'
 import {objects as ruins} from './game/breakables.js'
 function journal(back,chapter){
@@ -386,7 +386,8 @@ function openAtlas(back,region=chapterOf(game?.stage),stage){
 function visit(c,back,toMap){
  if(journey)return
  journey={game,back,toMap}
- if(c.object)game=revisit(c,arsenal,emit)
+ if(c.target)game=passage(c,arsenal,emit)
+ else if(c.object)game=revisit(c,arsenal,emit)
  else if(c.stage>=18){
   game=new Archive({arsenal,save:{cp:c.stage,veil:true,revealed:true,solid:true,fixed:true}},emit)
   game.visit=c;game.p.s=c.s;game.p.x=Math.sign(c.x)*(c.edge-1)
@@ -394,6 +395,8 @@ function visit(c,back,toMap){
   const Chapter=c.stage>=6?Garden:Game
   game=new Chapter({arsenal,visit:true,save:{cp:c.stage,ring:c.stage===10}},emit)
  }
+ bannerTime=noticeTime=shieldTime=hitPause=0;impacts.clear()
+ $('banner').textContent=areas[game.stage]
  view.reset();resume();view.frame(game,0);draw(0)
 }
 function returnToJourney(){
@@ -402,7 +405,8 @@ function returnToJourney(){
  game=original;journey=null
  if(game.archive&&arsenal.claims.has('a-seal'))game.mark=true
  if(game.archive&&arsenal.claims.has('a-memory'))game.record=true
- view.reset();bannerTime=noticeTime=0;view.frame(game,0);draw(0)
+ $('banner').textContent=areas[game.stage]
+ view.reset();bannerTime=noticeTime=shieldTime=hitPause=0;impacts.clear();view.frame(game,0);draw(0)
  if(toMap)toMap()
  else inventory(back,2)
 }
@@ -426,7 +430,7 @@ function pause(){
   [['Retomar',resume],['Repetir luta',()=>runPractice()],[lesson.exit,endPractice]],resume,'pause')
  if(lesson)return panel('TREINO  ·  SEM CUSTO',game.skill.name,'<p>'+game.skill.detail+'</p>',
   [['Retomar',resume],['Tentar do início',()=>runPractice()],lesson.finish?['Próxima finalização',nextFinish]:['Ver demonstração',()=>runPractice(true)],[lesson.exit,endPractice]],resume,'pause')
- if(game.visit)return panel('EXPLORAÇÃO',game.visit.name,'<p>A jornada está pausada. Tudo que encontrar aqui vai para o arsenal.</p>',[['Continuar explorando',resume],['Voltar à jornada',returnToJourney],['Controles',()=>controls(pause)]],resume,'pause')
+ if(game.visit)return panel('EXPLORAÇÃO',game.visit.name,'<p>A jornada está pausada. Os achados serão guardados sem substituir o ponto de controle.</p>',[['Continuar explorando',resume],['Voltar à jornada',returnToJourney],['Controles',()=>controls(pause)]],resume,'pause')
  panel(game.heart?'O CORAÇÃO DO ABISMO':game.fortress?'FORTALEZA DO ABISMO':game.archive?'ARQUIVO INFERIOR':game.forge?'FORJAS DO ABISMO':game.garden?'JARDINS FUNERÁRIOS':'PORTO DE NAMAR','Jogo pausado',pauseSummary(game),[['Retomar',resume],...hintMenu(game),...(!game.stress?[['Mapa da jornada',()=>openAtlas(pause)],featOption(pause),['Arsenal',()=>inventory(pause)],['Habilidades',()=>inventory(pause,3)],['Treinar chefes',bossMenu],['Treinar reflexos',()=>practice('reflex',pause)],['Treinar combos aéreos',()=>practice('combo',pause)],['Treinar finalizações',()=>practice('finish',pause)]]:[]),['Controles',()=>controls(pause)],['Opções',()=>options(pause)],['Desempenho',reportFrames],['Reiniciar trecho',confirmRetry],['Menu principal',home]],resume,'pause')
 }
 function resume(){
@@ -492,6 +496,14 @@ function emit(id,val){
   let slot=game.heart?heartSave:game.fortress?fortressSave:game.archive?archiveSave:game.forge?forgeSave:game.garden?gardenSave:save
   if(slot){slot.deaths=val;slot.time=game.time;ramOnly=!set(game.heart?'heart':game.fortress?'fortress':game.archive?'archive':game.forge?'forge':game.garden?'garden':'save',slot)}
  }
+ if(id==='recovered'&&journey){
+  const original=journey.game
+  const slot=[save,gardenSave,forgeSave,archiveSave,fortressSave,heartSave][chapterOf(val.stage)]
+  const old=original.hpmax
+  if(recover(original,val))original.p.hp=Math.min(original.hpmax,original.p.hp+original.hpmax-old)
+  if(recover(slot,val))emit('save',slot)
+  return
+ }
  if(id==='save'){
   if(val.heart)heartSave=val;else if(val.fortress)fortressSave=val;else if(val.archive)archiveSave=val;else if(val.forge)forgeSave=val;else if(val.garden)gardenSave=val;else save=val
   ramOnly=!set(val.heart?'heart':val.fortress?'fortress':val.archive?'archive':val.forge?'forge':val.garden?'garden':'save',val)
@@ -539,7 +551,8 @@ function objective(g,side=true){
  if(lesson&&!lesson.duel)return g.instructions(config.touch?'touch':pad.x!==undefined?'pad':'keyboard')
  const p=g.p,e=g.e,t=config.touch,m=(a,b)=>t?b:a
  const c=side&&g.cache
- if(g.visit&&(g.returnPrompt||g.interact==='Voltar à jornada'))return [g.visit.name,'Recompensa guardada no arsenal.']
+ if(g.visit&&(g.returnPrompt||g.interact==='Voltar à jornada'))return [g.visit.name,'Achado registrado. Interaja para voltar.']
+ if(g.visit?.target)return [g.visit.name,(g.visit.target.x<0?'Vá à esquerda. ':'Vá à direita. ')+(g.stage===13?'Golpeie o selo de perto com o martelo.':'Interaja com o achado.')]
  if(g.visit?.object)return [g.visit.name,'Quebre o objeto à frente com um golpe pesado.']
  if(c&&Math.abs(p.s-c.s)<2.35){
   let away=p.x*Math.sign(c.x)>c.edge-.7,done=g.arsenal.owned.has(c.id)
@@ -1089,7 +1102,7 @@ function inventory(back,tab=0,sel=0,msg='',ownedOnly=false,trial=''){
    list+='<div class="gearRow compact">'+row('blade',gear[k].name,v,a.owned.has(k)?'Obtido':'—')+'</div>'
  }
  const stats=tab===3?'<div class="armStats"><span>'+icon('sigil')+a.skills.size+' / 9 aprendidas</span><span>'+icon('fragment')+'Saldo compartilhado com a Forja</span></div>':'<div class="armStats"><span>'+icon('blade')+'Elos '+Math.round(a.damage*100)+'%</span><span>'+icon('hook')+a.chain+' golpes</span><span>'+icon('rageRune')+a.seconds+' s de Fúria</span></div>'
- const title='<div class="armTitle"><div><small>ECOS DO ABISMO &nbsp; · &nbsp; V0.9.15</small><h2>'+(tab===3?'Habilidades':'Arsenal')+'</h2></div><div class="wallet">'+icon('fragment')+'<div>'+a.coins+'<em>Fragmentos de Eco</em></div></div></div>'
+ const title='<div class="armTitle"><div><small>ECOS DO ABISMO &nbsp; · &nbsp; V0.9.16</small><h2>'+(tab===3?'Habilidades':'Arsenal')+'</h2></div><div class="wallet">'+icon('fragment')+'<div>'+a.coins+'<em>Fragmentos de Eco</em></div></div></div>'
  const body='<div class="portraitControls">'+exit+rotate+'</div><div class="armSheet">'+title+stats+'<div class="armTabs">'+tabs+'</div><div class="armBody">'+list+'</div><div role="status" class="armHint '+(msg?'response':'')+'">'+(arsenalFailed?'O navegador bloqueou a gravação. Progresso apenas nesta sessão.':msg||hint)+'</div></div>'
  app.classList.add('armory')
  panel('','','',[],close,'arsenal')
