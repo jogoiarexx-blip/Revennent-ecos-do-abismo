@@ -93,6 +93,7 @@ export function impactLabel(fx){
  if(fx.kind!=='hit'||!(fx.other?.loss>0))return null
  const loss=fx.other.loss
  const amount=loss<1?'<1':String(Math.round(loss))
+ if(fx.other.duet)return {text:'Dueto + '+amount,tone:'echo'}
  return {text:amount,tone:fx.other.finish?'execution':fx.other.echo?'echo':fx.k>1?'heavy':'light'}
 }
 

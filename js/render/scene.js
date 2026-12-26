@@ -1049,7 +1049,7 @@ export class View {
   this.sparks=sparkBatch(this.particles)
   scene.add(this.sparks.mesh)
  }
- this.flashAt=new V();this.flashTint=new C()
+ this.targetPoint=new V();this.chainAim=new V();this.flashAt=new V();this.flashTint=new C()
  this.pt=0;this.et=0;this.spray=new V()
  let geo=new T.BufferGeometry(),dust=[]
  for(let i=0;i<650;i++)dust.push(rng()*35-17,rng()*6,rng()*-206)
@@ -1107,7 +1107,7 @@ export class View {
  const final=kind==='crush'||kind==='sever'
  const tone=final?weaponTone(other?.gear,other?.hammer):null
  const {x,s,y}=contact(info)
- const flash=final?{power:6.4,color:tone.light}:impactLight(kind,other?.hammer)
+ const flash=other?.duet?{power:6,color:0x71faff}:final?{power:6.4,color:tone.light}:impactLight(kind,other?.hammer)
  if(flash&&!this.reduced&&flash.power>=this.flashPower*(this.flashTime/.21)){
   this.flashPower=flash.power;this.flashTime=.21
   this.flashAt.set(x,max(.66,y+.95),-s)
@@ -1185,7 +1185,7 @@ export class View {
  }else v.m.material=hit&&j%3===0?bright:kind==='hurt'||kind==='badslash'?angry:['echo','dash','slash','eslash','parry','wave'].includes(kind)?glow:fire
  }}
  screen(f,off=2.55){
- let pos=new V(f.x,off,-f.s).project(this.camera)
+ let pos=this.targetPoint.set(f.x,off,-f.s).project(this.camera)
  return {x:50+pos.x*50,y:50-pos.y*50,visible:pos.z<1&&pos.z>0}
  }
  portrait(gear,now,yaw=0,hammer=false){
@@ -1407,7 +1407,7 @@ export class View {
     let length=origin.distanceTo(hammer.position)
     if(length>.36){
      this.bossChain.visible=true
-     this.bossChain.lookAt(origin.clone().multiplyScalar(2).sub(hammer.position))
+     this.bossChain.lookAt(this.chainAim.copy(origin).multiplyScalar(2).sub(hammer.position))
      this.bossChain.scale.z=length/4.13
     }
    }

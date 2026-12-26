@@ -45,7 +45,7 @@ export function swing(action,chain,side,time=action.t){
  }
  if(move==='vortex'){
   const theta=(time-impact)*PI*4.2,r=action.reach*(.65+.35*power)
-  return {x:side*sin(theta)*r,y:1.15+.42*side,z:-cos(theta)*r,power,sweep,load,release,heavy:false,pair,enabled}
+  return {x:side*sin(theta)*r,y:1.15+.42*side+.26*sin(theta)*power,z:-cos(theta)*r,power,sweep,load,release,heavy:false,pair,enabled}
  }
  if(move==='sweep'){
   const theta=(time-impact)*PI*3.4

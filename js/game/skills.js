@@ -11,7 +11,7 @@ export const paths=[
   {id:'quake',name:'Abalo',icon:'forge',cost:140,detail:'O golpe do martelo de Iram gera uma onda de 3,8 m que causa 22 de dano a inimigos comuns fora do impacto direto.'}
  ]},
  {id:'echo',name:'Eco',steps:[
-  {id:'resonance',name:'Sintonia',icon:'sigil',cost:40,detail:'O Eco repete 50% do dano gravado. Com o Prisma dos Nomes, repete 95%.'},
+  {id:'resonance',name:'Sintonia',icon:'sigil',cost:40,detail:'O Eco repete 50% do dano gravado. Com o Prisma dos Nomes, repete 95%. Se Iram e o Eco acertarem o mesmo alvo em até 0,28 s, o segundo golpe ganha 35%.'},
   {id:'reprise',name:'Retorno',icon:'turn',cost:80,detail:'A recarga da projeção cai de 12 para 9 segundos. Nos enigmas, a projeção continua gratuita.'},
   {id:'siphon',name:'Vínculo vital',icon:'fragment',cost:120,detail:'Cada alvo ferido pela projeção recupera 5 de vida para Iram, até o limite de vida.'}
  ]}

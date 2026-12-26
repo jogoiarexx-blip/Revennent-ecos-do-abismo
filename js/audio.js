@@ -60,6 +60,7 @@ export function sound(id){
  case 'hit':case 'hurt':air(4710,218,.23,.98);tone(id==='hurt'?86:153,36,.34,.42);tone(1832,1372,.209,.082);break
  case 'light':case 'dash':case 'jump':air(1350,135,.268,.86,.076);tone(300,68,.21,.11,'triangle');break
  case 'guard':case 'parry':tone(855,483,.4,.23,'triangle');tone(1333,1317,.47,.104);break
+ case 'duet':tone(440,660,.24,.12,'sine');tone(660,880,.38,.1,'sine',.07);break
  case 'ready':case 'echo':case 'link':tone(369,739,.81,.16);tone(554,1109,.9,.086,'sine',.11);break
  case 'stage':case 'gold':case 'won':[220,330,440,493.88,659].forEach((n,i)=>tone(n,n,2,.13,'sine',i*.15));break
  case 'select':tone(470,430,.114,.1);break

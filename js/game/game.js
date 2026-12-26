@@ -272,6 +272,21 @@ export class Game{
  if(shield){dmg*=.16;this.pulse('guard',f);this.emit('shield')}
  else if(f.kind!==1||bypass||f.mode==='recover'){f.mode='stun';if(!f.air)f.y=0;f.t=stun;f.wait=stun+.21;let a=angle(src,f);f.dx=sin(a)*3;f.dz=cos(a)*3;f.knock=.14}
  }
+ // Um par consome a marca no próprio alvo, mesmo quando a projeção acerta primeiro.
+ let duet=false
+ if(dmg>0&&this.arsenal.skills.has('resonance')&&(src===this.p||src&&src===this.e.ghost)){
+  const echo=src!==this.p
+  duet=f.echoStamp!=null&&f.echoSide!==echo&&this.time>=f.echoStamp&&this.time-f.echoStamp<=.28
+  f.echoStamp=duet?null:this.time
+  f.echoSide=echo
+  if(duet){
+   dmg*=1.35
+   if(!(this.chimeUntil>this.time)){
+    this.emit('sound','duet')
+    this.chimeUntil=this.time+.16
+   }
+  }
+ }
  const loss=min(f.hp,dmg)
  f.hp=max(0,f.hp-dmg);f.flash=.14
  if(loss>0&&src===this.e.ghost&&this.arsenal.skills.has('siphon'))this.p.hp=min(this.hpmax,this.p.hp+5)
@@ -279,7 +294,7 @@ export class Game{
  this.p.n=this.p.combo>0?this.p.n+1:1;this.p.combo=2;this.p.mana=min(100,this.p.mana+4)}
  const finish=src===this.p&&src.action?.finish===f
  if(loss>0)this.records?.record(this,'hit',{echo:src===this.e.ghost,kill:f.hp===0,finish})
- this.pulse('hit',f,dmg>23?1.5:1,{x:src.x,s:src.s,giant:!!f.phase,loss,echo:src===this.e.ghost,finish})
+ this.pulse('hit',f,dmg>23?1.5:1,{x:src.x,s:src.s,giant:!!f.phase,loss,duet,echo:src===this.e.ghost,finish})
  if(f.hp<=0){this.drop(f);this.pulse('fall',f,1,{defeated:f,finish,dir:src.dir,heavy:src.action?.type==='heavy'});if(f===this.boss){if(f.voice)return;else if(f.glass){this.shatter=1.35;this.boss=null;this.emit('say','O espelho se partiu. O caminho da fortaleza está livre.')}else if(f.smith){this.boss=null;this.emit('say','O elevador está livre.')}else if(f.tree)this.uproot();else{this.done='won';this.emit('finish',this.done)}}
  else{this.kills++;this.p.hp=min(this.hpmax,this.p.hp+(this.arsenal.armor==='leaves'?15:7))}}
  }
