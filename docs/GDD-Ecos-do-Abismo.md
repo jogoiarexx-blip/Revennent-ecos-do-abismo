@@ -831,3 +831,5 @@ CP03 só é aprovado se não houver bloqueador, o Eco puder ser entendido, o per
 ## Registro de implementação
 
 0.9.7 · Remapeamento de 15 ações de jogo no teclado, persistência local e créditos no menu e no encerramento. A medição na GTX 1050 e a avaliação externa da seção 20 permanecem pendentes.
+
+0.9.8 · Circuito dos seis na pausa. As arenas são carregadas uma por vez e usam uma cópia do arsenal. O resultado não concede recursos da campanha.

@@ -5,7 +5,7 @@ import {atlas,archives,chapterOf} from './game/atlas.js'
 import {atlasSheet} from './atlas.js'
 import {discoveries,objectHint} from './game/breakables.js'
 import {bosses,finale,advanceFinale} from './game/boss.js'
-import {duel} from './game/duels.js'
+import {duel,circuitResult} from './game/duels.js'
 import {timeScale} from './game/reflex.js'
 import {ReflexPractice,Practice,FinishPractice,ComboPractice} from './game/practice.js'
 import {paths,skillPlan} from './game/skills.js'
@@ -235,18 +235,37 @@ function controls(back,tab=config.touch?'touch':'pc'){
 let lesson=null
 function bossMenu(){
  const items=bosses.map((style,i)=>[style.name,()=>practice('duel',bossMenu,i)])
- panel('TREINO  ·  SEM CUSTO','Treinar chefes','<p>Enfrente a última fase. Saia das marcas ou salte antes do impacto. O treino não altera sua jornada nem rende Ecos.</p>',[...items,['Voltar à pausa',pause]],pause,'pause')
+ panel('TREINO  ·  SEM CUSTO','Treinar chefes','<p>Enfrente a última fase. Saia das marcas ou salte antes do impacto. O treino não altera sua jornada nem rende Ecos.</p><p>Circuito · Seis chefes sem morrer. Recupere até 20 de vida por vitória.</p>',[['Circuito dos seis',()=>practice('duel',bossMenu,0,true)],...items,['Voltar à pausa',pause]],pause,'pause')
 }
 function duelResult(){
+ if(lesson.circuit){
+  const r=circuitResult(lesson.round,lesson.total,game)
+  const recordKey=config.easy?'sixStory':'sixGuardian'
+  const best=Number(get(recordKey,0))
+  const record=r.complete&&(!best||r.time<best)
+  const saved=record&&set(recordKey,r.time)
+  const next=()=>{
+   lesson.round=r.count;lesson.total=r.time;lesson.health=r.hp
+   runPractice()
+  }
+  const restart=()=>{
+   lesson.round=lesson.total=0;lesson.health=null;runPractice()
+  }
+  if(r.complete)sound('won')
+  return panel('CIRCUITO DOS SEIS  ·  '+r.count+'/6',r.complete?'O silêncio dos seis':r.won?'Guardião vencido':'Fim do circuito',
+   '<p>'+r.time.toFixed(1)+' s de combate'+(saved?' · Novo recorde':record?' · Não foi possível salvar':best?' · Recorde '+best.toFixed(1)+' s':'')+'</p>'+
+   (r.won&&!r.complete?'<p>Próximo combate · '+bosses[r.count].name+' · '+Math.ceil(r.hp)+' de vida</p>':''),
+   [r.won&&!r.complete?['Avançar',next]:['Reiniciar circuito',restart],[lesson.exit,endPractice]],endPractice,'pause')
+ }
  const win=game.done!=='dead'
  const next=()=>{lesson.round=(lesson.round+1)%bosses.length;runPractice()}
  panel('TREINO  ·  '+bosses[lesson.round].name,win?'Vitória no treino':'Iram caiu',
   '<p>'+bosses[lesson.round].move+' • '+bosses[lesson.round].hint+'.</p>',
   [['Repetir luta',()=>runPractice()],['Próximo chefe',next],[lesson.exit,endPractice]],endPractice,'pause')
 }
-function practice(id,restore,round=0){
+function practice(id,restore,round=0,circuit=false){
  const finish=id==='finish',combo=id==='combo',reflex=id==='reflex'
- lesson={id,restore,game,bannerTime,noticeTime,shieldTime,hitPause,finish,combo,reflex,round,duel:id==='duel',
+ lesson={id,restore,game,circuit,total:0,bannerTime,noticeTime,shieldTime,hitPause,finish,combo,reflex,round,duel:id==='duel',
   exit:id==='duel'?'Escolher chefe':finish||combo||reflex?'Voltar à pausa':'Voltar às habilidades'}
  $('app').classList.toggle('practice',!lesson.duel)
  $('app').classList.toggle('finishing',finish)
@@ -261,6 +280,7 @@ function runPractice(demo=false){
  else if(lesson.reflex)game=new ReflexPractice(arsenal,demo,emit)
  else if(lesson.combo)game=new ComboPractice(arsenal,demo,emit)
  else game=new Practice(arsenal,lesson.id,demo,emit)
+ if(lesson.circuit&&lesson.health)game.p.hp=Math.min(game.hpmax,lesson.health)
  bannerTime=noticeTime=shieldTime=hitPause=0
  view.reset();impacts.clear();resume()
  view.frame(game,0);draw(0)
@@ -342,6 +362,7 @@ function confirmRetry(){
 function pause(){
  flushRecords()
  if(!game||game.done||loading||game.finale)return
+ if(lesson?.circuit)return panel('CIRCUITO  ·  '+(lesson.round+1)+'/6',bosses[lesson.round].name,'<p>'+bosses[lesson.round].hint+'</p>',[['Retomar',resume],['Abandonar circuito',endPractice]],resume,'pause')
  if(lesson?.duel)return panel('TREINO  ·  SEM CUSTO',bosses[lesson.round].name,
   '<p>Última fase • '+bosses[lesson.round].hint+'.</p>',
   [['Retomar',resume],['Repetir luta',()=>runPractice()],[lesson.exit,endPractice]],resume,'pause')
@@ -996,7 +1017,7 @@ function inventory(back,tab=0,sel=0,msg='',ownedOnly=false,trial=''){
    list+='<div class="gearRow compact">'+row('blade',gear[k].name,v,a.owned.has(k)?'Obtido':'—')+'</div>'
  }
  const stats=tab===3?'<div class="armStats"><span>'+icon('sigil')+a.skills.size+' / 9 aprendidas</span><span>'+icon('fragment')+'Saldo compartilhado com a Forja</span></div>':'<div class="armStats"><span>'+icon('blade')+'Elos '+Math.round(a.damage*100)+'%</span><span>'+icon('hook')+a.chain+' golpes</span><span>'+icon('rageRune')+a.seconds+' s de Fúria</span></div>'
- const title='<div class="armTitle"><div><small>ECOS DO ABISMO &nbsp; · &nbsp; V0.9.7</small><h2>'+(tab===3?'Habilidades':'Arsenal')+'</h2></div><div class="wallet">'+icon('fragment')+'<div>'+a.coins+'<em>Fragmentos de Eco</em></div></div></div>'
+ const title='<div class="armTitle"><div><small>ECOS DO ABISMO &nbsp; · &nbsp; V0.9.8</small><h2>'+(tab===3?'Habilidades':'Arsenal')+'</h2></div><div class="wallet">'+icon('fragment')+'<div>'+a.coins+'<em>Fragmentos de Eco</em></div></div></div>'
  const body='<div class="portraitControls">'+exit+rotate+'</div><div class="armSheet">'+title+stats+'<div class="armTabs">'+tabs+'</div><div class="armBody">'+list+'</div><div role="status" class="armHint '+(msg?'response':'')+'">'+(arsenalFailed?'O navegador bloqueou a gravação. Progresso apenas nesta sessão.':msg||hint)+'</div></div>'
  app.classList.add('armory')
  panel('','','',[],close,'arsenal')

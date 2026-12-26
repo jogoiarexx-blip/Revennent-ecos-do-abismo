@@ -31,3 +31,11 @@ export function duel(round,source,easy,emit){
  telegraph(g,b,anvils)
  return g
 }
+
+export function circuitResult(round,elapsed,g){
+ const won=g.done!=='dead'&&g.p.hp>0
+ const count=round+Number(won)
+ return {count,won,complete:count===rounds.length,
+  hp:won?Math.min(g.hpmax,g.p.hp+20):0,
+  time:elapsed+g.time}
+}
