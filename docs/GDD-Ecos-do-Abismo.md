@@ -835,3 +835,5 @@ CP03 só é aprovado se não houver bloqueador, o Eco puder ser entendido, o per
 0.9.8 · Circuito dos seis na pausa. As arenas são carregadas uma por vez e usam uma cópia do arsenal. O resultado não concede recursos da campanha.
 
 0.9.9 · Dueto recompensa a sincronização do Retorno do Eco com os Elos ou o Martelo. A janela de 280 ms usa o relógio de simulação. O aviso combina texto, acorde e luz ciano. O modo sem tremor dispensa o clarão.
+
+0.9.10 · Pausa → Desempenho mostra mediana, p95, p99, pico e contagem acima de 100 ms. Histograma de 0,1 ms com saturação a partir de 1 s e pico independente. O painel não mede memória em bytes. Validação externa e percurso de referência ainda pendentes.
