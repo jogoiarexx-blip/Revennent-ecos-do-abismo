@@ -1022,3 +1022,26 @@ test('Raio e brasa usam a reserva de partículas, preservam a coleta e respeitam
  v.fx(arc);v.fx(ember);v.frame(g,.016)
  assert.ok(v.particles.every(p=>!p.m.visible))
 })
+
+test('Faíscas de estado usam o lote ocioso e respeitam movimento reduzido',async()=>{
+ const View=await loadView(),v=new View({replaceChildren(){}}),g=new Game()
+ v.low=true
+ g.foes=[];g.spawn(0,0,6)
+ const pool=v.particles
+ for(const fire of [true,false]){
+  v.reset();v.reduced=false
+  const f=g.foes[0]
+  f.status={fire,duration:3,left:3}
+  v.frame(g,.016);checkTransforms(v)
+  assert.equal(v.particles,pool)
+  assert.equal(pool.filter(p=>p.life>0).length,fire?1:3)
+  const occupied=pool[v.pt%pool.length]
+  occupied.life=1;occupied.collect=true
+  v.statusSparks({},f,.02)
+  assert.equal(occupied.life,1)
+  assert.equal(occupied.collect,true)
+  v.reset();v.reduced=true
+  v.frame(g,.016)
+  assert.ok(pool.every(p=>!p.m.visible))
+ }
+})

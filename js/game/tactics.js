@@ -1,3 +1,6 @@
+import {affinity} from './affinity.js'
+const shocked=f=>f?.status?.fire===false
+
 // Tempos em segundos da simulação. O salto do escaravelho faz parte do aviso.
 const {abs,sin,cos,min,max,PI,hypot}=Math
 const flight=kind=>kind===2?.39:kind===6?.32:0
@@ -11,6 +14,7 @@ function untilImpact(game,f,delay){
 }
 
 export function canWindUp(game,period,kind,unit){
+ if(shocked(unit))return false
  const b=game.boss
  // A matilha ocupa os intervalos da Mãe, sem interromper a abertura do núcleo.
  if(b?.tree&&(b.state!=='rest'||b.open>0||b.bloom>0||b.t<=.32))return false
@@ -69,6 +73,8 @@ export function flank(foes,f,dir,d){
 
 // Avanço dos combatentes e circulação de quem aguarda sua vez.
 export function approach(game,f,dir,d,dt,speed,orbit=false){
+ if(shocked(f))speed*=.65
+ else if(scatter(game,f,dt,speed))return
  const offset=flank(game.foes,f,dir,d)
  let turn=orbit?(Math.sign(offset)||bearing(f))*PI/2:offset
  if(turn){
@@ -91,7 +97,7 @@ export function approach(game,f,dir,d,dt,speed,orbit=false){
 // Só um guarda reage a cada preparação visível. O dano segue a posição real.
 export function evade(game,f,d,dir,dt){
  const p=game.p,a=p.action
- if(game.easy||f.mode!=='walk'||f.kind!==0&&f.kind!==7){f.evadeTime=0;return false}
+ if(shocked(f)||game.easy||f.mode!=='walk'||f.kind!==0&&f.kind!==7){f.evadeTime=0;return false}
  if(!f.evadeTime&&game.time>=(f.evadeReady||0)&&a?.type==='heavy'&&
     !a.move&&!a.finish&&!a.hit&&a.t>=.1&&a.impact-a.t>.13&&
     game.lastEvaded!==a&&d>(a.hammer?1.6:2.55)&&d<(a.hammer?3.1:4.1)&&cos(p.dir-dir)<-.75){
@@ -132,4 +138,36 @@ export function salvo(game,aim,skew){
   candidates.push(spot)
  }
  return [aim,...candidates.slice(0,1)]
+}
+
+// Um aliado tenta sair da área anunciada. O inimigo mais perto de Iram
+// mantém a pressão e os ataques já anunciados seguem até o impacto.
+function scatter(game,f,dt,speed){
+ const a=game.p.action
+ if(game.easy||!a?.element||!a.charged||a.released||f.mode!=='walk'||game.foes.length<2)return false
+ if(game.spreadAction!==a){
+  game.spreadAction=a
+  game.flanker=null
+  const lead=game.nearest()
+  if(!lead||lead===game.boss)return false
+  let best=0
+  for(const ally of game.foes){
+   if(ally===lead||ally.hp<=0||ally.mode!=='walk'||ally.air||shocked(ally)||ally.evadeTime)continue
+   const weakness=affinity(ally,a.hammer)
+   const distance=hypot(lead.x-ally.x,lead.s-ally.s)
+   if(weakness<0||distance>a.element.radius)continue
+   const heading=Math.atan2(ally.x-lead.x,ally.s-lead.s)
+   const space=room(game,ally,heading,1.2)
+   if(space<1)continue
+   const score=weakness*8+distance+space
+   if(score>best){
+    game.flanker=ally;game.spreadHeading=heading;best=score
+   }
+  }
+ }
+ if(game.flanker!==f)return false
+ const step=dt*speed
+ f.x+=sin(game.spreadHeading)*step;f.s+=cos(game.spreadHeading)*step
+ f.step+=dt*7;f.run=1
+ return true
 }

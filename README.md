@@ -1,10 +1,23 @@
 # Revennent • Ecos do Abismo
 
-Jogo de ação 3D em Three.js. A versão 0.9.21 inclui o Porto de Namar, os Jardins Funerários, as Forjas do Abismo, o Arquivo Inferior, a Fortaleza do Abismo e o Coração do Abismo. Iram pode gravar dois segundos de movimento e um golpe para projetar um Eco, ativar mecanismos e atacar junto com ele.
+Jogo de ação 3D em Three.js. A versão 0.9.22 inclui o Porto de Namar, os Jardins Funerários, as Forjas do Abismo, o Arquivo Inferior, a Fortaleza do Abismo e o Coração do Abismo. Iram pode gravar dois segundos de movimento e um golpe para projetar um Eco, ativar mecanismos e atacar junto com ele.
 
 [Leia o GDD completo, versão 1.2](docs/GDD-Ecos-do-Abismo.md). O documento descreve a campanha planejada. O protótipo condensa os seis capítulos em percursos curtos. Os tempos de campanha do GDD são metas de produção.
 
 [Jogar no GitHub Pages](https://jogoiarexx-blip.github.io/Revennent-ecos-do-abismo/)
+
+## 0.9.22 — Fraquezas e resistências
+
+Abra **Pausa → Treinar elementos** para comparar as duas armas contra a Sentinela. Na campanha, evolua a arma até o nível II na Forja. Segure o pesado por 1,1 s (**K**, **Y** no controle ou o martelo na tela) e observe o aviso sobre o alvo. Solte quando a carga estiver pronta. Com o Martelo equipado, dê dois ataques leves antes de segurar o pesado para usar o raio dos Elos.
+
+| Elemento | Inimigos vulneráveis | Efeito |
+| --- | --- | --- |
+| Raio dos Elos | Sentinela, Escaravelho, Carcereiro e Guarda Rubra | Retarda o avanço e impede novos ataques e esquivas por 2,5 s |
+| Fogo do Martelo | Mastim de Sal, Cantor Vazio, Asa Fendida e Tecelã do Eclipse | Causa 6 de dano por segundo durante 3 s |
+
+Cada grupo resiste ao outro elemento. O bônus sobre a carga comum varia de 5% contra um alvo resistente a 25% contra um vulnerável. Alvos neutros recebem 15% de bônus e sofrem 2 s de eletrificação ou 4 de dano por segundo de queimadura. Os chefes conservam as regras de cada fase e ficam imunes aos efeitos prolongados.
+
+Se um inimigo tentar sair do grupo durante a carga, solte o golpe antes que ele escape do alcance. A barra sob a vida indica o tempo restante do efeito. Os alertas de perigo e de finalização continuam com prioridade.
 
 ## 0.9.21 — Combos e finalizações
 

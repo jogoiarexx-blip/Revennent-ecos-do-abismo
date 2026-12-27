@@ -3,6 +3,7 @@ import {encounter} from './journey.js'
 import {breakObjects,separateObjects} from './breakables.js'
 import {perfect,openReflex,closeReflex,counterStrike} from './reflex.js'
 import {telegraph,resolveSpecial} from './boss.js'
+import {advanceStatus,weaponDamage} from './affinity.js'
 import {element,elementalStrike,startFollow,strikeFollow} from './elements.js'
 import {flight,airAction,airborneHit,launchable,holdStrike,names} from './aerial.js'
 import {canWindUp,approach,evade,salvo} from './tactics.js'
@@ -328,14 +329,19 @@ export class Game{
  const finish=src===this.p&&src.action?.finish===f
  if(loss>0)this.records?.record(this,'hit',{echo:src===this.e.ghost,kill:f.hp===0,finish})
  this.pulse('hit',f,dmg>23?1.5:1,{x:src.x,s:src.s,giant:!!f.phase,loss,duet,echo:src===this.e.ghost,finish})
- if(f.hp<=0){this.drop(f);this.pulse('fall',f,1,{defeated:f,finish,dir:src.dir,heavy:src.action?.type==='heavy'});if(f===this.boss){if(f.voice)return;else if(f.glass){this.shatter=1.35;this.boss=null;this.emit('say','O espelho se partiu. O caminho da fortaleza está livre.')}else if(f.smith){this.boss=null;this.emit('say','O elevador está livre.')}else if(f.tree)this.uproot();else{this.done='won';this.emit('finish',this.done)}}
- else{this.kills++;this.p.hp=min(this.hpmax,this.p.hp+(this.arsenal.armor==='leaves'?15:7))}}
+ if(f.hp<=0)this.defeat(f,src,finish,src.action?.type==='heavy')
+ }
+ defeat(f,src,finish,heavy){
+ this.drop(f)
+ this.pulse('fall',f,1,{defeated:f,finish,dir:src.dir,heavy})
+ if(f===this.boss){if(f.voice)return;else if(f.glass){this.shatter=1.35;this.boss=null;this.emit('say','O espelho se partiu. O caminho da fortaleza está livre.')}else if(f.smith){this.boss=null;this.emit('say','O elevador está livre.')}else if(f.tree)this.uproot();else{this.done='won';this.emit('finish',this.done)}}
+ else{this.kills++;this.p.hp=min(this.hpmax,this.p.hp+(this.arsenal.armor==='leaves'?15:7))}
  }
  // A onda secundária não recebe os bônus do impacto direto.
  hammerHit(f,a,damage,stun){
   const before=f.hp,skills=this.arsenal.skills
   if(skills.has('sentence')&&before<=f.max*.35)damage*=1.2
-  this.wound(f,damage,a,true,stun)
+  this.wound(f,weaponDamage(this,f,a,damage),a,true,stun)
   if(a===this.p&&f.hp<before){
    if(a.action?.contacts)(a.action.direct??=new Set()).add(f)
    if(skills.has('emberFlow'))a.mana=min(100,a.mana+6)
@@ -358,7 +364,7 @@ export class Game{
  if(dist(a,f)<reach+(f===this.boss?1.9:.35)&&(sweep||facing(a,f)>(move==='pierce'?.85:heavy?-.5:-.12)||dist(a,f)<1)){
  if(a.action?.hammer)this.hammerHit(f,a,damage,.64)
  else{
-  this.wound(f,damage,a,heavy||riposte,heavy||riposte?.64:.31)
+  this.wound(f,weaponDamage(this,f,a,damage),a,heavy||riposte,heavy||riposte?.64:.31)
   if(!ghost&&a===this.p&&(a.action?.charged||move==='rise'||move==='flurry'||move==='dive'))airborneHit(this,f,a.action)
  }
  if(sweep&&f.hp>0&&f!==this.boss&&f.kind!==5){const u=angle(a,f);f.dx=sin(u)*10;f.dz=cos(u)*10;f.knock=.28}
@@ -390,6 +396,8 @@ export class Game{
  if(p.hp<=0){this.done='dead';this.deaths++;this.emit('death',this.deaths);this.emit('finish','dead')}
  }
  hero(dt,input){
+ if(this.spreadAction&&this.spreadAction!==this.p.action)this.spreadAction=this.flanker=null
+ advanceStatus(this,dt)
  flight(this,dt)
  let p=this.p,m=input.press||{},x=input.x||0,s=input.s||0,l=hypot(x,s)
  for(let k of ['dodge','inv','flash','pull','stun','chainTime','combo','ash','rage'])p[k]=max(0,p[k]-dt)

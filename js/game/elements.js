@@ -1,3 +1,4 @@
+import {inflict,spreadDamage} from './affinity.js'
 // O nível da arma já é persistido no arsenal. Não há uma segunda compra.
 export const chargeTime=1.1
 const powers={
@@ -18,12 +19,13 @@ const distance=(a,b)=>Math.hypot(a.x-b.x,a.s-b.s)
 export function elementalStrike(g,a){
  const p=g.p,e=a.element
  a.contacts=new Set()
- g.strike(p,a.type,a.damage*1.15)
+ g.strike(p,a.type,a.damage)
  const hit=a.contacts
  delete a.contacts
  let origin=null
  for(const f of hit){
   if(a.hammer&&!a.direct?.has(f))continue
+  inflict(g,f,!!a.hammer)
   if(!origin||distance(p,f)<distance(p,origin))origin=f
  }
  delete a.direct
@@ -32,7 +34,7 @@ export function elementalStrike(g,a){
  const eligible=f=>f.hp>0&&!f.phase&&f!==g.boss&&!hit.has(f)
  if(a.hammer){
   for(const f of g.foes)
-   if(eligible(f)&&distance(origin,f)<=e.radius)g.wound(f,e.damage,p,false,.34)
+   if(eligible(f)&&distance(origin,f)<=e.radius)spreadDamage(g,f,true,e.damage)
   g.pulse('ember',origin,1,{radius:e.radius})
   return
  }
@@ -47,7 +49,7 @@ export function elementalStrike(g,a){
   if(!next)break
   hit.add(next)
   g.pulse('arc',next,1,{x:origin.x,s:origin.s,y:origin.y})
-  g.wound(next,e.damage,p,false,.55)
+  spreadDamage(g,next,false,e.damage)
   origin=next
  }
 }
@@ -71,6 +73,8 @@ export function strikeFollow(g,a){
  g.strike(g.p,a.type,a.damage)
  delete a.contacts
  if(!hit.size)return
+ a.connected=true
+ for(const f of hit)inflict(g,f,a.follow===wheel)
  // Uma ação vale uma vez, inclusive se atravessar vários inimigos.
  g.records?.record(g,a.follow.stat)
  if(a.follow===wheel)g.pulse('ember',g.p,1,{radius:a.reach})

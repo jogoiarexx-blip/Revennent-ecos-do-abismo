@@ -58,7 +58,7 @@ import {element} from './game/elements.js'
 import {paths,skillPlan} from './game/skills.js'
 import {Heart,validHeart} from './game/heart.js'
 import {Fortress,validFortress} from './game/fortress.js'
-import {chapterNumber,bossStatus,ratio,skillStatus,followUp,impactPool} from './hud.js'
+import {affinityLabel,chapterNumber,bossStatus,ratio,skillStatus,followUp,impactPool} from './hud.js'
 import {touchControls} from './touch.js'
 import {Resolution,FramePacer} from './render/resolution.js'
 import {Game,width,areas,dist,weight,stone,altar,brake,west,east} from './game/game.js'
@@ -145,7 +145,7 @@ let held={},pressed={},pad={},lastPad={},ignoreUntil=0,padSelect=0
 const control=[['light','blade','Ataque leve'],['heavy','heavy','Ataque pesado'],['dodge','dash','Esquiva'],['guard','guard','Defesa'],['echo','sigil','Eco'],['jump','jump','Salto'],['pull','hook','Elo de Atração'],['ash','ashRune','Pulso de Cinzas'],['rage','rageRune','Fúria do Eco'],['veil','eye','Véu de Ressonância']]
 $('abilities').innerHTML=control.map(([n,i,l])=>'<button class="'+n+'" data-skill="'+n+'" aria-label="'+l+'">'+icon(i)+'<small aria-hidden="true"></small></button>').join('')
 $('motes').innerHTML=Array.from({length:46},()=>'<i style="left:'+Math.random()*98+'%;animation-duration:'+(5+Math.random()*10)+'s;animation-delay:-'+Math.random()*14+'s;opacity:'+Math.random()+'"></i>').join('')
-for(let i=0;i<8;i++)$('floaters').insertAdjacentHTML('beforeend','<div class="foe" hidden><b></b><em></em></div>')
+for(let i=0;i<8;i++)$('floaters').insertAdjacentHTML('beforeend','<div class="foe" hidden><b></b><i aria-hidden="true"></i><em></em></div>')
 for(let i=0;i<8;i++)$('impacts').insertAdjacentHTML('beforeend','<span hidden></span>')
 const impacts=impactPool($('impacts').children)
 function sync(){
@@ -292,7 +292,7 @@ function controls(back,tab=config.touch?'touch':'pc'){
  labels.splice(-1,0,'Habilidades')
  keys.splice(-1,0,touch?'Arsenal → Habilidades':pad?'Menu → Habilidades':'H')
  let next=touch?'pad':pad?'pc':'touch'
- panel('COMO JOGAR',touch?'Tela de toque':pad?'Controle':'Teclado e mouse','<div class="list">'+labels.map((l,i)=>'<div class="row"><span>'+l+'</span><span>'+keys[i]+'</span></div>').join('')+'</div><p>Os vasos com losango se quebram com um golpe. Nas caixas, use dois leves ou um pesado. Os Ecos vão direto para o arsenal. Grave dois segundos e um golpe com o Eco. Repita o comando para projetá-lo. Finalize inimigos feridos de perto. Com a barra cheia, a Fúria dá 35% de dano extra por 8 s ou 10 s após a melhoria. Segure o pesado por 0,7 s e solte para dar 50% a mais de dano. Com Elos ou Martelo a partir do nível II, segure por 1,1 s e solte para ativar raio ou fogo. Depois de acertar, toque no pesado outra vez para usar a Fenda Azul ou a Coroa de Fogo. Resgate os prêmios em Conquistas, na aba Combate. Com o Martelo equipado, use dois leves e segure o pesado para carregar o raio dos Elos. Leve e pesado lançam inimigos comuns. No ar, use leve e depois pesado para derrubar. Dois leves e um pesado fazem a Maré circular. Use um leve no salto para o Corte aéreo ou após aparar para a Resposta do Eco. Esquive pouco antes do impacto e use o leve para a Presa da maré ou o pesado para o Redemoinho.</p>',[['Voltar',back],[touch?'Ver controle':pad?'Ver teclado':'Ver toque',()=>controls(back,next)]],back,'controls')
+ panel('COMO JOGAR',touch?'Tela de toque':pad?'Controle':'Teclado e mouse','<div class="list">'+labels.map((l,i)=>'<div class="row"><span>'+l+'</span><span>'+keys[i]+'</span></div>').join('')+'</div><p>Os vasos com losango se quebram com um golpe. Nas caixas, use dois leves ou um pesado. Os Ecos vão direto para o arsenal. Grave dois segundos e um golpe com o Eco. Repita o comando para projetá-lo. Finalize inimigos feridos de perto. Com a barra cheia, a Fúria dá 35% de dano extra por 8 s ou 10 s após a melhoria. Segure o pesado por 0,7 s e solte para dar 50% a mais de dano. Com Elos ou Martelo a partir do nível II, segure por 1,1 s e solte para ativar raio ou fogo. Durante a carga, observe as fraquezas sobre os inimigos. O raio impede novos ataques por até 2,5 s. O fogo causa dano por 3 s. Depois de acertar, toque no pesado outra vez para usar a Fenda Azul ou a Coroa de Fogo. Resgate os prêmios em Conquistas, na aba Combate. Com o Martelo equipado, use dois leves e segure o pesado para carregar o raio dos Elos. Leve e pesado lançam inimigos comuns. No ar, use leve e depois pesado para derrubar. Dois leves e um pesado fazem a Maré circular. Use um leve no salto para o Corte aéreo ou após aparar para a Resposta do Eco. Esquive pouco antes do impacto e use o leve para a Presa da maré ou o pesado para o Redemoinho.</p>',[['Voltar',back],[touch?'Ver controle':pad?'Ver teclado':'Ver toque',()=>controls(back,next)]],back,'controls')
 }
 // Guarde a partida inteira, inclusive combates e enigmas em andamento.
 let lesson=null
@@ -493,6 +493,7 @@ function emit(id,val){
  if(id==='shield')shieldTime=2
  if(id==='stage'){impacts.clear();sound('stage');bannerTime=val===0||val===5||val===6||val===11||val===24?0:1.15;$('banner').textContent=areas[val];noticeTime=0}
  if(id==='say')notice(val)
+ if(id==='burn'&&config.impacts)impacts.add(val)
  if(id==='fx'){
   if(val.kind==='gold'&&val.other?.fragments&&game.arsenal===arsenal)records.refresh()
   if(config.impacts)impacts.add(val)
@@ -765,8 +766,17 @@ function draw(dt){
  const danger=f.mode==='warn'||f.mode==='leap'||f.mode==='dive'
  node.classList.toggle('danger',danger&&target!==f)
  node.classList.toggle('readyFinish',target===f)
+ const effect=danger||target===f?'':affinityLabel(f,p.action)
+ const tone=effect?(effect.startsWith('Resiste')?'resist':effect.includes('fogo')||effect==='Em chamas'?'flame':'shock'):''
+ if(node.dataset.effect!==tone)node.dataset.effect=tone
+ const timer=node.children[1]
+ timer.hidden=!f.status
+ if(f.status){
+  timer.style.transform='scaleX('+ratio(f.status.left,f.status.duration)+')'
+  timer.classList.toggle('flame',f.status.fire)
+ }
  node.style.left=pos.x+'%';node.style.top=pos.y+'%';node.firstElementChild.style.width=f.hp/f.max*100+'%'
- label(node.lastElementChild,target===f?'Finalizar':f.air?'No ar':danger&&lesson?.reflex?(g.cue?'Esquive!':'Prepare-se'):danger?['Defenda!','Esquive!','Salto!','Disparo!','Salto!','Esmagar!','Mergulho!','Lança!','Eclipse!'][f.kind]:f.evadeTime?'Recuo':lesson?'Alvo':f.hp<=f.max*.42?'Ferido':f.armor?'Placas '+f.armor:g.elapsed<4||f.kind>=7?['','Sentinela','Mastim de Sal','Cantor Vazio','Escaravelho','Carcereiro','Asa Fendida','Guarda Rubra','Tecelã do Eclipse'][f.kind]:'')
+ label(node.lastElementChild,target===f?'Finalizar':effect?effect:f.air?'No ar':danger&&lesson?.reflex?(g.cue?'Esquive!':'Prepare-se'):danger?['Defenda!','Esquive!','Salto!','Disparo!','Salto!','Esmagar!','Mergulho!','Lança!','Eclipse!'][f.kind]:f.evadeTime?'Recuo':lesson?'Alvo':f.hp<=f.max*.42?'Ferido':f.armor?'Placas '+f.armor:g.elapsed<4||f.kind>=7?['','Sentinela','Mastim de Sal','Cantor Vazio','Escaravelho','Carcereiro','Asa Fendida','Guarda Rubra','Tecelã do Eclipse'][f.kind]:'')
  })
 }
 let map=restore(get('keyboard',null)),binding=null
@@ -1030,7 +1040,7 @@ function inventory(back,tab=0,sel=0,msg='',ownedOnly=false,trial=''){
    panel('FORJA  ·  '+numerals[plan.level]+' → '+numerals[plan.level+1],f.name,
     '<div class="compare">'+plan.rows.map(([label,from,to])=>'<div><span>'+label+'</span><span class="before">'+from+'</span><b>→ '+to+'</b></div>').join('')+
     '<div><span>Fragmentos</span><span class="before">'+a.coins+'</span><b>→ '+plan.balance+'</b></div></div>'+
-    (power?'<p class="imbue"><b>'+power.name+'</b> · '+power.detail+'<br>Pesado por 1,1 s · +15% no golpe carregado. Após acertar, toque de novo para o combo.</p>':''),
+    (power?'<p class="imbue"><b>'+power.name+'</b> · '+power.detail+'<br>Pesado por 1,1 s · +5% a +25% conforme o alvo. Após acertar, toque de novo para o combo.</p>':''),
     [['Cancelar',cancel],['Forjar por '+plan.cost,confirm]],cancel,'review')
   }
   for(const f of forge){
@@ -1133,7 +1143,7 @@ function inventory(back,tab=0,sel=0,msg='',ownedOnly=false,trial=''){
    list+='<div class="gearRow compact">'+row('blade',gear[k].name,v,a.owned.has(k)?'Obtido':'—')+'</div>'
  }
  const stats=tab===3?'<div class="armStats"><span>'+icon('sigil')+a.skills.size+' / 9 aprendidas</span><span>'+icon('fragment')+'Saldo compartilhado com a Forja</span></div>':'<div class="armStats"><span>'+icon('blade')+'Elos '+Math.round(a.damage*100)+'%</span><span>'+icon('hook')+a.chain+' golpes</span><span>'+icon('rageRune')+a.seconds+' s de Fúria</span></div>'
- const title='<div class="armTitle"><div><small>ECOS DO ABISMO &nbsp; · &nbsp; V0.9.21</small><h2>'+(tab===3?'Habilidades':'Arsenal')+'</h2></div><div class="wallet">'+icon('fragment')+'<div>'+a.coins+'<em>Fragmentos de Eco</em></div></div></div>'
+ const title='<div class="armTitle"><div><small>ECOS DO ABISMO &nbsp; · &nbsp; V0.9.22</small><h2>'+(tab===3?'Habilidades':'Arsenal')+'</h2></div><div class="wallet">'+icon('fragment')+'<div>'+a.coins+'<em>Fragmentos de Eco</em></div></div></div>'
  const body='<div class="portraitControls">'+exit+rotate+'</div><div class="armSheet">'+title+stats+'<div class="armTabs">'+tabs+'</div><div class="armBody">'+list+'</div><div role="status" class="armHint '+(msg?'response':'')+'">'+(arsenalFailed?'O navegador bloqueou a gravação. Progresso apenas nesta sessão.':msg||hint)+'</div></div>'
  app.classList.add('armory')
  panel('','','',[],close,'arsenal')

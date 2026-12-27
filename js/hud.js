@@ -1,3 +1,4 @@
+import {affinity} from './game/affinity.js'
 import {chargeTime,followTime} from './game/elements.js'
 import {windowTime} from './game/reflex.js'
 import {profile} from './game/boss.js'
@@ -94,7 +95,16 @@ export function followUp(p){
  return null
 }
 
+export function affinityLabel(f,a){
+ if(a?.element&&a.charge){
+  const match=affinity(f,a.hammer)
+  if(match>0)return a.hammer?'Fraco a fogo':'Fraco a raio'
+  if(match<0)return a.hammer?'Resiste a fogo':'Resiste a raio'
+ }
+ return f.status?(f.status.fire?'Em chamas':'Eletrizado'):''
+}
 export function impactLabel(fx){
+ if(fx.kind==='burn')return {text:'−'+Math.ceil(fx.other.loss),tone:'burn'}
  if(fx.kind==='parry')return {text:'Aparou!',tone:'parry'}
  if(fx.kind!=='hit'||!(fx.other?.loss>0))return null
  const loss=fx.other.loss

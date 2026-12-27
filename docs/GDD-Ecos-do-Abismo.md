@@ -780,7 +780,7 @@ Estado nesta versão: direção visual escrita concluída; concept art ilustrada
 
 ### Estado e evidência exigida
 
-**Estado em 0.9.21** — Campanha implementada em formato compacto e coberta por testes de simulação. A validação humana e a medição no hardware de referência permanecem pendentes. Os critérios abaixo são metas de aprovação.
+**Estado em 0.9.22** — Campanha implementada em formato compacto e coberta por testes de simulação. A validação humana e a medição no hardware de referência permanecem pendentes. Os critérios abaixo são metas de aprovação.
 
 O protótipo de CP03 terá 15–20 minutos, o trecho inicial do porto, dois inimigos, Elos, Elo de Atração, Retorno do Eco, um puzzle, uma arena de stress separada e Vigia simplificado. A validação do chefe completo de três fases ocorrerá antes de CP05. A arena de stress é ferramenta de teste e não aumenta a contagem de arenas da campanha.
 
@@ -879,3 +879,11 @@ Um impacto elemental direto abre uma janela de 1,6 s para um novo toque no ataqu
 O painel de combate permite acompanhar e resgatar Dois vereditos (25 Ecos), Fenda Azul (35) e Coroa de Fogo (40). Cada resgate grava a chave do desafio e o novo saldo em conjunto.
 
 A câmera acompanha o tipo de finalização e a simulação mantém passos fixos de 1/60 s. A velocidade mínima é 44% no impacto. O enquadramento especial fica inativo contra chefes e com movimento reduzido. Nas finalizações com armas evoluídas, os segmentos de raio e as brasas substituem parte das faíscas comuns dentro do orçamento anterior.
+
+## 0.9.22 — Afinidades elementais
+
+Sentinela, Escaravelho, Carcereiro e Guarda Rubra são vulneráveis ao raio e resistentes ao fogo. Mastim de Sal, Cantor Vazio, Asa Fendida e Tecelã do Eclipse têm a combinação inversa. A carga elemental acrescenta 5%, 15% ou 25% ao golpe carregado conforme a resistência, neutralidade ou fraqueza. A propagação varia em 25% para baixo ou para cima e os combos elementais variam em 20%. A projeção do Eco e o Abalo conservam seu dano físico.
+
+Um acerto válido renova ou substitui o efeito ativo. A resistência impede a aplicação daquele efeito. A queimadura causa três pulsos, um por segundo, de 4 de dano em alvos neutros ou 6 nos vulneráveis. Pode derrotar inimigos e gerar recompensas, sem somar golpes ao combo ou interferir em finalizações. A eletrificação impede novas preparações de ataque e esquivas e reduz em 35% a velocidade de aproximação por 2 s ou 2,5 s. Chefes preservam suas fases e ficam imunes a ambos os efeitos.
+
+Fora do modo fácil, um aliado por carga pode se afastar do inimigo mais próximo de Iram a partir de 0,7 s. A escolha considera a distância, a vulnerabilidade e o espaço disponível. O movimento não cancela avisos de ataque. As faíscas usam apenas espaços livres do lote de 120 partículas e são desativadas com movimento reduzido.

@@ -297,15 +297,15 @@ export class ElementPractice extends Game{
  constructor(round,demo,emit){
   super({stress:true,save:{marketClear:true},arsenal:new Arsenal({elos:2,hammer:2})})
   this.emit=(event,val)=>{
-   if(['fx','sound','move'].includes(event))emit?.(event,val)
+   if(['fx','sound','move','burn'].includes(event))emit?.(event,val)
   }
   this.demo=demo;this.tick=0;this.result=''
   this.skill={name:round?'Coroa de Fogo':'Fenda Azul',detail:'Segure o ataque pesado por 1,1 s e solte. Depois de acertar, use o pesado outra vez. As armas são emprestadas. Os desafios valem na campanha.'}
   this.marketClear=this.counter=false
   this.hammer=this.p.hammer=!!round
   this.p.s=57
-  this.spawn(0,0,58.7)
-  this.spawn(0,round?-3:.4,round?58:61.9)
+  this.spawn(round?0:1,0,58.7)
+  this.spawn(round?1:0,round?-3:.4,round?58:61.9)
   for(const f of this.foes)f.hp=f.max=600
  }
  instructions(device){
@@ -313,6 +313,7 @@ export class ElementPractice extends Game{
   if(this.result)return [this.result,this.demo?'Agora é sua vez':'Use a ação para trocar de arma']
   if(a?.follow)return ['Segundo golpe','Acerte o alvo']
   if(this.p.aftershock)return ['Toque em '+heavy+' de novo',this.skill.name]
+  if(a?.charge&&!a.infused)return ['Continue segurando '+heavy,this.hammer?'A sentinela resiste ao fogo':'A sentinela é fraca a raio']
   if(a?.infused)return a.released?['Espere o impacto','Prepare o segundo golpe']:['Solte '+heavy+' agora','Carga elemental pronta']
   return ['Segure '+heavy+' por 1,1 s',this.hammer?'Martelo II · Fogo':'Elos II · Raio']
  }
@@ -321,8 +322,8 @@ export class ElementPractice extends Game{
   const i=++this.tick
   if(this.demo)input={heavy:i>=24&&i<104,press:{heavy:i===24||i===157}}
   this.hero(dt,{heavy:input.heavy,press:{heavy:input.press?.heavy}})
+  if(this.p.action?.connected)this.result='Combo concluído'
   for(const f of this.foes){
-   if(f.hp<f.max&&this.p.action?.follow)this.result='Combo concluído'
    f.hp=f.max;f.flash=Math.max(0,f.flash-dt)
    if(!f.air&&f.mode==='stun'&&(f.t-=dt)<=0)f.mode='walk'
   }

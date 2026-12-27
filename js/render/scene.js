@@ -1092,6 +1092,34 @@ export class View {
   }
  }
  }
+ // Só usa espaços ociosos do lote. A coleta e os impactos têm prioridade.
+ statusSparks(slot,f,dt){
+  if(this.reduced||!f?.status){slot.sparkDelay=0;return}
+  const lite=this.low||this.renderer.software
+  slot.sparkDelay=(slot.sparkDelay||0)-dt
+  if(slot.sparkDelay>0)return
+  const burning=f.status.fire,side=slot.side=slot.side===1?-1:1
+  slot.sparkDelay=lite?.46:burning?.22:.34
+  const n=burning?(lite?1:2):3
+  for(let i=0;i<n;i++){
+   const v=this.particles[this.pt%this.particles.length]
+   if(v.life>0)return
+   this.pt++
+   v.collect=v.debris=v.rebound=false
+   v.streak=true;v.curl=v.bolt=0
+   const base=(f.y||0)+(f.kind===5?.68:.3)
+   if(burning){
+    v.m.position.set(f.x+side*(i?-.36:.32),base,-f.s+.28)
+    v.life=.38;v.m.material=i?fire:angry
+    v.vx=side*(i?-.32:.46);v.vz=.21;v.vy=2.6+i;v.gravity=2
+   }else{
+    const tilt=i===1?-1:1
+    v.m.position.set(f.x+side*.47,base+.22+i*.36,-f.s+.25)
+    v.life=.17;v.bolt=.32;v.m.material=i===1?bright:lightning
+    v.m.quaternion.setFromUnitVectors(up,this.spray.set(.32*side*tilt,.36,0).normalize())
+   }
+  }
+ }
  fx(info){
  const {kind,k,other}=info
  if(kind==='arc'||kind==='ember'){
@@ -1463,6 +1491,7 @@ export class View {
  this.target.visible=!!dest&&g.stage!==0;if(dest)this.target.position.set(dest.x,(g.garden&&dest.x!==0?1.93:dest===weight?1.69:dest===altar?3.24:dest===west||dest===east?2.62:.43)+.17*sin(t*3.5),-dest.s)
  this.foes.forEach((o,i)=>{
  let f=g.foes[i];if(f?.hp<=0)f=null
+ this.statusSparks(o,f,dt)
  o.man.show(f&&!f.kind?f:null,t);o.shield.show(f&&f.kind===1?f:null,t)
  o.warn.visible=o.big.visible=false
  if(f&&f.kind<2&&f.mode==='warn'){let m=f.kind?o.big:o.warn;m.visible=true;m.rotation.y=-f.dir;m.position.set(f.x,.049,-f.s);m.children[0].material.opacity=.23+.2*(1-f.t/f.period)}

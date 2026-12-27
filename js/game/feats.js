@@ -90,13 +90,15 @@ export class Records{
   }else if(type==='dodge'){
    t.dodges++
    t.dodgeBest=Math.max(t.dodgeBest,++run.dodges)
-  }else if(type==='hit'){
-   t.hits++
-   if(hit.echo)t.echo++
-   else t.combo=Math.max(t.combo,g.p.n||0)
-   if(hit.kill){
+  }else if(type==='hit'||type==='burnKill'){
+   if(type==='hit'){
+    t.hits++
+    if(hit.echo)t.echo++
+    else t.combo=Math.max(t.combo,g.p.n||0)
+   }
+   if(type==='burnKill'||hit.kill){
     t.kills++
-    if(hit.finish){
+    if(hit?.finish){
      t.finishes++
      t.finishBest=Math.max(t.finishBest,++run.finishes)
     }

@@ -241,3 +241,15 @@
 #combat #follow.arcCombo{color:#a0ddff;background:linear-gradient(90deg,transparent,#062a49e8)}
 #combat #follow.fireCombo{color:#ffbf7e;background:linear-gradient(90deg,transparent,#47230fed)}
 .elementPractice #move,.elementPractice #abilities button:not(.heavy){display:none}
+
+/* O aviso de ataque e a indicação de finalização mantêm a prioridade. */
+.foe[data-effect=shock]{--mark:#94e5ff}
+.foe[data-effect=flame]{--mark:#ffb579}
+.foe[data-effect=resist]{--mark:#e7d9b5}
+.foe[data-effect]:not([data-effect=""]) em{
+ color:var(--mark);background:#071622ed;padding:1px 6px;border-bottom:1px solid;
+ font-size:clamp(11px,1vw,14px);bottom:8px;line-height:1.25
+}
+.foe i{position:absolute;left:0;top:calc(100% + 2px);width:100%;height:2px;transform-origin:left;background:#79e4ff}
+.foe i.flame{background:#ff9d50}
+#impacts .burn{color:#ffad62;font:700 clamp(14px,1.4vw,19px) Jost}
