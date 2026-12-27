@@ -1062,3 +1062,22 @@ test('Elites reaproveitam os avisos entre ataques e limpam o anel ao sair',async
   v.reset()
  }
 })
+
+test('Runas mudam a cor e mantêm a quantidade de partículas',async()=>{
+ const View=await loadView(),v=new View({replaceChildren(){}})
+ for(const [kind,ids] of [['arc',['storm','tide']],['ember',['coal','dawn']]]){
+  const colors=new Set(),counts=new Set()
+  for(const rune of ['',...ids]){
+   v.reset()
+   const first=v.pt%v.particles.length
+   v.fx({kind,rune,x:1,y:0,s:5,k:1,other:{x:0,y:0,s:6,radius:4}})
+   colors.add(v.particles[first].m.material.color.getHex())
+   counts.add(v.particles.filter(o=>o.life>0).length)
+  }
+  assert.equal(colors.size,3)
+  assert.equal(counts.size,1)
+ }
+ v.reset();v.reduced=true
+ v.fx({kind:'ember',rune:'coal',x:0,y:0,s:3,k:1,other:{radius:5}})
+ assert.ok(v.particles.every(o=>o.life<=0))
+})

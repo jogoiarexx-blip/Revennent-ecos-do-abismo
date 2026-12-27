@@ -780,7 +780,7 @@ Estado nesta versão: direção visual escrita concluída; concept art ilustrada
 
 ### Estado e evidência exigida
 
-**Estado em 0.9.24** — Campanha implementada em formato compacto e coberta por testes de simulação. A validação humana e a medição no hardware de referência permanecem pendentes. Os critérios abaixo são metas de aprovação.
+**Estado em 0.9.25** — Campanha implementada em formato compacto e coberta por testes de simulação. A validação humana e a medição no hardware de referência permanecem pendentes. Os critérios abaixo são metas de aprovação.
 
 O protótipo de CP03 terá 15–20 minutos, o trecho inicial do porto, dois inimigos, Elos, Elo de Atração, Retorno do Eco, um puzzle, uma arena de stress separada e Vigia simplificado. A validação do chefe completo de três fases ocorrerá antes de CP05. A arena de stress é ferramenta de teste e não aumenta a contagem de arenas da campanha.
 
@@ -895,3 +895,7 @@ As nove fichas de inimigos comuns ficam no painel de Conquistas. A primeira derr
 ## 0.9.24 — Elites do Abismo
 
 Os trechos 4, 9 e 18 promovem um guarda, um cantor e uma sentinela, respectivamente, mantendo o tamanho dos grupos. Cada elite ganha 25% de vida com arredondamento e alterna preparações especiais e comuns. O Corte longo alcança 3,65 m após 1,16 s. O Canto triplo lança três projéteis com separação de 0,34 radiano após 1,48 s. A Onda de vidro cobre 3,8 m ao redor da sentinela após 1,54 s e pode ser evitada com salto a partir de 0,72 m de altura. A primeira derrota concede um troféu persistente no arsenal e 25, 30 ou 35 Ecos adicionais, inclusive por queimadura.
+
+## 0.9.25 — Runas das armas
+
+Cada arma possui um encaixe a partir do nível II. Tormenta prolonga a eletrificação em 0,6 s e Carvão Vivo soma 2 de dano em cada um dos três pulsos de queimadura. As alternativas de alcance custam 35 Ecos cada. Maré Alta amplia cada salto de 4,5 para 5,7 m e Aurora amplia o raio da Brasa Sísmica para 5,3 ou 6,2 m conforme o nível. A compra grava a chave de desbloqueio, o saldo e a seleção juntos. O arsenal anterior inicia com os encaixes vazios. As cores das runas reutilizam as partículas elementais e respeitam o movimento reduzido.

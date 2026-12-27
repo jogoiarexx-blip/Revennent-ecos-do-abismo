@@ -56,6 +56,7 @@ import {finishFocus,finishRate} from './game/motion.js'
 import {timeScale} from './game/reflex.js'
 import {ElementPractice,ReflexPractice,Practice,FinishPractice,ComboPractice} from './game/practice.js'
 import {element} from './game/elements.js'
+import {runes,runeState,setRune} from './game/runes.js'
 import {paths,skillPlan} from './game/skills.js'
 import {Heart,validHeart} from './game/heart.js'
 import {Fortress,validFortress} from './game/fortress.js'
@@ -303,7 +304,7 @@ function controls(back,tab=config.touch?'touch':'pc'){
  labels.splice(-1,0,'Habilidades')
  keys.splice(-1,0,touch?'Arsenal → Habilidades':pad?'Menu → Habilidades':'H')
  let next=touch?'pad':pad?'pc':'touch'
- panel('COMO JOGAR',touch?'Tela de toque':pad?'Controle':'Teclado e mouse','<div class="list">'+labels.map((l,i)=>'<div class="row"><span>'+l+'</span><span>'+keys[i]+'</span></div>').join('')+'</div><p>Os vasos com losango se quebram com um golpe. Nas caixas, use dois leves ou um pesado. Os Ecos vão direto para o arsenal. Grave dois segundos e um golpe com o Eco. Repita o comando para projetá-lo. Finalize inimigos feridos de perto. Com a barra cheia, a Fúria dá 35% de dano extra por 8 s ou 10 s após a melhoria. Segure o pesado por 0,7 s e solte para dar 50% a mais de dano. Com Elos ou Martelo a partir do nível II, segure por 1,1 s e solte para ativar raio ou fogo. Durante a carga, observe as fraquezas sobre os inimigos. O raio impede novos ataques por até 2,5 s. O fogo causa dano por 3 s. Depois de acertar, toque no pesado outra vez para usar a Fenda Azul ou a Coroa de Fogo. Resgate os prêmios em Conquistas, na aba Combate. Com o Martelo equipado, use dois leves e segure o pesado para carregar o raio dos Elos. Leve e pesado lançam inimigos comuns. No ar, use leve e depois pesado para derrubar. Dois leves e um pesado fazem a Maré circular. Use um leve no salto para o Corte aéreo ou após aparar para a Resposta do Eco. Esquive pouco antes do impacto e use o leve para a Presa da maré ou o pesado para o Redemoinho.</p>',[['Voltar',back],[touch?'Ver controle':pad?'Ver teclado':'Ver toque',()=>controls(back,next)]],back,'controls')
+ panel('COMO JOGAR',touch?'Tela de toque':pad?'Controle':'Teclado e mouse','<div class="list">'+labels.map((l,i)=>'<div class="row"><span>'+l+'</span><span>'+keys[i]+'</span></div>').join('')+'</div><p>Os vasos com losango se quebram com um golpe. Nas caixas, use dois leves ou um pesado. Os Ecos vão direto para o arsenal. Grave dois segundos e um golpe com o Eco. Repita o comando para projetá-lo. Finalize inimigos feridos de perto. Com a barra cheia, a Fúria dá 35% de dano extra por 8 s ou 10 s após a melhoria. Segure o pesado por 0,7 s e solte para dar 50% a mais de dano. Com Elos ou Martelo a partir do nível II, segure por 1,1 s e solte para ativar raio ou fogo. Durante a carga, observe as fraquezas sobre os inimigos. O raio impede novos ataques por até 2,5 s sem runas. O fogo causa dano por 3 s. Em Arsenal → Runas, equipe uma runa por arma a partir do nível II. Depois de acertar, toque no pesado outra vez para usar a Fenda Azul ou a Coroa de Fogo. Resgate os prêmios em Conquistas, na aba Combate. Com o Martelo equipado, use dois leves e segure o pesado para carregar o raio dos Elos. Leve e pesado lançam inimigos comuns. No ar, use leve e depois pesado para derrubar. Dois leves e um pesado fazem a Maré circular. Use um leve no salto para o Corte aéreo ou após aparar para a Resposta do Eco. Esquive pouco antes do impacto e use o leve para a Presa da maré ou o pesado para o Redemoinho.</p>',[['Voltar',back],[touch?'Ver controle':pad?'Ver teclado':'Ver toque',()=>controls(back,next)]],back,'controls')
 }
 // Guarde a partida inteira, inclusive combates e enigmas em andamento.
 let lesson=null
@@ -1035,7 +1036,7 @@ function inventory(back,tab=0,sel=0,msg='',ownedOnly=false,trial=''){
  const row=(ico,title,text,cost)=>'<i>'+icon(ico)+'</i><span><b>'+title+'</b><em>'+text+'</em></span><strong>'+cost+'</strong>'
  const exit=button('leave','‹ &nbsp; Voltar',close)
  const rotate=button('turn',icon('turn')+' Girar Iram',()=>{portraitYaw+=Math.PI*.5;portraitAt=0})
- const tabs=['Forja','Inventário','Exploração','Habilidades'].map((name,i)=>button('tab',name,index=>inventory(back,i,index),'aria-pressed="'+(i===tab)+'"')).join('')
+ const tabs=['Forja','Inventário','Exploração','Habilidades','Runas'].map((name,i)=>button('tab',name,index=>inventory(back,i,index),'aria-pressed="'+(i===tab)+'"')).join('')
  let list='',hint=''
  const icons={hammer:'heavy',elos:'sigil',rage:'rageRune',ash:'ashRune'}
  if(tab===0){
@@ -1069,6 +1070,33 @@ function inventory(back,tab=0,sel=0,msg='',ownedOnly=false,trial=''){
     if(ready)return review(f,idx)
     inventory(back,tab,idx,lock||(!plan&&power?power.name+' · '+power.detail+'. Segure o pesado por 1,1 s.':!plan?'Nível máximo alcançado.':'Faltam '+(-plan.balance)+' fragmentos.'))
    })
+  }
+ }else if(tab===4){
+  hint='Uma runa por arma de nível II ou superior. Selecione a runa equipada para removê-la.'
+  for(const r of runes){
+   const weapon=r.weapon==='elos'?'Elos':'Martelo',state=runeState(a,r)
+   const status={locked:weapon+' II',active:'Remover',owned:'Equipar',buy:icon('fragment')+r.cost,short:icon('fragment')+r.cost}
+   const name=r.name+' <small class="rank">'+weapon+'</small>'
+   list+=button('gearRow rune '+(state==='active'?'worn':state==='buy'?'ready':''),
+    row(icons[r.weapon],name,r.detail,status[state]),idx=>{
+     const scroll=pane.querySelector('.armBody').scrollTop
+     const restore=text=>{
+      inventory(back,tab,idx,text)
+      pane.querySelector('.armBody').scrollTop=scroll
+     }
+     if(state==='locked')return restore('Evolua '+weapon+' até o nível II na Forja.')
+     if(state==='short')return restore('Faltam '+(r.cost-a.coins)+' Ecos para liberar '+r.name+'.')
+     const equip=()=>{
+      if(!setRune(a,r.id,state==='buy'))return restore('Confira o saldo e a arma.')
+      sound(state==='buy'?'gold':'select')
+      restore(r.name+(state==='active'?' removida.':' equipada '+(r.weapon==='elos'?'nos Elos.':'no Martelo.')))
+     }
+     if(state!=='buy')return equip()
+     const cancel=()=>restore('')
+     panel('RUNAS · '+weapon,r.name,'<p>'+r.detail+'. A compra é permanente. Trocas são gratuitas.</p>'+
+      '<div class="compare"><div><span>Saldo após a compra</span><b>'+(a.coins-r.cost)+' Ecos</b></div></div>',
+      [['Cancelar',cancel],['Comprar e equipar por '+r.cost,equip]],cancel,'review')
+    },'style="--rune:'+r.color+'" aria-pressed="'+(state==='active')+'"')
   }
  }else if(tab===3){
   hint='Escolha uma habilidade para ver o efeito e o custo. Aprenda de cima para baixo.'
@@ -1156,7 +1184,7 @@ function inventory(back,tab=0,sel=0,msg='',ownedOnly=false,trial=''){
    list+='<div class="gearRow compact">'+row('blade',gear[k].name,v,a.owned.has(k)?'Obtido':'—')+'</div>'
  }
  const stats=tab===3?'<div class="armStats"><span>'+icon('sigil')+a.skills.size+' / 9 aprendidas</span><span>'+icon('fragment')+'Saldo compartilhado com a Forja</span></div>':'<div class="armStats"><span>'+icon('blade')+'Elos '+Math.round(a.damage*100)+'%</span><span>'+icon('hook')+a.chain+' golpes</span><span>'+icon('rageRune')+a.seconds+' s de Fúria</span></div>'
- const title='<div class="armTitle"><div><small>ECOS DO ABISMO &nbsp; · &nbsp; V0.9.24</small><h2>'+(tab===3?'Habilidades':'Arsenal')+'</h2></div><div class="wallet">'+icon('fragment')+'<div>'+a.coins+'<em>Fragmentos de Eco</em></div></div></div>'
+ const title='<div class="armTitle"><div><small>ECOS DO ABISMO &nbsp; · &nbsp; V0.9.25</small><h2>'+(tab===3?'Habilidades':'Arsenal')+'</h2></div><div class="wallet">'+icon('fragment')+'<div>'+a.coins+'<em>Fragmentos de Eco</em></div></div></div>'
  const body='<div class="portraitControls">'+exit+rotate+'</div><div class="armSheet">'+title+stats+'<div class="armTabs">'+tabs+'</div><div class="armBody">'+list+'</div><div role="status" class="armHint '+(msg?'response':'')+'">'+(arsenalFailed?'O navegador bloqueou a gravação. Progresso apenas nesta sessão.':msg||hint)+'</div></div>'
  app.classList.add('armory')
  panel('','','',[],close,'arsenal')
@@ -1164,6 +1192,6 @@ function inventory(back,tab=0,sel=0,msg='',ownedOnly=false,trial=''){
  let all=[...pane.querySelectorAll('button')]
  all.forEach((b,i)=>b.onclick=()=>{begin();sound('select');actions[i]()})
  menu(pane,[],sel||tab+2,all)
- if(sel>=6)pane.querySelector('.armBody').scrollTop=prev
+ if(sel>=7)pane.querySelector('.armBody').scrollTop=prev
  portraitAt=0;view.portrait(preview||a,performance.now(),portraitYaw,game.hammer)
 }

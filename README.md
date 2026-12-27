@@ -1,10 +1,23 @@
 # Revennent • Ecos do Abismo
 
-Jogo de ação 3D em Three.js. A versão 0.9.24 inclui o Porto de Namar, os Jardins Funerários, as Forjas do Abismo, o Arquivo Inferior, a Fortaleza do Abismo e o Coração do Abismo. Iram pode gravar dois segundos de movimento e um golpe para projetar um Eco, ativar mecanismos e atacar junto com ele.
+Jogo de ação 3D em Three.js. A versão 0.9.25 inclui o Porto de Namar, os Jardins Funerários, as Forjas do Abismo, o Arquivo Inferior, a Fortaleza do Abismo e o Coração do Abismo. Iram pode gravar dois segundos de movimento e um golpe para projetar um Eco, ativar mecanismos e atacar junto com ele.
 
 [Leia o GDD completo, versão 1.2](docs/GDD-Ecos-do-Abismo.md). O documento descreve a campanha planejada. O protótipo condensa os seis capítulos em percursos curtos. Os tempos de campanha do GDD são metas de produção.
 
 [Jogar no GitHub Pages](https://jogoiarexx-blip.github.io/Revennent-ecos-do-abismo/)
+
+## 0.9.25 — Runas das armas
+
+Na campanha, abra **Pausa → Arsenal → Runas** ou pressione **I** e selecione **Runas**. Evolua a arma ao nível II na Forja para liberar o encaixe. Os Elos e o Martelo podem usar uma runa cada. Selecione a runa ativa para removê-la. Após a compra, você pode trocar de runa quantas vezes quiser sem gastar mais Ecos.
+
+| Arma | Runa | Bônus | Custo |
+| --- | --- | --- | ---: |
+| Elos | Tormenta | +0,6 s de eletrificação | Grátis |
+| Elos | Maré Alta | +1,2 m em cada salto do raio | 35 Ecos |
+| Martelo | Carvão Vivo | +2 de dano por segundo de queimadura | Grátis |
+| Martelo | Aurora | +1 m no raio da Brasa Sísmica | 35 Ecos |
+
+Segure o ataque pesado por 1,1 s e solte. Use Maré Alta e Aurora contra grupos dispersos ou Tormenta e Carvão Vivo contra alvos vulneráveis. Se trocar durante a carga, vale a runa equipada no impacto. Chefes e alvos resistentes mantêm suas imunidades aos efeitos prolongados.
 
 ## 0.9.24 — Elites do Abismo
 

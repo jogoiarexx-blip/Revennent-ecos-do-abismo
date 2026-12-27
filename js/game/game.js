@@ -79,7 +79,11 @@ export class Game{
   this.foes[0].wait=1.25
  }
  spawn(kind,x,s){let hp=[66,124,84,76][kind];this.foes.push({...base(x,s),hp,max:hp,kind,dir:PI,mode:'walk',t:0,wait:this.foes.length*.39+.45,ix:this.foes.length})}
- pulse(kind,a,k=1,other){this.emit('fx',{kind,x:a.x,s:a.s,y:a.y||0,k,other})}
+ pulse(kind,a,k=1,other){
+ const fx={kind,x:a.x,s:a.s,y:a.y||0,k,other}
+ if(kind==='arc'||kind==='ember')fx.rune=this.arsenal.runes?.[kind==='arc'?'elos':'hammer']
+ this.emit('fx',fx)
+ }
  visitStep(dt,input){
   this.time+=dt;this.elapsed+=dt
   this.hero(dt,input)
@@ -474,7 +478,7 @@ export class Game{
   p.action.damage*=p.action.move==='riposte'?1.30:1.25
  if(heavy&&p.y===0&&input.heavy&&(!p.action.move||p.action.move==='sweep'&&this.arsenal.elos>=2)){
   const id=p.action.hammer?'hammer':'elos'
-  Object.assign(p.action,{canCharge:true,held:0,element:element(id,this.arsenal[id])})
+  Object.assign(p.action,{canCharge:true,held:0,element:element(id,this.arsenal[id],this.arsenal.runes?.[id])})
  }
  this.queue={};this.emit('sound',p.action.type==='heavy'?'heavy':'light')
  }

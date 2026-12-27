@@ -19,9 +19,10 @@ export function inflict(g,f,fire){
  if(f.hp<=0||f===g.boss||f.phase)return
  const strength=affinity(f,fire)
  if(strength<0)return
- const duration=fire?3:strength?2.5:2
+ const rune=g.arsenal?.runes?.[fire?'hammer':'elos']
+ const duration=fire?3:(strength?2.5:2)+(rune==='storm'?.6:0)
  // A última aplicação válida renova ou substitui o efeito, sem empilhar.
- f.status={fire,duration,left:duration,ticks:0,damage:strength?6:4}
+ f.status={fire,duration,left:duration,ticks:0,damage:(strength?6:4)+(rune==='coal'?2:0)}
  if(!fire)f.evadeTime=0
 }
 

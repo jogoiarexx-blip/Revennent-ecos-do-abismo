@@ -125,3 +125,12 @@
 
 #pane .imbue{margin:.55em auto;color:#dceee9;font-size:clamp(13px,1.75vh,17px);line-height:1.4}
 .imbue b{color:var(--gold)}
+
+.armSheet .armTabs{gap:0}
+.armSheet .armTabs .tab{font-size:clamp(11px,1.1vw,17px);padding-inline:.1em}
+.gearRow.rune i,.gearRow.rune.worn b{color:var(--rune)}
+.gearRow.rune.worn{box-shadow:inset 3px 0 var(--rune)}
+@media(max-width:580px){
+ .armSheet .armTabs{flex-wrap:wrap}
+ .armSheet .armTabs .tab{flex-basis:31%;font-size:12px}
+}

@@ -367,6 +367,7 @@ const eliteCoats=[0xffab58,0x72cafe,,0x51f6bc].map(color=>{
  coat.emissive.setHex(color).multiplyScalar(.19)
  return coat
 })
+const runeGlow={storm:flat(0xbe9bff),tide:flat(0x59efca),coal:flat(0xff4762),dawn:flat(0xffdf75)}
 const avCache={}
 // Fita reutilizada por cada Elo. A largura diminui até o ponto mais antigo.
 function ribbon(root,color,opacity){
@@ -1131,7 +1132,7 @@ export class View {
  if(kind==='arc'||kind==='ember'){
   if(this.reduced)return
   const lite=this.low||this.renderer.software,arc=kind==='arc'
-  const n=elementCount(!arc,lite)
+  const n=elementCount(!arc,lite),tint=runeGlow[info.rune]
   let x=other.x,y=(other.y||0)+1,z=-other.s
   for(let i=1;i<=n;i++){
    const v=this.particles[this.pt++%this.particles.length]
@@ -1144,13 +1145,13 @@ export class View {
     const d=this.spray.set(X-x,Y-y,Z-z)
     v.life=.21;v.bolt=Math.max(.01,d.length()*.61)
     v.m.position.set((x+X)/2,(y+Y)/2,(z+Z)/2)
-    v.m.material=i%2?lightning:bright
+    v.m.material=i%2?(tint||lightning):bright
     v.m.quaternion.setFromUnitVectors(up,d.normalize())
     x=X;y=Y;z=Z
    }else{
     const a=i*tau/n,speed=other.radius/.38
     v.m.position.set(info.x,.14,-info.s)
-    v.m.material=i%2?angry:fire
+    v.m.material=i%2?(tint||angry):fire
     v.life=.4;v.vx=cos(a)*speed;v.vz=sin(a)*speed;v.vy=3+i%3*.6;v.gravity=16
    }
   }

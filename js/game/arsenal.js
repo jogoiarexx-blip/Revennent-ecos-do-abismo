@@ -1,3 +1,4 @@
+import {restoreRunes} from './runes.js'
 import {collection,memories,seals} from './memories.js'
 import {restoreSkills,skillPlan} from './skills.js'
 // O arsenal pertence ao jogador, enquanto cada capítulo guarda o próprio percurso.
@@ -38,6 +39,7 @@ export class Arsenal{
   this.armor='';this.charm=''
   for(let k of this.owned)if(save[gear[k].slot]===k)this[gear[k].slot]=k
   for(let f of forge)this[f.id]=Number.isInteger(save[f.id])?Math.max(1,Math.min(f.cost.length+1,save[f.id])):1
+  this.runes=restoreRunes(this,save.runes)
  }
  // Os jogos anteriores já registravam quais arenas estavam livres.
  restorePortions(port,garden){
@@ -71,7 +73,7 @@ export class Arsenal{
  }
  save(){
   const {coins,armor,charm,elos,rage,ash,hammer}=this
-  return {coins,armor,charm,elos,rage,ash,hammer,skills:[...this.skills],claims:[...this.claims],owned:[...this.owned]}
+  return {coins,armor,charm,elos,rage,ash,hammer,runes:{...this.runes},skills:[...this.skills],claims:[...this.claims],owned:[...this.owned]}
  }
  credit(key,n,id){
   if(this.claims.has(key))return false

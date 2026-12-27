@@ -11,13 +11,23 @@ const powers={
   detail:'Fogo em um raio de '+radius.toFixed(1).replace('.',',')+' m'
  }))]
 }
-export const element=(id,level)=>powers[id]?.[level]||null
+// Perfis compartilhados. Trocar a runa não altera os atributos da arma base.
+const ranges={
+ elos:powers.elos.map(e=>e&&({...e,radius:e.radius+1.2})),
+ hammer:powers.hammer.map(e=>e&&({...e,radius:e.radius+1}))
+}
+export function element(id,level,rune){
+ const extended=id==='elos'&&rune==='tide'||id==='hammer'&&rune==='dawn'
+ return (extended?ranges:powers)[id]?.[level]||null
+}
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.s-b.s)
 
 // Só um acerto direto inicia o efeito. O Abalo pode atingir outros alvos
 // no mesmo golpe e também os retira da lista de candidatos.
 export function elementalStrike(g,a){
- const p=g.p,e=a.element
+ const p=g.p,id=a.hammer?'hammer':'elos'
+ // Alcance e efeito usam a mesma configuração, mesmo se a pausa ocorrer durante a carga.
+ const e=element(id,g.arsenal[id],g.arsenal.runes?.[id])||a.element
  a.contacts=new Set()
  g.strike(p,a.type,a.damage)
  const hit=a.contacts
