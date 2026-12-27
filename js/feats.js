@@ -3,7 +3,8 @@ import {feats} from './game/feats.js'
 const icon=id=>'<svg aria-hidden="true"><use href="#'+id+'"/></svg>'
 const metrics=[
  ['kills','Inimigos derrotados'],['hits','Acertos com dano'],['echo','Acertos do Eco'],['finishes','Finalizações'],
- ['parries','Aparos perfeitos'],['dodges','Esquivas perfeitas'],['combo','Maior combo'],['rush','Abates em 12 segundos'],
+ ['parries','Aparos perfeitos'],['dodges','Esquivas perfeitas'],['thrusts','Estocadas de raio'],['wheels','Giros de fogo'],
+ ['finishBest','Finalizações em um trecho'],['combo','Maior combo'],['rush','Abates em 12 segundos'],
  ['parryBest','Aparos em um trecho'],['dodgeBest','Esquivas em um trecho']
 ]
 function statistics(r){
@@ -26,8 +27,8 @@ export function featSheet(r,tab,pin,message){
   return '<button data-tab="'+i+'" aria-pressed="'+(tab===i)+'">'+name+(n?' · '+n:'')+'</button>'
  }).join('')
  const content=tab===2?statistics(r):'<div class="medals">'+feats.filter(f=>f.tab===tab).map(f=>tile(r,f,pin)).join('')+'</div>'
- const tip=tab===2?'Combate na campanha desde a v0.9.6 · Os quatro últimos valores são recordes.':
-  tab===1?'Os desafios valem na campanha. A contagem por trecho recomeça ao reiniciar.':
+ const tip=tab===2?'Combate na campanha desde a v0.9.6 · Os cinco últimos valores são recordes.':
+  tab===1?'Na campanha, segure o pesado por 1,1 s e solte. Após acertar, toque no pesado de novo. Cada prêmio vale uma vez.':
   'Escolha uma conquista para acompanhar durante a jornada. Cada prêmio pode ser resgatado uma vez.'
  return '<div class="ledger"><header><div class="laurel" style="--earned:'+360*earned/feats.length+'deg">'+icon('sigil')+'</div>'+
   '<div><small>'+earned+' DE '+feats.length+' CONCLUÍDAS</small><h2>Conquistas</h2></div>'+

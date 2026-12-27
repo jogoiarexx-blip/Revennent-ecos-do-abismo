@@ -780,7 +780,7 @@ Estado nesta versão: direção visual escrita concluída; concept art ilustrada
 
 ### Estado e evidência exigida
 
-**Estado em 0.9.20** — Campanha implementada em formato compacto e coberta por testes de simulação. A validação humana e a medição no hardware de referência permanecem pendentes. Os critérios abaixo são metas de aprovação.
+**Estado em 0.9.21** — Campanha implementada em formato compacto e coberta por testes de simulação. A validação humana e a medição no hardware de referência permanecem pendentes. Os critérios abaixo são metas de aprovação.
 
 O protótipo de CP03 terá 15–20 minutos, o trecho inicial do porto, dois inimigos, Elos, Elo de Atração, Retorno do Eco, um puzzle, uma arena de stress separada e Vigia simplificado. A validação do chefe completo de três fases ocorrerá antes de CP05. A arena de stress é ferramenta de teste e não aumenta a contagem de arenas da campanha.
 
@@ -871,3 +871,11 @@ A Forja libera a carga elemental ao evoluir cada arma ao nível II. A carga norm
 O Arco da Tempestade percorre até 1, 2 ou 3 alvos extras em saltos de até 4,5 m, com 18, 24 ou 30 de dano por salto. A Brasa Sísmica causa 26 ou 36 de dano em 4,3 ou 5,2 m do impacto. Os efeitos secundários exigem um acerto direto e excluem chefes e vítimas já atingidas pelo golpe ou pelo Abalo. O jogador pode carregar os Elos mesmo após obter o Martelo usando a Maré circular.
 
 O desenho reutiliza as 120 partículas e os anéis dos impactos. O perfil Leve e o renderizador por software usam 4 segmentos por raio e 10 brasas por erupção. Com movimento reduzido, o aviso textual continua ativo sem esses efeitos.
+
+## 0.9.21 — Combos e finalizações
+
+Um impacto elemental direto abre uma janela de 1,6 s para um novo toque no ataque pesado. Os Elos executam a Fenda Azul, uma estocada de 6,1 m. O Martelo prepara a Coroa de Fogo, um giro dos Elos de 4,4 m. Dano recebido, salto, esquiva, troca de trecho ou outro ataque encerram a oportunidade. O segundo golpe só pontua uma vez, mesmo com vários alvos. O treino empresta ambas as armas e mostra os dois combos com os comandos da campanha.
+
+O painel de combate permite acompanhar e resgatar Dois vereditos (25 Ecos), Fenda Azul (35) e Coroa de Fogo (40). Cada resgate grava a chave do desafio e o novo saldo em conjunto.
+
+A câmera acompanha o tipo de finalização e a simulação mantém passos fixos de 1/60 s. A velocidade mínima é 44% no impacto. O enquadramento especial fica inativo contra chefes e com movimento reduzido. Nas finalizações com armas evoluídas, os segmentos de raio e as brasas substituem parte das faíscas comuns dentro do orçamento anterior.

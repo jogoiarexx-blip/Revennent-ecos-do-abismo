@@ -1,10 +1,24 @@
 # Revennent • Ecos do Abismo
 
-Jogo de ação 3D em Three.js. A versão 0.9.20 inclui o Porto de Namar, os Jardins Funerários, as Forjas do Abismo, o Arquivo Inferior, a Fortaleza do Abismo e o Coração do Abismo. Iram pode gravar dois segundos de movimento e um golpe para projetar um Eco, ativar mecanismos e atacar junto com ele.
+Jogo de ação 3D em Three.js. A versão 0.9.21 inclui o Porto de Namar, os Jardins Funerários, as Forjas do Abismo, o Arquivo Inferior, a Fortaleza do Abismo e o Coração do Abismo. Iram pode gravar dois segundos de movimento e um golpe para projetar um Eco, ativar mecanismos e atacar junto com ele.
 
 [Leia o GDD completo, versão 1.2](docs/GDD-Ecos-do-Abismo.md). O documento descreve a campanha planejada. O protótipo condensa os seis capítulos em percursos curtos. Os tempos de campanha do GDD são metas de produção.
 
 [Jogar no GitHub Pages](https://jogoiarexx-blip.github.io/Revennent-ecos-do-abismo/)
+
+## 0.9.21 — Combos e finalizações
+
+Em **Pausa → Treinar elementos**, experimente os Elos II e o Martelo II com armas emprestadas. Segure o pesado por 1,1 s, solte e acerte o alvo. Quando aparecer o nome do combo, toque no pesado outra vez. A janela dura 1,6 s a partir do primeiro impacto. O treino aceita teclado, controle e toque. Use a ação para trocar de arma após completar o combo.
+
+Na campanha, abra **Conquistas → Combate** para acompanhar e resgatar os três novos desafios.
+
+| Desafio | Objetivo | Ecos |
+| --- | --- | ---: |
+| Dois vereditos | Faça duas finalizações no mesmo trecho. | 25 |
+| Fenda Azul | Acerte a estocada que sucede o raio dos Elos. | 35 |
+| Coroa de Fogo | Acerte o giro que sucede a brasa do Martelo. | 40 |
+
+As quatro finalizações têm enquadramentos próprios e uma breve desaceleração no impacto. Com o tremor da câmera desligado, a câmera e a velocidade permanecem normais. O treino e a demonstração preservam o saldo, as armas e as conquistas da campanha.
 
 ## 0.9.20 — Armas elementais
 
@@ -79,12 +93,12 @@ Em Opções → Configurar teclado, escolha uma ação e a nova tecla. Esc cance
 - `vendor/three/` contém o Three.js local. As licenças ficam em `licenses/`.
 - `tests/` reúne os testes, incluindo a verificação dos caminhos relativos do Pages.
 
-## Conquistas e desafios na versão 0.9.6
+## Conquistas e desafios
 
 Abra **Conquistas** no menu inicial, na pausa ou nos resultados da campanha. No teclado, **G** abre ou fecha o painel e as setas laterais alternam entre Jornada, Combate e Estatísticas. No celular, toque no cartão da meta.
 
 - **Acompanhar** fixa uma meta na tela. O painel exibe a melhor marca e o indicador durante a partida acompanha a tentativa atual.
-- **Resgatar** adiciona o prêmio ao arsenal. As 12 conquistas rendem até 430 Ecos. O saldo e o registro do resgate são salvos juntos, uma vez por conquista.
+- **Resgatar** adiciona o prêmio ao arsenal. As 15 conquistas rendem até 530 Ecos. O saldo e o registro do resgate são salvos juntos, uma vez por conquista.
 - **Jornada** reconhece os objetos quebrados, baús, habilidades e chefes registrados no arsenal, inclusive de partidas anteriores.
 - **Combate** registra combos, aparos, esquivas perfeitas, acertos do Eco, finalizações e abates em até 12 segundos. Os desafios por trecho recomeçam ao mudar de trecho ou reiniciar a tentativa.
 - **Estatísticas** reúne os resultados de combate da campanha desde a versão 0.9.6. Treinos, demonstrações e visitas opcionais não geram pontos de combate.

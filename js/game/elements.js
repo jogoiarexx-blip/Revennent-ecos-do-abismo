@@ -28,6 +28,7 @@ export function elementalStrike(g,a){
  }
  delete a.direct
  if(!origin||g.done)return
+ openFollow(g,a.hammer)
  const eligible=f=>f.hp>0&&!f.phase&&f!==g.boss&&!hit.has(f)
  if(a.hammer){
   for(const f of g.foes)
@@ -48,5 +49,34 @@ export function elementalStrike(g,a){
   g.pulse('arc',next,1,{x:origin.x,s:origin.s,y:origin.y})
   g.wound(next,e.damage,p,false,.55)
   origin=next
+ }
+}
+
+// O segundo toque usa a arma que originou a carga, mesmo na Maré circular.
+export const followTime=1.6
+const thrust={name:'Fenda Azul',move:'pierce',stat:'thrusts',reach:6.1,impact:.16,len:.46}
+const wheel={name:'Coroa de Fogo',move:'vortex',stat:'wheels',reach:4.4,impact:.24,len:.64}
+export function openFollow(g,hammer){
+ g.p.aftershock={power:hammer?wheel:thrust,left:followTime,stage:g.stage}
+}
+export function startFollow(p,power){
+ const a=p.action
+ a.move=power.move;a.follow=power
+ a.reach=power.reach;a.impact=power.impact;a.len=power.len
+ a.damage*=power===wheel?1.16*p.gear.hammerDamage/p.gear.damage:1.24
+ p.lights=p.chainTime=0
+}
+export function strikeFollow(g,a){
+ const hit=a.contacts=new Set()
+ g.strike(g.p,a.type,a.damage)
+ delete a.contacts
+ if(!hit.size)return
+ // Uma ação vale uma vez, inclusive se atravessar vários inimigos.
+ g.records?.record(g,a.follow.stat)
+ if(a.follow===wheel)g.pulse('ember',g.p,1,{radius:a.reach})
+ else{
+  let far=null
+  for(const f of hit)if(!far||distance(g.p,f)>distance(g.p,far))far=f
+  g.pulse('arc',far,1,{x:g.p.x,s:g.p.s,y:g.p.y})
  }
 }

@@ -123,3 +123,13 @@ export function combatStance(a,chain){
   follow:side*Math.sin(Math.PI*recover)*(heavy?.06:.22)
  }
 }
+
+// A aproximação e a desaceleração usam o mesmo relógio do golpe.
+export function finishFocus(a){
+ if(!a?.finish)return 0
+ return ease(a.t/(a.impact*.84))*ease((a.len-a.t)/(a.len-a.impact-.06))
+}
+export function finishRate(a){
+ if(!a?.finish)return 1
+ return 1-.56*ease((a.t-a.impact+.16)/.13)*ease((a.impact+.19-a.t)/.15)
+}

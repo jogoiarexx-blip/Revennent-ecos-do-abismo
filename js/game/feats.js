@@ -11,6 +11,9 @@ const journey=[
  ['return','O último eco','Vença os cinco primeiros chefes e conclua o Coração.','sigil','bosses',6,80]
 ]
 const combat=[
+ ['pair','Dois vereditos','Faça 2 finalizações no mesmo trecho.','heavy','finishBest',2,25],
+ ['bolt','Fenda Azul','Elos II · Acerte o raio e toque no pesado outra vez para acertar a estocada.','sigil','thrusts',1,35],
+ ['flame','Coroa de Fogo','Martelo II · Acerte a brasa e toque no pesado outra vez para acertar o giro.','ashRune','wheels',1,40],
  ['chain','Maré crescente','Alcance um combo de 8 acertos.','blade','combo',8,25],
  ['counter','Muralha de aço','Faça 3 aparos perfeitos no mesmo trecho.','guard','parryBest',3,35],
  ['reflex','Entre dois instantes','Faça 2 esquivas perfeitas no mesmo trecho.','dash','dodgeBest',2,35],
@@ -19,7 +22,7 @@ const combat=[
  ['rush','Doze segundos','Derrote 3 inimigos em até 12 s no mesmo trecho.','rageRune','rush',3,45]
 ]
 export const feats=[journey,combat].flatMap((list,tab)=>list.map(([id,name,detail,icon,stat,target,prize])=>({id,name,detail,icon,stat,target,prize,tab,key:'feat-'+id})))
-const counters=['kills','hits','echo','finishes','parries','dodges','combo','parryBest','dodgeBest','rush']
+const counters=['kills','hits','echo','finishes','parries','dodges','combo','parryBest','dodgeBest','rush','finishBest','thrusts','wheels']
 const rare=objects.filter(o=>o.rare)
 const count=(list,fn)=>list.reduce((n,o)=>n+Number(fn(o)),0)
 
@@ -52,6 +55,7 @@ export class Records{
   const run=g.runStats?.stage===g.stage?g.runStats:null
   switch(f.stat){
    case 'combo':return g.p.combo>0?g.p.n:0
+   case 'finishBest':return run?.finishes||0
    case 'parryBest':return run?.parries||0
    case 'dodgeBest':return run?.dodges||0
    case 'rush':return run?count(run.times,t=>g.time-t<=12+1e-8):0
@@ -77,9 +81,10 @@ export class Records{
  record(g,type,hit){
   if(g.drill||g.stress||g.visit||g.arsenal!==this.arsenal)return
   const t=this.totals
-  if(g.runStats?.stage!==g.stage)g.runStats={stage:g.stage,parries:0,dodges:0,times:[]}
+  if(g.runStats?.stage!==g.stage)g.runStats={stage:g.stage,parries:0,dodges:0,finishes:0,times:[]}
   const run=g.runStats
-  if(type==='parry'){
+  if(type==='thrusts'||type==='wheels')t[type]++
+  else if(type==='parry'){
    t.parries++
    t.parryBest=Math.max(t.parryBest,++run.parries)
   }else if(type==='dodge'){
@@ -91,7 +96,10 @@ export class Records{
    else t.combo=Math.max(t.combo,g.p.n||0)
    if(hit.kill){
     t.kills++
-    if(hit.finish)t.finishes++
+    if(hit.finish){
+     t.finishes++
+     t.finishBest=Math.max(t.finishBest,++run.finishes)
+    }
     while(run.times.length&&g.time-run.times[0]>12+1e-8)run.times.shift()
     run.times.push(g.time)
     t.rush=Math.max(t.rush,run.times.length)

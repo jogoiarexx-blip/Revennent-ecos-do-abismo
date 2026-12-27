@@ -1,4 +1,4 @@
-import {chargeTime} from './game/elements.js'
+import {chargeTime,followTime} from './game/elements.js'
 import {windowTime} from './game/reflex.js'
 import {profile} from './game/boss.js'
 import {warnings as voice} from './game/heart.js'
@@ -84,6 +84,7 @@ export function followUp(p){
   name:a.infused?(a.hammer?'Solte · Brasa':'Solte · Raio'):(a.hammer?'Carregando brasa':'Carregando raio'),
   left:ratio(a.held-.7,chargeTime-.7)}
  if(p.action?.charge)return {skill:'heavy',name:p.action.charged?'Solte agora':'Carregando',left:p.action.charge}
+ if(p.aftershock&&p.y===0)return {skill:'heavy',name:p.aftershock.power.name,left:ratio(p.aftershock.left,followTime)}
  const f=p.airTarget
  if(f?.hp>0&&f.air&&p.action?.move!=='dive')return f.cuts>=1?
   {skill:'heavy',name:'Queda da maré',left:ratio(f.air,.8)}:

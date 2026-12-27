@@ -3,7 +3,7 @@ import {encounter} from './journey.js'
 import {breakObjects,separateObjects} from './breakables.js'
 import {perfect,openReflex,closeReflex,counterStrike} from './reflex.js'
 import {telegraph,resolveSpecial} from './boss.js'
-import {element,elementalStrike} from './elements.js'
+import {element,elementalStrike,startFollow,strikeFollow} from './elements.js'
 import {flight,airAction,airborneHit,launchable,holdStrike,names} from './aerial.js'
 import {canWindUp,approach,evade,salvo} from './tactics.js'
 import {stride} from './motion.js'
@@ -126,6 +126,7 @@ export class Game{
  execute(f){
   let p=this.p,crush=f.kind===1||f.kind===2
   p.dir=angle(p,f);p.chain=2;p.inv=.85;p.guard=false;p.stun=0;p.run=0;p.gait=0
+  p.aftershock=null
   p.action={finish:f,type:crush?'heavy':'light',impact:crush?.4:.29,len:crush?.84:.71,t:0}
   p.action.name=this.finisherName(f)
   if(p.action.name==='Sentença do Limiar'){
@@ -151,6 +152,8 @@ export class Game{
     if(f.hp>0){
      this.wound(f,f.hp+1,p,true)
      this.pulse(a.type==='heavy'?'crush':'sever',f,p.dir,{hammer:!!a.hammer,gear:this.arsenal,sky:a.move==='sky'})
+     if(a.hammer&&this.arsenal.hammer>=2)this.pulse('ember',f,1,{radius:2.7})
+     else if(!a.hammer&&this.arsenal.elos>=2)this.pulse('arc',f,1,{x:p.x,s:p.s,y:p.y+.7})
      p.mana=min(100,p.mana+18)
      if(!p.rage)p.fury=min(100,p.fury+19)
      this.emit('say',a.name+'   +18 de essência')
@@ -383,12 +386,17 @@ export class Game{
  }else{if(!p.rage){p.stun=.23;p.action=null}this.pulse('hurt',p)}
  const help=this.assist&&this.assist===encounter(this)
  p.hp=max(0,p.hp-dmg*(this.easy?.65:this.abyss?1.3:1)*(help?.7:1)*(this.arsenal.armor==='shell'?.82:1));p.inv=.67;p.flash=.31;p.combo=0
+ if(p.aftershock){p.aftershock=null;this.queue={}}
  if(p.hp<=0){this.done='dead';this.deaths++;this.emit('death',this.deaths);this.emit('finish','dead')}
  }
  hero(dt,input){
  flight(this,dt)
  let p=this.p,m=input.press||{},x=input.x||0,s=input.s||0,l=hypot(x,s)
  for(let k of ['dodge','inv','flash','pull','stun','chainTime','combo','ash','rage'])p[k]=max(0,p[k]-dt)
+ if(p.aftershock&&(p.aftershock.stage!==this.stage||(p.aftershock.left-=dt)<=1e-8||m.dodge||m.jump)){
+  p.aftershock=null
+  if(this.queue.follow)this.queue={}
+ }
  if(p.reflex>0&&(p.reflex-=dt)<=0)closeReflex(p)
  p.mana=min(100,p.mana+dt*(this.abyss?.75:1)*(this.arsenal.armor==='scales'?7:3.5))
  if(p.action?.finish){this.execution(dt);return}
@@ -402,7 +410,10 @@ export class Game{
  if(m.act)this.act()
  if(p.action?.finish)return
  if(m.pull&&!m.act)this.pull()
- if(m.light||m.heavy)this.queue={type:m.heavy?'heavy':'light',ttl:p.airTarget?.34:.21}
+ if(m.light||m.heavy){
+  const follow=!!(p.aftershock&&m.heavy)
+  this.queue={type:m.heavy?'heavy':'light',follow,ttl:follow?.48:p.airTarget?.34:.21}
+ }
  this.queue.ttl-=dt
  if(m.dodge&&p.dodge<=0&&!p.stun&&(!p.action||p.action.charge||p.action.t>p.action.impact)){
  closeReflex(p);p.origin={x:p.x,s:p.s}
@@ -418,17 +429,20 @@ export class Game{
  if(p.guard)p.action=null
  if(this.queue.ttl>0&&movable&&!p.action&&!p.guard){
  let heavy=this.queue.type==='heavy'
+ const follow=this.queue.follow&&!counter&&p.y===0&&p.aftershock?.power
+ p.aftershock=null
  const source=counter?p.attacker:null
- let f=counter?null:p.airTarget
+ let f=counter||follow?null:p.airTarget
  if(source?.hp>0&&dist(p,source)<(source===this.boss?8.3:6.75))f=source
  f??=this.nearest()
- if(f&&dist(p,f)<(counter?8.3:f===this.boss?7:5.5))p.dir=angle(p,f);else if(l>.1)p.dir=atan2(x,s)
+ if(f&&dist(p,f)<(counter?8.3:follow?follow.reach+2:f===this.boss?7:5.5))p.dir=angle(p,f);else if(l>.1)p.dir=atan2(x,s)
  const sweep=heavy&&p.chainTime>0&&p.lights===2
  const rise=heavy&&p.chainTime>0&&p.lights===1&&p.y===0&&launchable(f)&&dist(p,f)<3.9
  p.lights=heavy?0:p.chainTime>0?(p.lights||0)+1:1
  p.chain=p.chainTime>0?(p.chain+1)%this.arsenal.chain:0;p.chainTime=.98
  p.action={record:!!this.e.rec,t:0,type:this.queue.type,impact:heavy?.32:.13,len:heavy?.72:.38,damage:(heavy?36*(this.arsenal.charm==='claw'?1.2:1):[18,18,30,34,46][p.chain])*this.arsenal.damage*(this.gift==='forca'?1.3:1)*(p.rage?1.35:1)}
  if(counter)counterStrike(p,heavy,f?dist(p,f):5)
+ else if(follow)startFollow(p,follow)
  else if(p.airTarget){
   airAction(p,p.action,f,heavy)
   p.action.damage*=this.gift==='forca'?1.3:1
@@ -457,9 +471,10 @@ export class Game{
  let a=p.action
  if(a&&!holdStrike(a,input.heavy,dt,this.emit)){a.t+=dt;if(!a.hit&&a.t>=a.impact){
  a.hit=true
- if(a.infused)elementalStrike(this,a)
+ if(a.follow)strikeFollow(this,a)
+ else if(a.infused)elementalStrike(this,a)
  else this.strike(p,a.type,a.damage)
- if(a.move||a.charged)this.emit('move',a.infused?a.element.name:a.charged?'Golpe carregado':names[a.move])
+ if(a.move||a.charged)this.emit('move',a.follow?a.follow.name:a.infused?a.element.name:a.charged?'Golpe carregado':names[a.move])
  if(this.e.rec&&a.record&&!this.e.attack)this.e.attack={ref:a,move:a.move,hammer:a.hammer,time:this.e.age,type:a.type,damage:a.damage,pos:{x:p.x,s:p.s,dir:p.dir}}
  }if(a.t>=a.len)p.action=null}
  const oldX=p.x,oldS=p.s
