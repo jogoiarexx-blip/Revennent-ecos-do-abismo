@@ -73,3 +73,11 @@
 @media(max-width:400px){.medal i{display:none}.ledger .balance{font-size:13px}}
 
 @media(orientation:portrait){#front:has(button:nth-child(10)){bottom:9%}}
+
+.codex .featInfo small{display:block;letter-spacing:.06em;text-transform:uppercase;color:#a3bfbd;font-size:.76em}
+.codex strong{display:block;margin:.23em 0}
+.codex em{font-style:normal;color:#79e1d6;font-size:.92em}
+.codex .sealed{background:linear-gradient(115deg,#152b33,#0a171f)}
+.codex .sealed strong,.codex .sealed i{color:#a6bcbb}
+.codex .sealed i{border-style:dashed;border-color:#789794}
+@media(max-width:520px){.ledger nav button{font-size:12px;white-space:normal}.ledger nav{flex-wrap:wrap}.ledger nav button{flex-basis:45%}}

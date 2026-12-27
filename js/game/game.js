@@ -327,7 +327,7 @@ export class Game{
  if(loss>0&&src===this.p){if(!src.rage)src.fury=min(100,src.fury+min(15,Math.ceil(dmg*.36))+(this.arsenal.charm==='ember'?5:0))
  this.p.n=this.p.combo>0?this.p.n+1:1;this.p.combo=2;this.p.mana=min(100,this.p.mana+4)}
  const finish=src===this.p&&src.action?.finish===f
- if(loss>0)this.records?.record(this,'hit',{echo:src===this.e.ghost,kill:f.hp===0,finish})
+ if(loss>0)this.records?.record(this,'hit',{echo:src===this.e.ghost,kill:f.hp===0,kind:f===this.boss?null:f.kind,finish})
  this.pulse('hit',f,dmg>23?1.5:1,{x:src.x,s:src.s,giant:!!f.phase,loss,duet,echo:src===this.e.ghost,finish})
  if(f.hp<=0)this.defeat(f,src,finish,src.action?.type==='heavy')
  }

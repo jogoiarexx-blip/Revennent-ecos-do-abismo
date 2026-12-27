@@ -45,7 +45,7 @@ export function advanceStatus(g,dt){
     f.hp-=loss
     g.emit('burn',{kind:'burn',x:f.x,s:f.s,y:f.y,other:{loss}})
     if(!f.hp){
-     g.records?.record(g,'burnKill')
+     g.records?.record(g,'burnKill',{kind:f.kind})
      g.defeat(f,g.p,false,false)
      break
     }

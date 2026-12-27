@@ -780,7 +780,7 @@ Estado nesta versão: direção visual escrita concluída; concept art ilustrada
 
 ### Estado e evidência exigida
 
-**Estado em 0.9.22** — Campanha implementada em formato compacto e coberta por testes de simulação. A validação humana e a medição no hardware de referência permanecem pendentes. Os critérios abaixo são metas de aprovação.
+**Estado em 0.9.23** — Campanha implementada em formato compacto e coberta por testes de simulação. A validação humana e a medição no hardware de referência permanecem pendentes. Os critérios abaixo são metas de aprovação.
 
 O protótipo de CP03 terá 15–20 minutos, o trecho inicial do porto, dois inimigos, Elos, Elo de Atração, Retorno do Eco, um puzzle, uma arena de stress separada e Vigia simplificado. A validação do chefe completo de três fases ocorrerá antes de CP05. A arena de stress é ferramenta de teste e não aumenta a contagem de arenas da campanha.
 
@@ -887,3 +887,7 @@ Sentinela, Escaravelho, Carcereiro e Guarda Rubra são vulneráveis ao raio e re
 Um acerto válido renova ou substitui o efeito ativo. A resistência impede a aplicação daquele efeito. A queimadura causa três pulsos, um por segundo, de 4 de dano em alvos neutros ou 6 nos vulneráveis. Pode derrotar inimigos e gerar recompensas, sem somar golpes ao combo ou interferir em finalizações. A eletrificação impede novas preparações de ataque e esquivas e reduz em 35% a velocidade de aproximação por 2 s ou 2,5 s. Chefes preservam suas fases e ficam imunes a ambos os efeitos.
 
 Fora do modo fácil, um aliado por carga pode se afastar do inimigo mais próximo de Iram a partir de 0,7 s. A escolha considera a distância, a vulnerabilidade e o espaço disponível. O movimento não cancela avisos de ataque. As faíscas usam apenas espaços livres do lote de 120 partículas e são desativadas com movimento reduzido.
+
+## 0.9.23 — Bestiário
+
+As nove fichas de inimigos comuns ficam no painel de Conquistas. A primeira derrota de cada tipo na campanha libera nome, afinidades, dica e contagem. Uma ficha fechada oferece uma pista de localização e estratégia. Os chefes continuam nos treinos próprios. A recompensa de 10 Ecos por descoberta é opcional e gravada junto ao saldo do arsenal. Os contadores por tipo começam na v0.9.23 e usam o salvamento das estatísticas de combate. O painel reutiliza os ícones e estilos das conquistas.

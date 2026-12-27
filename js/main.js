@@ -45,6 +45,7 @@ function reportFrames(){
 }
 import {actions as remappable,defaults,restore,layout,bind,valid,pretty} from './game/bindings.js'
 import {Records,feats} from './game/feats.js'
+import {entries,redeem,pending} from './game/bestiary.js'
 import {featSheet} from './feats.js'
 import {atlas,archives,chapterOf} from './game/atlas.js'
 import {atlasSheet} from './atlas.js'
@@ -99,6 +100,10 @@ const records=new Records(arsenal,get('records',{}),()=>{
  featText='Conquista · '+f.name
  featTime=3
 })
+records.onDiscovery=e=>{
+ featTime=3
+ featText='Bestiário · '+e.name+' · Resgate em Conquistas'
+}
 const pinId=get('pin','')
 let pinned=feats.find(f=>f.id===pinId&&!records.paid(f)&&!records.ready.has(f.id))
 function flushRecords(){
@@ -108,7 +113,7 @@ function flushRecords(){
 }
 window.addEventListener('pagehide',flushRecords)
 function featOption(back){
- const n=records.ready.size
+ const n=records.ready.size+pending(records)
  return ['Conquistas'+(n?' · '+n:''),()=>showFeats(back)]
 }
 function showFeats(back,tab=0,message='',selectedId=''){
@@ -124,6 +129,12 @@ function showFeats(back,tab=0,message='',selectedId=''){
   const d=b.dataset
   if(d.exit!==undefined)return back()
   if(d.tab!==undefined){sound('select');return showFeats(back,Number(d.tab))}
+  if(d.entry!==undefined){
+   const kind=Number(d.entry),e=entries[kind],value=redeem(records,kind)
+   if(value)sound('gold')
+   const note=value?e.name+' · +'+value+' Ecos no arsenal.':arsenal.claims.has(e.key)?'Recompensa já recebida.':'Pista · '+e.region+' · '+e.tip
+   return showFeats(back,3,note,d.entry)
+  }
   const f=feats.find(o=>o.id===d.feat)
   if(!f||records.paid(f))return
   if(records.ready.has(f.id)){
@@ -136,7 +147,7 @@ function showFeats(back,tab=0,message='',selectedId=''){
   sound('select')
   showFeats(back,tab,pinned?'Acompanhando · '+f.name:'Acompanhamento removido.',f.id)
  }
- const i=all.findIndex(b=>b.dataset.feat===selectedId)
+ const i=all.findIndex(b=>(tab===3?b.dataset.entry:b.dataset.feat)===selectedId)
  menu(pane,[],i<0?1+tab:i,all)
  for(const b of all){b.onpointermove=b.onpointerenter;b.onpointerenter=null}
  if(i>=0)all[i].scrollIntoView({block:'nearest'})
@@ -842,7 +853,8 @@ window.addEventListener('keydown',e=>{
   if(e.code==='ArrowLeft'||e.code==='ArrowRight'){
    e.preventDefault()
    const tab=buttons.findIndex(b=>b.getAttribute('aria-pressed')==='true')-1
-   buttons[1+(tab+(e.code==='ArrowLeft'?2:1))%3].click()
+   const count=buttons.filter(b=>b.dataset.tab!==undefined).length
+   buttons[1+(tab+(e.code==='ArrowLeft'?count-1:1))%count].click()
    return
   }
  }
@@ -1143,7 +1155,7 @@ function inventory(back,tab=0,sel=0,msg='',ownedOnly=false,trial=''){
    list+='<div class="gearRow compact">'+row('blade',gear[k].name,v,a.owned.has(k)?'Obtido':'—')+'</div>'
  }
  const stats=tab===3?'<div class="armStats"><span>'+icon('sigil')+a.skills.size+' / 9 aprendidas</span><span>'+icon('fragment')+'Saldo compartilhado com a Forja</span></div>':'<div class="armStats"><span>'+icon('blade')+'Elos '+Math.round(a.damage*100)+'%</span><span>'+icon('hook')+a.chain+' golpes</span><span>'+icon('rageRune')+a.seconds+' s de Fúria</span></div>'
- const title='<div class="armTitle"><div><small>ECOS DO ABISMO &nbsp; · &nbsp; V0.9.22</small><h2>'+(tab===3?'Habilidades':'Arsenal')+'</h2></div><div class="wallet">'+icon('fragment')+'<div>'+a.coins+'<em>Fragmentos de Eco</em></div></div></div>'
+ const title='<div class="armTitle"><div><small>ECOS DO ABISMO &nbsp; · &nbsp; V0.9.23</small><h2>'+(tab===3?'Habilidades':'Arsenal')+'</h2></div><div class="wallet">'+icon('fragment')+'<div>'+a.coins+'<em>Fragmentos de Eco</em></div></div></div>'
  const body='<div class="portraitControls">'+exit+rotate+'</div><div class="armSheet">'+title+stats+'<div class="armTabs">'+tabs+'</div><div class="armBody">'+list+'</div><div role="status" class="armHint '+(msg?'response':'')+'">'+(arsenalFailed?'O navegador bloqueou a gravação. Progresso apenas nesta sessão.':msg||hint)+'</div></div>'
  app.classList.add('armory')
  panel('','','',[],close,'arsenal')

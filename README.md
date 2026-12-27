@@ -1,10 +1,18 @@
 # Revennent • Ecos do Abismo
 
-Jogo de ação 3D em Three.js. A versão 0.9.22 inclui o Porto de Namar, os Jardins Funerários, as Forjas do Abismo, o Arquivo Inferior, a Fortaleza do Abismo e o Coração do Abismo. Iram pode gravar dois segundos de movimento e um golpe para projetar um Eco, ativar mecanismos e atacar junto com ele.
+Jogo de ação 3D em Three.js. A versão 0.9.23 inclui o Porto de Namar, os Jardins Funerários, as Forjas do Abismo, o Arquivo Inferior, a Fortaleza do Abismo e o Coração do Abismo. Iram pode gravar dois segundos de movimento e um golpe para projetar um Eco, ativar mecanismos e atacar junto com ele.
 
 [Leia o GDD completo, versão 1.2](docs/GDD-Ecos-do-Abismo.md). O documento descreve a campanha planejada. O protótipo condensa os seis capítulos em percursos curtos. Os tempos de campanha do GDD são metas de produção.
 
 [Jogar no GitHub Pages](https://jogoiarexx-blip.github.io/Revennent-ecos-do-abismo/)
+
+## 0.9.23 — Bestiário
+
+Abra **Conquistas → Bestiário** no menu principal ou na pausa. No teclado, pressione **G** durante a campanha e use a seta para a esquerda na aba Jornada. Selecione uma ficha selada para receber uma pista.
+
+Ao derrotar um tipo de inimigo pela primeira vez, você libera a ficha com o número de abates, as afinidades elementais e uma dica de combate. Selecione **Resgatar** para receber 10 Ecos por ficha, até 90 no total. Os golpes do Eco e a queimadura também contam. Os treinos e as demonstrações ficam de fora.
+
+O histórico anterior guarda apenas o total de abates. A contagem individual começa na v0.9.23 e mantém os totais e o arsenal já salvos.
 
 ## 0.9.22 — Fraquezas e resistências
 

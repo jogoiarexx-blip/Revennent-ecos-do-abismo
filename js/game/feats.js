@@ -1,3 +1,4 @@
+import {entries} from './bestiary.js'
 import {caches} from './arsenal.js'
 import {objects} from './breakables.js'
 import {bossClaims} from './atlas.js'
@@ -22,7 +23,7 @@ const combat=[
  ['rush','Doze segundos','Derrote 3 inimigos em até 12 s no mesmo trecho.','rageRune','rush',3,45]
 ]
 export const feats=[journey,combat].flatMap((list,tab)=>list.map(([id,name,detail,icon,stat,target,prize])=>({id,name,detail,icon,stat,target,prize,tab,key:'feat-'+id})))
-const counters=['kills','hits','echo','finishes','parries','dodges','combo','parryBest','dodgeBest','rush','finishBest','thrusts','wheels']
+const counters=[...entries.map(e=>e.stat),'kills','hits','echo','finishes','parries','dodges','combo','parryBest','dodgeBest','rush','finishBest','thrusts','wheels']
 const rare=objects.filter(o=>o.rare)
 const count=(list,fn)=>list.reduce((n,o)=>n+Number(fn(o)),0)
 
@@ -98,6 +99,8 @@ export class Records{
    }
    if(type==='burnKill'||hit.kill){
     t.kills++
+    const entry=entries[hit?.kind]
+    if(entry&&++t[entry.stat]===1&&!this.arsenal.claims.has(entry.key))this.onDiscovery?.(entry)
     if(hit?.finish){
      t.finishes++
      t.finishBest=Math.max(t.finishBest,++run.finishes)
