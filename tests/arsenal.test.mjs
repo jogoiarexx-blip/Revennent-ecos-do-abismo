@@ -80,7 +80,8 @@ test('Inimigos, chefes, derrotas e modo treino não repetem recompensas',()=>{
   const run=new C({arsenal:a,save:{cp}})
   for(let f of [...run.foes,run.boss])if(f)run.wound(f,20000,run.p,true)
  }
- assert.equal(a.coins,20+70+32+200+96+200)
+ assert.ok(a.claims.has('elite-coro'))
+ assert.equal(a.coins,20+70+32+200+96+200+30) // Um Sino de jade nas duas passagens
  assert.equal(a.armor,'scales');assert.equal(a.charm,'ember')
  const beforeTraining=a.coins
  let training=new Game({arsenal:a,stress:true})

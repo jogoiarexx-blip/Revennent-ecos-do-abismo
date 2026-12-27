@@ -361,6 +361,12 @@ const elementCount=(fire,lite)=>fire?(lite?10:22):(lite?4:7)
 const lightning=flat(0x58bfff),bright=flat(0x99fff6),hot=flat(0xffc079),ghostMat=flat(0x60e8dd,.43)
 const translucentFist=normalMat.clone()
 translucentFist.transparent=true;translucentFist.opacity=.21
+const eliteCoats=[0xffab58,0x72cafe,,0x51f6bc].map(color=>{
+ const coat=armorMat.clone()
+ coat.color.setHex(color)
+ coat.emissive.setHex(color).multiplyScalar(.19)
+ return coat
+})
 const avCache={}
 // Fita reutilizada por cada Elo. A largura diminui até o ponto mais antigo.
 function ribbon(root,color,opacity){
@@ -926,7 +932,7 @@ function actor(scene,type){
    arm.rotation.z+=u*.25*recoil
   }
  }
- const material=o.flash>.067?bright:armorMat
+ const material=o.flash>.067?bright:o.elite?eliteCoats[o.kind]:armorMat
  chest.children[0].material=material
  for(let arm of arms)arm.children[0].material=material
  }}
@@ -1489,12 +1495,18 @@ export class View {
  if(g.forge){this.foundry.show(g,t);dest=null}
  if(g.visit)dest=null
  this.target.visible=!!dest&&g.stage!==0;if(dest)this.target.position.set(dest.x,(g.garden&&dest.x!==0?1.93:dest===weight?1.69:dest===altar?3.24:dest===west||dest===east?2.62:.43)+.17*sin(t*3.5),-dest.s)
+ if(this.eliteWave)this.eliteWave.visible=false
  this.foes.forEach((o,i)=>{
  let f=g.foes[i];if(f?.hp<=0)f=null
  this.statusSparks(o,f,dt)
  o.man.show(f&&!f.kind?f:null,t);o.shield.show(f&&f.kind===1?f:null,t)
  o.warn.visible=o.big.visible=false
- if(f&&f.kind<2&&f.mode==='warn'){let m=f.kind?o.big:o.warn;m.visible=true;m.rotation.y=-f.dir;m.position.set(f.x,.049,-f.s);m.children[0].material.opacity=.23+.2*(1-f.t/f.period)}
+ if(f&&f.kind<2&&f.mode==='warn'){
+  let m=f.kind?o.big:o.warn
+  if(f.specialMove&&f.kind===1)m=this.eliteWave??=warning(this.scene,f.specialMove.range)
+  else if(!f.kind)m.scale.setScalar(f.specialMove?f.specialMove.range/2.42:1)
+  m.visible=true;m.rotation.y=-f.dir;m.position.set(f.x,.049,-f.s);m.children[0].material.opacity=.23+.2*(1-f.t/f.period)
+ }
  })
  this.riptide.visible=b?.phase===2;this.riptide.position.y=sin(t*2.4)*.088
  this.bossChain.visible=false
@@ -1704,6 +1716,7 @@ function grove(view){
  }
  batch(bridge,view.woodMat)
  const meadow=reeds(root,sites,false)
+ const wings=[]
  const foes=Array.from({length:5},()=>({dog:jackal(root),singer:choir(root),hit:warning(root,2.25),line:lineZone(root,.68,16)}))
  const bolts=Array.from({length:8},()=>{
   let shot=group(root);ball(shot,hot,0,0,0,.219,.219,.44,1);flare(shot,0,0,0,1.81,0xff5627);return shot
@@ -1727,13 +1740,22 @@ function grove(view){
    flame.scale.y=1+.14*sin(t*8+i);mark.visible=!flame.visible&&!g.bridge
   })
   meadow.update(p.s,t,view.low,view.reduced)
+  for(const line of wings)line.visible=false
   foes.forEach((slot,i)=>{
    let f=g.foes[i]
    slot.dog(f?.kind===2?f:null,t);slot.singer(f?.kind===3?f:null,t)
    slot.hit.visible=f?.kind===2&&(f.mode==='warn'||f.mode==='leap')
    if(slot.hit.visible)slot.hit.position.set(f.aim.x,.06,-f.aim.s)
    slot.line.visible=f?.kind===3&&f.mode==='warn'
-   if(slot.line.visible){slot.line.position.set(f.x,.065,-f.s);slot.line.rotation.y=-f.dir}
+   if(slot.line.visible){
+    slot.line.position.set(f.x,.065,-f.s);slot.line.rotation.y=-f.dir
+    if(f.specialMove)for(let j=0;j<2;j++){
+     if(!wings[j])root.add(wings[j]=slot.line.clone())
+     const line=wings[j]
+     line.visible=true;line.position.copy(slot.line.position)
+     line.rotation.y=-f.dir+(j?1:-1)*f.specialMove.spread
+    }
+   }
   })
   bolts.forEach((m,i)=>{let a=g.shots[i];m.visible=!!a;if(a){m.position.set(a.x,a.y,-a.s);m.rotation.y=-Math.atan2(a.vx,a.vs)}})
   tree(b,t,p)
@@ -1818,7 +1840,7 @@ function choir(scene){
   body.rotation.x=.27*flinch(f)+.14*chant-.25*release
   body.rotation.z=.14*flinch(f)
   body.position.y=(f.air?f.y:0)+.24*chant+.112*sin(t*3+f.ix)+(f.mode==='stun'?-.21:.15)
-  body.children[0].material=f.flash>.065?bright:normalMat
+  body.children[0].material=f.flash>.065?bright:f.elite?eliteCoats[f.kind]:normalMat
   let q=f.mode==='warn'?1-f.t/f.period:0
   discs.forEach((m,i)=>m.rotation.set((1-q)*sin(t+i)*1.4,(1-q)*cos(t+i)*1.2,t))
   heart.scale.setScalar(.126+.32*q)

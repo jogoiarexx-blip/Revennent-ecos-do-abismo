@@ -1,3 +1,4 @@
+import {promote,specialMove,beginAttack,volley,trophy} from './elites.js'
 import {memories,seals} from './memories.js'
 import {encounter} from './journey.js'
 import {breakObjects,separateObjects} from './breakables.js'
@@ -67,7 +68,7 @@ export class Game{
  if(this.stress){for(let i=0;i<4;i++)this.spawn(i%2,-6+4*i,67)}}
  if(c===4){
  this.p.hp=this.hpmax
- if(!this.patio){this.spawn(1,-3.9,83.8);this.spawn(1,3.9,83.8);this.spawn(0,0,86)}
+ if(!this.patio){this.spawn(1,-3.9,83.8);this.spawn(1,3.9,83.8);this.spawn(0,0,86);promote(this,0)}
  }
  if(c===5){this.p.hp=this.hpmax;this.boss={...base(0,108),hp:880,max:880,phase:1,state:'rest',t:2.3,n:0,type:'',dir:PI,shots:[],weak:0,exposed:false,stagger:0}}
  this.emit('stage',c);if(save)this.check()
@@ -333,6 +334,7 @@ export class Game{
  }
  defeat(f,src,finish,heavy){
  this.drop(f)
+ trophy(this,f)
  this.pulse('fall',f,1,{defeated:f,finish,dir:src.dir,heavy})
  if(f===this.boss){if(f.voice)return;else if(f.glass){this.shatter=1.35;this.boss=null;this.emit('say','O espelho se partiu. O caminho da fortaleza está livre.')}else if(f.smith){this.boss=null;this.emit('say','O elevador está livre.')}else if(f.tree)this.uproot();else{this.done='won';this.emit('finish',this.done)}}
  else{this.kills++;this.p.hp=min(this.hpmax,this.p.hp+(this.arsenal.armor==='leaves'?15:7))}
@@ -505,8 +507,9 @@ export class Game{
   if(f.knock>0){f.knock-=dt;f.x+=dt*f.dx;f.s+=dt*f.dz}
   if(f.mode==='walk'){
    f.dir=dir
-   if(d<(dog?6.6:13)&&f.wait<=0&&canWindUp(this,dog?.87:1.12,f.kind,f)){
-    f.mode='warn';f.t=f.period=dog?.87:1.12
+   const move=specialMove(f),period=move?.period??(dog?.87:1.12)
+   if(d<(dog?6.6:13)&&f.wait<=0&&canWindUp(this,period,f.kind,f)){
+    beginAttack(f,move,period)
     f.aim={x:p.x,s:p.s};this.emit('sound','warn')
    }else{
     // Mastins cercam sem ocupar a posição do salto. Cantores preservam distância.
@@ -516,7 +519,7 @@ export class Game{
   }else if(f.mode==='warn'&&f.t<=0){
    if(dog){f.from={x:f.x,s:f.s};f.mode='leap';f.t=.39}
    else{
-    this.shots.push({x:f.x,s:f.s,y:1.2,vx:sin(f.dir)*9,vs:cos(f.dir)*9,life:2.3})
+    volley(this,f)
     this.pulse('spit',f);f.mode='recover';f.t=1.16
    }
   }else if(f.mode==='leap'){
@@ -552,18 +555,24 @@ export class Game{
  if(f.mode!=='walk')f.evadeTime=0
  if(f.mode==='walk'){
  let diff=t-f.dir;f.dir+=clamp(atan2(sin(diff),cos(diff)),-dt*4,dt*4)
- const period=shield?1.14:.84
+ const move=specialMove(f),period=move?.period??(shield?1.14:.84)
  if(!evade(this,f,d,t,dt)){
-  if(d<r-.27&&f.wait<=0&&canWindUp(this,period,f.kind,f)){
-   f.mode='warn';f.t=f.period=period;f.dir=t;this.emit('sound','warn')
+  if(d<(move?.range??r)-.27&&f.wait<=0&&canWindUp(this,period,f.kind,f)){
+   beginAttack(f,move,period);f.dir=t;this.emit('sound','warn')
   }else{
    const orbit=d<=r-.67&&f.wait<=0&&this.foes.length>1
    if(d>r-.67||orbit)approach(this,f,t,d,dt,shield?1.55:2.16,orbit)
   }
  }
  }else if(f.mode==='warn'&&f.t<=0){
- f.mode='recover';f.t=shield?1.3:.92;this.pulse('badslash',f,f.dir)
- this.melee(f,r,.06,1.35,shield?21:13,!shield)
+ f.mode='recover';f.t=shield?1.3:.92
+ if(f.specialMove&&shield){
+  this.pulse('impact',f)
+  this.melee(f,f.specialMove.range,-2,.72,24,false)
+ }else{
+  this.pulse('badslash',f,f.dir)
+  this.melee(f,f.specialMove?.range??r,.06,1.35,shield?21:f.specialMove?18:13,!shield)
+ }
  }else if(f.t<=0){f.mode='walk';f.wait=.32}
  if(f.mode!=='warn')for(let o of [p,...this.foes])if(o!==f&&o.hp>0){let a=angle(o,f),m=(o===p?1.16:1.44)-dist(f,o)
  if(m>0){f.x+=sin(a)*m*.65;f.s+=cos(a)*m*.65}}

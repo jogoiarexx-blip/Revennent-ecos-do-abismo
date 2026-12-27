@@ -1,3 +1,4 @@
+import {promote} from './elites.js'
 import {telegraph,resolveSpecial} from './boss.js'
 import {packBusy,salvo} from './tactics.js'
 import {Game,base,clamp,angle,dist,facing,PI,sin,cos,min,max,abs} from './game.js'
@@ -53,7 +54,7 @@ export class Garden extends Game{
   if(c===8)this.ready=this.lamps.every(Boolean)
   if(c===9){
    this.ready=this.aligned
-   if(!this.pack){this.spawn(2,4,64);this.spawn(2,-4,64);this.spawn(3,0,70);this.spawn(1,2,67)}
+   if(!this.pack){this.spawn(2,4,64);this.spawn(2,-4,64);this.spawn(3,0,70);promote(this,1);this.spawn(1,2,67)}
   }
   if(c===10){
    this.ready=this.ring

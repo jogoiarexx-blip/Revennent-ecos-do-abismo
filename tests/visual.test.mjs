@@ -1045,3 +1045,20 @@ test('Faíscas de estado usam o lote ocioso e respeitam movimento reduzido',asyn
   assert.ok(pool.every(p=>!p.m.visible))
  }
 })
+
+test('Elites reaproveitam os avisos entre ataques e limpam o anel ao sair',async()=>{
+ const View=await loadView(),v=new View({replaceChildren(){}})
+ for(const [C,cp] of [[Garden,9],[Game,4],[Archive,18]]){
+  const g=new C({save:{cp}}),f=g.foes.find(o=>o.elite)
+  f.mode='warn';f.period=f.t=1;f.specialMove=f.elite
+  v.frame(g,.016);checkTransforms(v)
+  const count=v.scene.children.length
+  if(cp===18)assert.ok(v.eliteWave.visible)
+  if(cp===4)assert.ok(v.foes[2].warn.scale.x>1)
+  f.mode='recover';v.frame(g,.016)
+  assert.ok(!v.eliteWave?.visible)
+  f.mode='warn';v.frame(g,.016)
+  assert.equal(v.scene.children.length,count)
+  v.reset()
+ }
+})

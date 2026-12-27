@@ -1,3 +1,4 @@
+import {promote} from './elites.js'
 import {telegraph,resolveSpecial} from './boss.js'
 import {canWindUp,approach} from './tactics.js'
 import {Game,areas,base,dist,angle,clamp,facing} from './game.js'
@@ -57,7 +58,7 @@ export class Archive extends Game{
   this.p.s=start[c-18];this.p.x=0;this.p.action=null;this.p.y=this.p.vy=this.p.dodge=this.p.stun=0
   this.p.hp=!save||c===24?this.hpmax:min(this.hpmax,this.p.hp+32)
   this.p.mana=100;this.slow=this.veilTime=0
-  if(c===18){this.spawn(0,-2,17);this.spawn(wing,3,20);this.spawn(1,1,22)}
+  if(c===18){this.spawn(0,-2,17);this.spawn(wing,3,20);this.spawn(1,1,22);promote(this,2)}
   if(c===20&&this.spoken||c===22&&this.rescue)this.defenders()
   if(c===23)this.wave=126
   if(c===24){

@@ -1,3 +1,4 @@
+import {elites} from './game/elites.js'
 import {entries,known,pending} from './game/bestiary.js'
 import {feats} from './game/feats.js'
 
@@ -44,10 +45,13 @@ function bestiary(r){
  return '<div class="medals codex">'+entries.map((e,i)=>{
   const open=known(r,e),paid=r.arsenal.claims.has(e.key)
   const match=e.weakness?'Fraco a '+e.weakness+' · Resiste a '+(e.weakness==='raio'?'fogo':'raio'):'Neutro a fogo e raio'
+  const elite=elites.find(o=>o.kind===i)
+  const medal=elite&&r.arsenal.claims.has(elite.key)
+  const hunt=elite&&(open||medal)?'<span class="hunt">'+(medal?'◆ '+elite.trophy+' · +' +elite.prize+' Ecos': '◇ '+elite.place+' · '+elite.prize+' Ecos')+'<br>'+elite.name+' · '+elite.move+'</span>':''
   const info=open?'<strong>'+e.name+'</strong><em>'+match+'</em><span>'+e.tip+'</span>':
    '<strong>Ficha selada</strong><span>Derrote este inimigo na campanha.</span>'
   return '<button data-entry="'+i+'" class="medal '+(paid?'paid':open?'earned':'sealed')+'">'+
-   '<i>'+icon(open?e.icon:'lock')+'</i><div class="featInfo"><small>0'+(i+1)+' · '+e.region+'</small>'+info+
+   '<i>'+icon(open?e.icon:'lock')+'</i><div class="featInfo"><small>0'+(i+1)+' · '+e.region+'</small>'+info+hunt+
    (open?'<small>Abates · '+r.totals[e.stat]+'</small>':'')+'</div>'+
    '<div class="fee"><span>'+icon('fragment')+e.prize+'</span><b>'+(paid?'Recebido':open?'Resgatar':'Pista')+'</b></div></button>'
  }).join('')+'</div>'

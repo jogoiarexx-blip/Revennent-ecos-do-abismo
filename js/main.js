@@ -775,6 +775,7 @@ function draw(dt){
  const height=f.kind===5?(f.prime?4.8:3.7):f.kind===4?2:f.kind===2?2.09:f.kind===3?3.49:f.kind===6?2.5:f.kind?2.9:2.5
  let pos=view.screen(f,height+(f.y||0));node.hidden=!pos.visible||pos.y<14
  const danger=f.mode==='warn'||f.mode==='leap'||f.mode==='dive'
+ node.classList.toggle('elite',!!f.elite)
  node.classList.toggle('danger',danger&&target!==f)
  node.classList.toggle('readyFinish',target===f)
  const effect=danger||target===f?'':affinityLabel(f,p.action)
@@ -787,7 +788,7 @@ function draw(dt){
   timer.classList.toggle('flame',f.status.fire)
  }
  node.style.left=pos.x+'%';node.style.top=pos.y+'%';node.firstElementChild.style.width=f.hp/f.max*100+'%'
- label(node.lastElementChild,target===f?'Finalizar':effect?effect:f.air?'No ar':danger&&lesson?.reflex?(g.cue?'Esquive!':'Prepare-se'):danger?['Defenda!','Esquive!','Salto!','Disparo!','Salto!','Esmagar!','Mergulho!','Lança!','Eclipse!'][f.kind]:f.evadeTime?'Recuo':lesson?'Alvo':f.hp<=f.max*.42?'Ferido':f.armor?'Placas '+f.armor:g.elapsed<4||f.kind>=7?['','Sentinela','Mastim de Sal','Cantor Vazio','Escaravelho','Carcereiro','Asa Fendida','Guarda Rubra','Tecelã do Eclipse'][f.kind]:'')
+ label(node.lastElementChild,target===f?'Finalizar':effect?effect:danger&&f.specialMove?f.specialMove.warn:f.air?'No ar':danger&&lesson?.reflex?(g.cue?'Esquive!':'Prepare-se'):danger?['Defenda!','Esquive!','Salto!','Disparo!','Salto!','Esmagar!','Mergulho!','Lança!','Eclipse!'][f.kind]:f.evadeTime?'Recuo':f.elite?f.elite.name:lesson?'Alvo':f.hp<=f.max*.42?'Ferido':f.armor?'Placas '+f.armor:g.elapsed<4||f.kind>=7?['','Sentinela','Mastim de Sal','Cantor Vazio','Escaravelho','Carcereiro','Asa Fendida','Guarda Rubra','Tecelã do Eclipse'][f.kind]:'')
  })
 }
 let map=restore(get('keyboard',null)),binding=null
@@ -1155,7 +1156,7 @@ function inventory(back,tab=0,sel=0,msg='',ownedOnly=false,trial=''){
    list+='<div class="gearRow compact">'+row('blade',gear[k].name,v,a.owned.has(k)?'Obtido':'—')+'</div>'
  }
  const stats=tab===3?'<div class="armStats"><span>'+icon('sigil')+a.skills.size+' / 9 aprendidas</span><span>'+icon('fragment')+'Saldo compartilhado com a Forja</span></div>':'<div class="armStats"><span>'+icon('blade')+'Elos '+Math.round(a.damage*100)+'%</span><span>'+icon('hook')+a.chain+' golpes</span><span>'+icon('rageRune')+a.seconds+' s de Fúria</span></div>'
- const title='<div class="armTitle"><div><small>ECOS DO ABISMO &nbsp; · &nbsp; V0.9.23</small><h2>'+(tab===3?'Habilidades':'Arsenal')+'</h2></div><div class="wallet">'+icon('fragment')+'<div>'+a.coins+'<em>Fragmentos de Eco</em></div></div></div>'
+ const title='<div class="armTitle"><div><small>ECOS DO ABISMO &nbsp; · &nbsp; V0.9.24</small><h2>'+(tab===3?'Habilidades':'Arsenal')+'</h2></div><div class="wallet">'+icon('fragment')+'<div>'+a.coins+'<em>Fragmentos de Eco</em></div></div></div>'
  const body='<div class="portraitControls">'+exit+rotate+'</div><div class="armSheet">'+title+stats+'<div class="armTabs">'+tabs+'</div><div class="armBody">'+list+'</div><div role="status" class="armHint '+(msg?'response':'')+'">'+(arsenalFailed?'O navegador bloqueou a gravação. Progresso apenas nesta sessão.':msg||hint)+'</div></div>'
  app.classList.add('armory')
  panel('','','',[],close,'arsenal')
