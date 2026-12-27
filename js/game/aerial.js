@@ -1,3 +1,4 @@
+import {chargeTime} from './elements.js'
 // A carga segura a pose de preparação, sem atrasar o início do golpe curto.
 const {min,max,hypot}=Math
 const distance=(p,f)=>hypot(f.x-p.x,f.s-p.s)
@@ -12,6 +13,10 @@ export function holdStrike(a,held,dt,emit){
   if(a.held>=.7&&!a.charged){
    a.charged=true
    emit('sound','ready')
+  }
+  if(a.element&&!a.infused&&a.held+1e-8>=chargeTime){
+   a.infused=true
+   emit('sound','duet')
   }
   if(a.t>=.18){
    a.charge=min(1,(a.held-.18)/.52)

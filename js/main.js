@@ -53,6 +53,7 @@ import {bosses,finale,advanceFinale} from './game/boss.js'
 import {duel,circuitResult} from './game/duels.js'
 import {timeScale} from './game/reflex.js'
 import {ReflexPractice,Practice,FinishPractice,ComboPractice} from './game/practice.js'
+import {element} from './game/elements.js'
 import {paths,skillPlan} from './game/skills.js'
 import {Heart,validHeart} from './game/heart.js'
 import {Fortress,validFortress} from './game/fortress.js'
@@ -290,7 +291,7 @@ function controls(back,tab=config.touch?'touch':'pc'){
  labels.splice(-1,0,'Habilidades')
  keys.splice(-1,0,touch?'Arsenal → Habilidades':pad?'Menu → Habilidades':'H')
  let next=touch?'pad':pad?'pc':'touch'
- panel('COMO JOGAR',touch?'Tela de toque':pad?'Controle':'Teclado e mouse','<div class="list">'+labels.map((l,i)=>'<div class="row"><span>'+l+'</span><span>'+keys[i]+'</span></div>').join('')+'</div><p>Os vasos com losango se quebram com um golpe. Nas caixas, use dois leves ou um pesado. Os Ecos vão direto para o arsenal. Grave dois segundos e um golpe com o Eco. Repita o comando para projetá-lo. Finalize inimigos feridos de perto. Com a barra cheia, a Fúria dá 35% de dano extra por 8 s ou 10 s após a melhoria. Segure o pesado por 0,7 s e solte para dar 50% a mais de dano. Leve e pesado lançam inimigos comuns. No ar, use leve e depois pesado para derrubar. Dois leves e um pesado fazem a Maré circular. Use um leve no salto para o Corte aéreo ou após aparar para a Resposta do Eco. Esquive pouco antes do impacto e use o leve para a Presa da maré ou o pesado para o Redemoinho.</p>',[['Voltar',back],[touch?'Ver controle':pad?'Ver teclado':'Ver toque',()=>controls(back,next)]],back,'controls')
+ panel('COMO JOGAR',touch?'Tela de toque':pad?'Controle':'Teclado e mouse','<div class="list">'+labels.map((l,i)=>'<div class="row"><span>'+l+'</span><span>'+keys[i]+'</span></div>').join('')+'</div><p>Os vasos com losango se quebram com um golpe. Nas caixas, use dois leves ou um pesado. Os Ecos vão direto para o arsenal. Grave dois segundos e um golpe com o Eco. Repita o comando para projetá-lo. Finalize inimigos feridos de perto. Com a barra cheia, a Fúria dá 35% de dano extra por 8 s ou 10 s após a melhoria. Segure o pesado por 0,7 s e solte para dar 50% a mais de dano. Com Elos ou Martelo a partir do nível II, segure por 1,1 s e solte para ativar raio ou fogo. Com o Martelo equipado, use dois leves e segure o pesado para carregar o raio dos Elos. Leve e pesado lançam inimigos comuns. No ar, use leve e depois pesado para derrubar. Dois leves e um pesado fazem a Maré circular. Use um leve no salto para o Corte aéreo ou após aparar para a Resposta do Eco. Esquive pouco antes do impacto e use o leve para a Presa da maré ou o pesado para o Redemoinho.</p>',[['Voltar',back],[touch?'Ver controle':pad?'Ver teclado':'Ver toque',()=>controls(back,next)]],back,'controls')
 }
 // Guarde a partida inteira, inclusive combates e enigmas em andamento.
 let lesson=null
@@ -995,7 +996,7 @@ function inventory(back,tab=0,sel=0,msg='',ownedOnly=false,trial=''){
  if(tab===0){
   hint='Escolha uma melhoria para comparar os atributos antes de gastar fragmentos.'
   function review(f,idx){
-   const plan=upgradePreview(a,f.id)
+   const plan=upgradePreview(a,f.id),power=element(f.id,plan.level+1)
    const cancel=()=>{inventory(back,tab,idx);pane.querySelector('.armBody').scrollTop=prevScroll}
    const prevScroll=pane.querySelector('.armBody').scrollTop
    const confirm=()=>{
@@ -1006,7 +1007,8 @@ function inventory(back,tab=0,sel=0,msg='',ownedOnly=false,trial=''){
    }
    panel('FORJA  ·  '+numerals[plan.level]+' → '+numerals[plan.level+1],f.name,
     '<div class="compare">'+plan.rows.map(([label,from,to])=>'<div><span>'+label+'</span><span class="before">'+from+'</span><b>→ '+to+'</b></div>').join('')+
-    '<div><span>Fragmentos</span><span class="before">'+a.coins+'</span><b>→ '+plan.balance+'</b></div></div>',
+    '<div><span>Fragmentos</span><span class="before">'+a.coins+'</span><b>→ '+plan.balance+'</b></div></div>'+
+    (power?'<p class="imbue"><b>'+power.name+'</b> · '+power.detail+'<br>Segure o pesado por 1,1 s para ativar. +15% no golpe carregado.</p>':''),
     [['Cancelar',cancel],['Forjar por '+plan.cost,confirm]],cancel,'review')
   }
   for(const f of forge){
@@ -1016,10 +1018,11 @@ function inventory(back,tab=0,sel=0,msg='',ownedOnly=false,trial=''){
    const ready=!lock&&plan&&plan.balance>=0
    const name=f.name+' <small class="rank">'+numerals[lv]+' / '+numerals[f.cost.length+1]+'</small>'
    const cost=lock?'Fechado':plan?icon('fragment')+plan.cost:'Máximo'
-   const detail=lock||f.tips[lv-1]+(plan?.balance<0?' · Faltam '+(-plan.balance):'')
+   const power=element(f.id,lv)||element(f.id,lv+1)
+   const detail=lock||f.tips[lv-1]+(power?'<br>'+(lv===1?'Libera '+power.name:power.name)+' · 1,1 s':'')+(plan?.balance<0?' · Faltam '+(-plan.balance):'')
    list+=button('gearRow '+(ready?'ready':''),row(icons[f.id],name,detail,cost),idx=>{
     if(ready)return review(f,idx)
-    inventory(back,tab,idx,lock||(!plan?'Nível máximo alcançado.':'Faltam '+(-plan.balance)+' fragmentos.'))
+    inventory(back,tab,idx,lock||(!plan&&power?power.name+' · '+power.detail+'. Segure o pesado por 1,1 s.':!plan?'Nível máximo alcançado.':'Faltam '+(-plan.balance)+' fragmentos.'))
    })
   }
  }else if(tab===3){
@@ -1108,7 +1111,7 @@ function inventory(back,tab=0,sel=0,msg='',ownedOnly=false,trial=''){
    list+='<div class="gearRow compact">'+row('blade',gear[k].name,v,a.owned.has(k)?'Obtido':'—')+'</div>'
  }
  const stats=tab===3?'<div class="armStats"><span>'+icon('sigil')+a.skills.size+' / 9 aprendidas</span><span>'+icon('fragment')+'Saldo compartilhado com a Forja</span></div>':'<div class="armStats"><span>'+icon('blade')+'Elos '+Math.round(a.damage*100)+'%</span><span>'+icon('hook')+a.chain+' golpes</span><span>'+icon('rageRune')+a.seconds+' s de Fúria</span></div>'
- const title='<div class="armTitle"><div><small>ECOS DO ABISMO &nbsp; · &nbsp; V0.9.19</small><h2>'+(tab===3?'Habilidades':'Arsenal')+'</h2></div><div class="wallet">'+icon('fragment')+'<div>'+a.coins+'<em>Fragmentos de Eco</em></div></div></div>'
+ const title='<div class="armTitle"><div><small>ECOS DO ABISMO &nbsp; · &nbsp; V0.9.20</small><h2>'+(tab===3?'Habilidades':'Arsenal')+'</h2></div><div class="wallet">'+icon('fragment')+'<div>'+a.coins+'<em>Fragmentos de Eco</em></div></div></div>'
  const body='<div class="portraitControls">'+exit+rotate+'</div><div class="armSheet">'+title+stats+'<div class="armTabs">'+tabs+'</div><div class="armBody">'+list+'</div><div role="status" class="armHint '+(msg?'response':'')+'">'+(arsenalFailed?'O navegador bloqueou a gravação. Progresso apenas nesta sessão.':msg||hint)+'</div></div>'
  app.classList.add('armory')
  panel('','','',[],close,'arsenal')

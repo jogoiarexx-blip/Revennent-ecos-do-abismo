@@ -357,7 +357,7 @@ function finish(id,hero){
  if(/^(tail|gearleaves|thigh)/.test(id)||hero&&id==='chest')return fabric
  return armorMat
 }
-const bright=flat(0x99fff6),hot=flat(0xffc079),ghostMat=flat(0x60e8dd,.43)
+const lightning=flat(0x58bfff),bright=flat(0x99fff6),hot=flat(0xffc079),ghostMat=flat(0x60e8dd,.43)
 const translucentFist=normalMat.clone()
 translucentFist.transparent=true;translucentFist.opacity=.21
 const avCache={}
@@ -442,7 +442,10 @@ function resonance(root,arm,i,bake,ghost,tips){
   }
   head.position.copy(end);head.rotation.set(q?q.sweep*PI:0,i*.46+(q?q.sweep*1.4:0),i*.42)
   const tone=weaponTone(o.gear,false,ghost)
-  spark.material.color.setHex(tone.core)
+  const charged=a?.infused&&!ghost,rank=ghost?0:(o.gear?.elos||1)-1
+  head.scale.setScalar(1+rank*.07)
+  cord.scale.x=cord.scale.z=.025*(1+rank*.13+(charged?.7:0))
+  spark.material.color.setHex(charged?0x90dbff:tone.core)
   spark.scale.setScalar(.59+(a?.charge||0)*.77+(q?.power||0)*.78+(ghost?0:.08*((o.gear?.elos||1)-1)))
   cord.position.copy(hand).lerp(end,.5);line.subVectors(end,hand)
   cord.scale.y=line.length();cord.quaternion.setFromUnitVectors(up,line.normalize())
@@ -450,8 +453,8 @@ function resonance(root,arm,i,bake,ghost,tips){
   const strength=q?.power?trailStrength(a,q.power,q.heavy):0
   if(strength>0){
    const fireTrail=!ghost&&(o.rage||q.heavy&&!(o.gear?.elos>1))
-   wake.strip.material.color.setHex(fireTrail?0xffaa3d:(a.move==='pierce'||a.move==='vortex'||a.move==='riposte')&&!ghost?0x94ffea:tone.core)
-   edge.strip.material.color.setHex(fireTrail?0xfff0ac:tone.edge)
+   wake.strip.material.color.setHex(charged?0x4dafff:fireTrail?0xffaa3d:(a.move==='pierce'||a.move==='vortex'||a.move==='riposte')&&!ghost?0x94ffea:tone.core)
+   edge.strip.material.color.setHex(charged?0xf3ffff:fireTrail?0xfff0ac:tone.edge)
    drawTrail(wake,edge,a,o.chain,i,y,hand,strength)
   }
  }
@@ -1089,6 +1092,34 @@ export class View {
  }
  fx(info){
  const {kind,k,other}=info
+ if(kind==='arc'||kind==='ember'){
+  if(this.reduced)return
+  const lite=this.low||this.renderer.software,arc=kind==='arc'
+  const n=arc?(lite?4:7):(lite?10:22)
+  let x=other.x,y=(other.y||0)+1,z=-other.s
+  for(let i=1;i<=n;i++){
+   const v=this.particles[this.pt++%this.particles.length]
+   if(v.collect&&v.life>0)continue
+   v.debris=v.collect=v.rebound=false
+   v.streak=true;v.curl=v.bolt=0
+   if(arc){
+    const t=i/n,j=i===n?0:i%2?.16:-.16
+    const X=other.x+(info.x-other.x)*t+j*.5,Y=1+(other.y||0)*(1-t)+info.y*t+j,Z=-other.s+(other.s-info.s)*t-j
+    const d=this.spray.set(X-x,Y-y,Z-z)
+    v.life=.21;v.bolt=Math.max(.01,d.length()*.61)
+    v.m.position.set((x+X)/2,(y+Y)/2,(z+Z)/2)
+    v.m.material=i%2?lightning:bright
+    v.m.quaternion.setFromUnitVectors(up,d.normalize())
+    x=X;y=Y;z=Z
+   }else{
+    const a=i*tau/n,speed=other.radius/.38
+    v.m.position.set(info.x,.14,-info.s)
+    v.m.material=i%2?angry:fire
+    v.life=.4;v.vx=cos(a)*speed;v.vz=sin(a)*speed;v.vy=3+i%3*.6;v.gravity=16
+   }
+  }
+  if(arc)return
+ }
  if(kind==='crack'||kind==='pot'||kind==='wood'){
   if(this.reduced)return
   const count=kind==='crack'?3:this.low||this.renderer.software?5:10
@@ -1096,7 +1127,7 @@ export class View {
    const v=this.particles[this.pt++%this.particles.length]
    if(v.collect&&v.life>0)continue
    const a=(i+rng())*tau/count,r=.9+rng()*1.6
-   v.debris=kind;v.collect=v.streak=false;v.rebound=true
+   v.bolt=0;v.debris=kind;v.collect=v.streak=false;v.rebound=true
    v.curl=0;v.life=.72+.19*rng();v.gravity=15
    v.vx=r*sin(a)+.6*sin(k);v.vz=r*cos(a)-.6*cos(k);v.vy=1.4+rng()*2
    v.m.position.set(info.x,.61,-info.s)
@@ -1127,7 +1158,7 @@ export class View {
   this.flashTint.setHex(flash.color)
  }
  const block=kind==='guard'||kind==='parry'
- const ground=kind==='smash'||kind==='impact'
+ const ground=kind==='smash'||kind==='impact'||kind==='ember'
  if(!this.reduced&&(final||kind==='hit'||kind==='parry'||kind==='smash')){
   const force=final?.038:kind==='parry'?.034:kind==='smash'?.026:k>1?.021:.012
   if(this.pulseAge>.09||force>=this.pulsePower){this.pulseAge=0;this.pulsePower=force}
@@ -1149,11 +1180,11 @@ export class View {
  obj.visible=true;e.life=e.total=kind==='link'?.34:.219
  if(obj===e.ring){
   const parry=kind==='parry'
-  e.total=e.life=parry?.32:ground?.29:.2
+  e.total=e.life=kind==='ember'?.42:parry?.32:ground?.29:.2
   e.radius=parry?1.32:block?.79:(other?.radius??1.58)
   obj.position.set(x,block?y+1.16:.08,-s)
   obj.rotation.set(block?PI/2:0,0,0)
-  obj.children[0].material.color.setHex(parry?0x69fff3:block?0xffe8a2:kind==='impact'||other?.ground?0xff6934:0xffc35c)
+  obj.children[0].material.color.setHex(kind==='ember'?0xff5722:parry?0x69fff3:block?0xffe8a2:kind==='impact'||other?.ground?0xff6934:0xffc35c)
  }else if(kind==='link'){
  let a=new V(x,1.34,-s),b=other.phase?this.boss.hammer.position.clone():new V(other.x,1,-other.s)
  obj.position.copy(a).lerp(b,.5);obj.scale.z=a.distanceTo(b);obj.lookAt(b)
@@ -1161,6 +1192,7 @@ export class View {
  obj.position.set(x,y+1,-s);obj.rotation.set(.15,-k,.22,'YXZ');obj.scale.setScalar(kind==='badslash'&&!this.garden&&!this.archive&&s>100?2.76:1)
  obj.children[0].material.color.setHex(0xff632c)
  }}
+ if(kind==='ember')return
  let hit=kind==='hit'||kind==='parry'||kind==='impact'
  let num=['fall','crush','sever','rage','ash'].includes(kind)?39:hit?k>1?29:16:kind==='dash'?5:kind==='wave'?50:kind==='slash'||kind==='eslash'?4:13
  if(this.low||this.renderer.software)num=Math.ceil(num*.6)
@@ -1170,8 +1202,8 @@ export class View {
  const angle=directional?Math.atan2(x-other.x,other.s-s):0
  for(let j=0;j<num;j++){
  let v=this.particles[this.pt++%this.particles.length],a=directional&&j%3?angle+(rng()-.5)*1.6:rng()*tau,r=rng()*4
- if(v.collect&&v.life>0)continue
- v.collect=v.debris=false
+ if((v.collect||v.bolt)&&v.life>0)continue
+ v.bolt=0;v.collect=v.debris=false
  v.life=.15+rng()*.46;v.rebound=ground&&!this.reduced&&j%2===0
  v.vx=sin(a)*r;v.vz=cos(a)*r;v.vy=rng()*5
  v.streak=block||hit||kind==='smash'||kind==='crush'||kind==='sever'

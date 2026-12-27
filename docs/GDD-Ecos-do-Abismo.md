@@ -780,7 +780,7 @@ Estado nesta versão: direção visual escrita concluída; concept art ilustrada
 
 ### Estado e evidência exigida
 
-**Estado em 0.9.19** — Campanha implementada em formato compacto e coberta por testes de simulação. A validação humana e a medição no hardware de referência permanecem pendentes. Os critérios abaixo são metas de aprovação.
+**Estado em 0.9.20** — Campanha implementada em formato compacto e coberta por testes de simulação. A validação humana e a medição no hardware de referência permanecem pendentes. Os critérios abaixo são metas de aprovação.
 
 O protótipo de CP03 terá 15–20 minutos, o trecho inicial do porto, dois inimigos, Elos, Elo de Atração, Retorno do Eco, um puzzle, uma arena de stress separada e Vigia simplificado. A validação do chefe completo de três fases ocorrerá antes de CP05. A arena de stress é ferramenta de teste e não aumenta a contagem de arenas da campanha.
 
@@ -863,3 +863,11 @@ Em Opções, alterne entre Detalhados, Médios e Leves. Médios preserva a geome
 ## 0.9.19 — Relatório de desempenho
 
 O [laboratório](../tests/desempenho.html) aceita os três perfis e oferece um relatório local ao terminar ou interromper a sessão. O jogo reinicia a medição ao trocar de perfil, limite ou resolução automática. A pausa mostra o intervalo de 33,3 ms quando o limite de 30 FPS está ativo.
+
+## 0.9.20 — Armas elementais
+
+A Forja libera a carga elemental ao evoluir cada arma ao nível II. A carga normal aos 0,7 s e a liberação automática aos 1,4 s continuam disponíveis. Aos 1,1 s, o dano direto recebe um multiplicador de 1,15 sobre a carga normal. A projeção do Eco preserva o golpe carregado sem repetir o elemento.
+
+O Arco da Tempestade percorre até 1, 2 ou 3 alvos extras em saltos de até 4,5 m, com 18, 24 ou 30 de dano por salto. A Brasa Sísmica causa 26 ou 36 de dano em 4,3 ou 5,2 m do impacto. Os efeitos secundários exigem um acerto direto e excluem chefes e vítimas já atingidas pelo golpe ou pelo Abalo. O jogador pode carregar os Elos mesmo após obter o Martelo usando a Maré circular.
+
+O desenho reutiliza as 120 partículas e os anéis dos impactos. O perfil Leve e o renderizador por software usam 4 segmentos por raio e 10 brasas por erupção. Com movimento reduzido, o aviso textual continua ativo sem esses efeitos.

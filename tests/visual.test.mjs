@@ -998,3 +998,27 @@ test('Cenário • as duas caixas compartilham a malha e os estilhaços usam o l
  v.fx({kind:'pot',x:1,s:6,k:0})
  assert.ok(!pool.some(p=>p.debris&&p.life>0))
 })
+
+test('Raio e brasa usam a reserva de partículas, preservam a coleta e respeitam movimento reduzido',async()=>{
+ const View=await loadView(),v=new View({replaceChildren(){}}),g=new Game()
+ const arc={kind:'arc',x:1,s:5,y:0,other:{x:0,s:3,y:0}}
+ const ember={kind:'ember',x:1,s:5,y:0,other:{radius:4.3}}
+ const count=v.scene.children.length,slots=v.particles.length
+ v.low=true
+ v.fx(arc);v.fx(ember);v.frame(g,.016)
+ assert.ok(v.effects.some(e=>e.ring.visible&&e.radius===4.3))
+ assert.equal(v.particles.filter(p=>p.m.visible&&p.bolt).length,4)
+ assert.equal(v.particles.filter(p=>p.m.visible).length,14)
+ v.fx({kind:'gold',x:1,s:5,other:{fragments:60}})
+ const coins=v.particles.filter(p=>p.collect)
+ assert.ok(coins.length)
+ for(let i=0;i<20;i++){v.fx(arc);v.fx(ember)}
+ assert.ok(coins.every(p=>p.collect&&!p.bolt))
+ assert.equal(v.particles.length,slots)
+ assert.equal(v.scene.children.length,count)
+ v.frame(g,.016)
+ assert.ok(v.particles.every(p=>p.m.matrix.elements.every(Number.isFinite)))
+ v.reset();v.reduced=true
+ v.fx(arc);v.fx(ember);v.frame(g,.016)
+ assert.ok(v.particles.every(p=>!p.m.visible))
+})

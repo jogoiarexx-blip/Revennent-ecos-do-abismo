@@ -43,6 +43,11 @@ export function advanceSpark(v,dt,up,velocity){
  v.life=Math.max(0,v.life-dt)
  m.visible=v.life>0
  if(!m.visible)return
+ if(v.bolt){
+  const r=.052*Math.min(1,v.life*9)
+  m.scale.set(r,v.bolt,r)
+  return
+ }
  const p=m.position
  if(v.curl){
   const a=v.curl*dt,c=Math.cos(a),s=Math.sin(a),x=v.vx
@@ -71,7 +76,7 @@ export function advanceSpark(v,dt,up,velocity){
 // Os fragmentos ocupam os mesmos espaços das faíscas de combate. O crédito
 // é imediato na simulação, mesmo se a partida terminar durante a animação.
 export function launchFragment(v,source,index,count,tail=false){
- v.collect=true
+ v.bolt=0;v.collect=true
  v.streak=v.rebound=v.debris=false
  v.total=.63+.055*index
  v.lag=tail?.043:0

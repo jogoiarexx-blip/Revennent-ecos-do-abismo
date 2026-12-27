@@ -122,3 +122,6 @@
  .fittingRow .gearRow>i{display:none}
  .fittingRow .gearRow strong{font-size:.81em}
 }
+
+#pane .imbue{margin:.55em auto;color:#dceee9;font-size:clamp(13px,1.75vh,17px);line-height:1.4}
+.imbue b{color:var(--gold)}

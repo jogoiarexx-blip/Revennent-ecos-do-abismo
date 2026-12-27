@@ -3,6 +3,7 @@ import {encounter} from './journey.js'
 import {breakObjects,separateObjects} from './breakables.js'
 import {perfect,openReflex,closeReflex,counterStrike} from './reflex.js'
 import {telegraph,resolveSpecial} from './boss.js'
+import {element,elementalStrike} from './elements.js'
 import {flight,airAction,airborneHit,launchable,holdStrike,names} from './aerial.js'
 import {canWindUp,approach,evade,salvo} from './tactics.js'
 import {stride} from './motion.js'
@@ -318,6 +319,7 @@ export class Game{
  const loss=min(f.hp,dmg)
  f.hp=max(0,f.hp-dmg);f.flash=.14
  if(loss>0&&src===this.e.ghost&&this.arsenal.skills.has('siphon'))this.p.hp=min(this.hpmax,this.p.hp+5)
+ if(loss>0&&src===this.p)src.action?.contacts?.add(f)
  if(loss>0&&src===this.p){if(!src.rage)src.fury=min(100,src.fury+min(15,Math.ceil(dmg*.36))+(this.arsenal.charm==='ember'?5:0))
  this.p.n=this.p.combo>0?this.p.n+1:1;this.p.combo=2;this.p.mana=min(100,this.p.mana+4)}
  const finish=src===this.p&&src.action?.finish===f
@@ -332,6 +334,7 @@ export class Game{
   if(skills.has('sentence')&&before<=f.max*.35)damage*=1.2
   this.wound(f,damage,a,true,stun)
   if(a===this.p&&f.hp<before){
+   if(a.action?.contacts)(a.action.direct??=new Set()).add(f)
    if(skills.has('emberFlow'))a.mana=min(100,a.mana+6)
    if(a.action?.charged)airborneHit(this,f,a.action)
   }
@@ -445,13 +448,18 @@ export class Game{
  }
  if(p.action.move&&this.arsenal.skills.has(p.action.move))
   p.action.damage*=p.action.move==='riposte'?1.30:1.25
- if(heavy&&!p.action.move&&p.y===0&&input.heavy)Object.assign(p.action,{canCharge:true,held:0})
+ if(heavy&&p.y===0&&input.heavy&&(!p.action.move||p.action.move==='sweep'&&this.arsenal.elos>=2)){
+  const id=p.action.hammer?'hammer':'elos'
+  Object.assign(p.action,{canCharge:true,held:0,element:element(id,this.arsenal[id])})
+ }
  this.queue={};this.emit('sound',p.action.type==='heavy'?'heavy':'light')
  }
  let a=p.action
  if(a&&!holdStrike(a,input.heavy,dt,this.emit)){a.t+=dt;if(!a.hit&&a.t>=a.impact){
- a.hit=true;this.strike(p,a.type,a.damage)
- if(a.move||a.charged)this.emit('move',a.charged?'Golpe carregado':names[a.move])
+ a.hit=true
+ if(a.infused)elementalStrike(this,a)
+ else this.strike(p,a.type,a.damage)
+ if(a.move||a.charged)this.emit('move',a.infused?a.element.name:a.charged?'Golpe carregado':names[a.move])
  if(this.e.rec&&a.record&&!this.e.attack)this.e.attack={ref:a,move:a.move,hammer:a.hammer,time:this.e.age,type:a.type,damage:a.damage,pos:{x:p.x,s:p.s,dir:p.dir}}
  }if(a.t>=a.len)p.action=null}
  const oldX=p.x,oldS=p.s

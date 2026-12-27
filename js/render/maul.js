@@ -39,8 +39,10 @@ export function animateMaul(m,arms,gem,ghost,trail){
   rest.y=.54+.045*Math.abs(w)
   m.position.copy(rest);m.quaternion.copy(stowed)
   const tone=weaponTone(o.gear,true,ghost)
-  gem.material.color.setHex(tone.edge)
-  trail.strip.material.color.setHex(tone.core)
+  const burning=a?.infused&&a.hammer&&!ghost
+  m.scale.x=1+(ghost?0:.13*((o.gear?.hammer||1)-1))
+  gem.material.color.setHex(burning?0xff742e:tone.edge)
+  trail.strip.material.color.setHex(burning?0xff4d16:tone.core)
   const size=ghost?.86:.86+.13*((o.gear?.hammer||1)-1)
   gem.scale.setScalar(size)
   if(!a?.hammer)return

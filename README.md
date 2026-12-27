@@ -1,10 +1,19 @@
 # Revennent • Ecos do Abismo
 
-Jogo de ação 3D em Three.js. A versão 0.9.19 inclui o Porto de Namar, os Jardins Funerários, as Forjas do Abismo, o Arquivo Inferior, a Fortaleza do Abismo e o Coração do Abismo. Iram pode gravar dois segundos de movimento e um golpe para projetar um Eco, ativar mecanismos e atacar junto com ele.
+Jogo de ação 3D em Three.js. A versão 0.9.20 inclui o Porto de Namar, os Jardins Funerários, as Forjas do Abismo, o Arquivo Inferior, a Fortaleza do Abismo e o Coração do Abismo. Iram pode gravar dois segundos de movimento e um golpe para projetar um Eco, ativar mecanismos e atacar junto com ele.
 
 [Leia o GDD completo, versão 1.2](docs/GDD-Ecos-do-Abismo.md). O documento descreve a campanha planejada. O protótipo condensa os seis capítulos em percursos curtos. Os tempos de campanha do GDD são metas de produção.
 
 [Jogar no GitHub Pages](https://jogoiarexx-blip.github.io/Revennent-ecos-do-abismo/)
+
+## 0.9.20 — Armas elementais
+
+Abra a Forja com **I** e use fragmentos de Eco para evoluir as armas. A partir do nível II, segure o ataque pesado (**K**, **Y** no controle ou o botão do martelo no celular). Aos 0,7 s o ataque ganha 50% de dano. Aos 1,1 s aparece o aviso para soltar e o impacto ganha mais 15% sobre a carga comum.
+
+- **Arco da Tempestade** — Os Elos conduzem um raio até 1, 2 ou 3 inimigos extras nos níveis II, III e IV. Cada salto alcança 4,5 m. Com o Martelo equipado, dê dois ataques leves e segure o pesado para eletrificar a Maré circular.
+- **Brasa Sísmica** — O Martelo espalha fogo ao redor do alvo atingido. O alcance passa de 4,3 m no nível II para 5,2 m no III.
+
+Armas já melhoradas recebem os poderes automaticamente. O Eco repete a carga comum. A opção de movimento reduzido mantém os avisos e dispensa as partículas elementais.
 
 ## 0.9.19 — Relatório de desempenho
 
