@@ -47,6 +47,7 @@ export class Defeats{
   root.position.setFromMatrixPosition(rig.root.matrixWorld)
   slot.x=root.position.x;slot.z=root.position.z
   slot.push=hit?.finish&&!slot.giant?(hit.heavy?.58:1.18):0
+  slot.style=!slot.push?null:hit.hammer?'hammer':hit.sky?'sky':hit.heavy?'rupture':'cut'
   slot.dir=hit?.dir??0
   root.position.y=0
   root.rotation.set(0,slot.yaw,0,'YXZ')
@@ -101,7 +102,21 @@ export class Defeats{
     const travel=slot.push*(1-(1-u)**3)
     root.position.x=slot.x+Math.sin(slot.dir)*travel
     root.position.z=slot.z-Math.cos(slot.dir)*travel
-    root.position.y+=slot.push*.28*4*u*(1-u)
+    // O martelo comprime o alvo, a corrente o ergue e o corte o gira.
+    const arc=4*u*(1-u)
+    if(slot.style==='hammer'){
+     root.position.y-=.24*brace
+     root.rotation.x+=.42*brace
+    }else if(slot.style==='sky'){
+     root.position.y-=.28*brace
+     root.rotation.z+=side*.51*tip
+    }else if(slot.style==='rupture'){
+     root.position.y+=.51*arc
+     root.rotation.x-=.32*arc
+    }else{
+     root.position.y+=.27*arc
+     root.rotation.y+=side*.94*tip
+    }
    }
    root.scale.setScalar(1-.98*sink)
    if(giant)root.scale.y*=1-.47*tip

@@ -333,6 +333,7 @@ export class Game{
  const loss=min(f.hp,dmg)
  // Guarda o lado do impacto antes de o atacante ou o alvo girar.
  const lateral=sin(angle(f,src)-f.dir)
+ f.heavyHit=src.action?.type==='heavy'
  f.hitSide=abs(lateral)>.1?Math.sign(lateral):(src.chain%2?-1:1)
  f.hp=max(0,f.hp-dmg);f.flash=.14
  if(loss>0&&src===this.e.ghost&&this.arsenal.skills.has('siphon'))this.p.hp=min(this.hpmax,this.p.hp+5)
@@ -347,7 +348,7 @@ export class Game{
  defeat(f,src,finish,heavy){
  this.drop(f)
  trophy(this,f)
- this.pulse('fall',f,1,{defeated:f,finish,dir:src.dir,heavy})
+ this.pulse('fall',f,1,{defeated:f,finish,dir:src.dir,heavy,hammer:!!src.action?.hammer,sky:src.action?.move==='sky'})
  if(f===this.boss){if(f.voice)return;else if(f.glass){this.shatter=1.35;this.boss=null;this.emit('say','O espelho se partiu. O caminho da fortaleza está livre.')}else if(f.smith){this.boss=null;this.emit('say','O elevador está livre.')}else if(f.tree)this.uproot();else{this.done='won';this.emit('finish',this.done)}}
  else{this.kills++;this.p.hp=min(this.hpmax,this.p.hp+(this.arsenal.armor==='leaves'?15:7))}
  }

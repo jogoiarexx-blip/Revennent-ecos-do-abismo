@@ -950,6 +950,22 @@ function actor(scene,type){
   }
   box(chest,boss?light:bronze,side*.146,.78,-.24,.25,.043,.064).rotation.z=side*.26
  }
+ // Insígnias incorporadas ao peitoral, sem malhas adicionais em cena.
+ const crest=boss?0x75ffef:shield?0xffcf76:0xff7648
+ if(!boss){
+  bud(chest,iron,0,.223,-.412,.128,.19,.055)
+  bud(chest,crest,0,.223,-.46,.068,.132,.024)
+ }
+ for(const d of [-1,1]){
+  const fin=bud(chest,shield?bronze:metal,d*.243,.854,.025,.076,shield?.129:.235,.124)
+  fin.rotation.z=-d*(shield?.35:.86)
+  fin.userData.fullOnly=true
+  for(let j=0;j<3;j++){
+   const trim=bud(chest,j===1?crest:light,d*(.248+.011*j),.74-.073*j,-.089,.021,.034,.072)
+   trim.rotation.x=.32
+   trim.userData.fullOnly=true
+  }
+ }
  bake(chest,'chest')
  for(let i of [-1,1])box(chest,angry,i*.073,.698,-.263,.106,.034,.025).rotation.z=i*.16
  let core=boss?ball(chest,fire,0,.17,-.476,.25,.25,.12,1):null
@@ -988,6 +1004,12 @@ function actor(scene,type){
  }else if(!boss){
  cyl(arm,leather,0,-.69,-.16,.057,.057,.65).rotation.x=PI/2
  box(arm,bronze,0,-.69,-.374,.311,.079,.1)
+ for(const d of [-1,1]){
+  const hook=bud(arm,light,d*.145,-.69,-.423,.039,.053,.127)
+  hook.rotation.y=-d*.49
+  hook.userData.fullOnly=true
+ }
+ bud(arm,crest,0,-.69,-.403,.058,.091,.083)
  cyl(arm,0xbbc7bf,0,-.69,-.855,.012,.135,.94,4).rotation.x=-PI/2
  }else{
  for(let row=0;row<3;row++){
@@ -1019,7 +1041,7 @@ function actor(scene,type){
  if(ghost)sh.visible=false
  if(boss){body.scale.set(5.3,5.3,5.3);sh.scale.set(11,6,1)}
  if(shield)body.scale.setScalar(1.18)
- return {root,type,grip,hammer,show(o,t){
+ return {root,type,grip,hammer,show(o,t,reduced=false){
  root.visible=!!o;if(hammer)hammer.visible=!!o;if(!o)return
  track(o,root,hammer)
  root.position.set(o.x,0,-o.s);root.rotation.y=-o.dir
@@ -1031,17 +1053,23 @@ function actor(scene,type){
  let wind=o.mode==='warn'?ease((1-o.t/o.period)*1.7):0
  let cut=o.mode==='warn'?1-ease(o.t/.139):0
  let recover=o.mode==='recover'?ease(o.t/(shield?1.3:.92)):0
+ // Conserva a pose de contato ao entrar na recuperação.
+ const follow=o.mode==='recover'?ease(((shield?1.3:.92)-o.t)/.18):0
+ const through=follow*recover
+ const load=wind*(1-cut)
+ const stagger=reduced?0:recoil*(o.heavyHit?.19:.09)
  let down=boss&&o.state==='weak',aim=boss&&o.state==='wind'?1-o.t/o.period:0
  let raise=ease(aim*1.47),slam=ease((aim-.79)/.21),sweep=o.type==='braço'
- body.position.y=(o.air?o.y:0)+abs(w)*.071+.015*sin(t*2.7+o.x)-.098*wind-.108*recover-.095*sag-.031*recoil-.16*sidestep
- chest.rotation.set(-.08*o.run+(.45*recoil-.23*sag)+.13*wind-.39*recover+.22*sidestep,
-    .119*w+.62*wind-1.25*cut-.56*recover+.36*recoil*side,.19*sag-.12*recoil*side+(o.evadeSide||0)*.24*sidestep)
+ body.position.y=(o.air?o.y:0)+abs(w)*.071+.015*sin(t*2.7+o.x)-.098*(wind+recover)-.05*through-.095*sag-.031*recoil-.16*sidestep
+ chest.rotation.set(-.08*o.run+(.45*recoil-.23*sag)+.13*(wind+recover)-.52*(cut+recover)+.22*sidestep,
+    .119*w+.62*wind-1.25*cut-.63*recover-.18*through+.36*recoil*side,.19*sag-.12*recoil*side+(o.evadeSide||0)*.24*sidestep)
  if(!boss){
   // O guarda adianta o ombro no contato e retoma o apoio após o corte.
-  const surge=cut+recover,plant=wind*(1-cut)
-  body.position.z=.105*plant-(shield?.265:.19)*surge+.085*recoil
-  body.position.x=.084*(surge-plant)
+  const surge=cut+recover,plant=load
+  body.position.z=.105*plant-(shield?.265:.19)*surge+.085*recoil+stagger
+  body.position.x=.084*(surge-plant)-side*stagger*.48
   chest.rotation.z+=(shield?-.16:.14)*(plant-surge)
+  chest.rotation.x+=stagger
   if(shield&&o.mode==='walk')chest.rotation.y-=.25
  }
  if(o.air){
@@ -1059,7 +1087,7 @@ function actor(scene,type){
  }
  for(let [j,arm] of arms.entries()){
   let u=j?1:-1
-  legs[j].rotation.x=w*.65*u+u*(.23*wind+.31*recover)
+  legs[j].rotation.x=w*.65*u+u*(.23*(wind+recover)+.08*through)
   arm.rotation.set(-u*w*.5+.23,0,u*(.17+.048*sin(2*t)))
   if(!boss){
    legs[j].rotation.z=u*(.063+.13*(wind+recover))
@@ -1070,13 +1098,13 @@ function actor(scene,type){
   }
   if(!boss){
    if(stunned)arm.rotation.x-=.67*recoil
-   if(shield&&!j&&!stunned)arm.rotation.x+=.48*recoil+.17*wind
+   arm.rotation.z+=u*stagger*(u===side?1.8:.65)
+   if(shield&&!j&&!stunned)arm.rotation.x+=.48*recoil+.17*(wind+recover)
    if(!shield)arm.rotation.y+=u*(.44*wind-.68*cut)
    if(wind>0){arm.rotation.x+=(shield&&!j?.21:2.69)*wind-1.68*cut;arm.rotation.z+=u*.51*wind}
    if(recover>0){
-    const follow=ease(((shield?1.3:.92)-o.t)/.18)
     arm.rotation.x+=((shield&&!j?-1.47:1.01)*(1-follow)+.89*follow)*recover
-    arm.rotation.y=.72*recover*follow
+    arm.rotation.y=(shield?0:-u*.24)*recover*(1-follow)+.72*through
     arm.rotation.z+=u*.51*recover*(1-follow)
    }
   }else{
@@ -1711,7 +1739,7 @@ export class View {
  this.foes.forEach((o,i)=>{
  let f=g.foes[i];if(f?.hp<=0)f=null
  this.statusSparks(o,f,dt)
- o.man.show(f&&!f.kind?f:null,t);o.shield.show(f&&f.kind===1?f:null,t)
+ o.man.show(f&&!f.kind?f:null,t,this.reduced);o.shield.show(f&&f.kind===1?f:null,t,this.reduced)
  o.warn.visible=o.big.visible=false
  if(f&&f.kind<2&&f.mode==='warn'){
   let m=f.kind?o.big:o.warn

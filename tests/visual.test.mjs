@@ -1371,3 +1371,47 @@ test('Iram reutiliza três texturas pequenas e estabiliza o tecido no movimento 
  assert.equal(angle(0,0,true),angle(1,0,true))
  assert.notEqual(angle(0,0,false),angle(0,2,false))
 })
+
+test('Guardas preservam a pose no contato e distinguem o peso do acerto',async()=>{
+ const View=await loadView(),v=new View({replaceChildren(){}})
+ for(const kind of [0,1]){
+  const g=new Game()
+  g.foes=[];g.spawn(kind,0,6)
+  const f=g.foes[0],rig=v.foes[0][kind?'shield':'man']
+  const pose=(mode,t)=>{
+   Object.assign(f,{mode,t,period:1})
+   rig.show(f,0)
+   rig.root.updateMatrixWorld(true)
+   const values=[]
+   rig.root.traverse(m=>{if(m.isMesh)values.push(...m.matrixWorld.elements)})
+   return values
+  }
+  const before=pose('warn',0),after=pose('recover',kind?1.3:.92)
+  assert.ok(before.length&&before.every((n,i)=>Math.abs(n-after[i])<1e-6))
+  const reaction=(type,reduced)=>{
+   g.p.action={type}
+   g.wound(f,1,g.p,true)
+   rig.show(f,0,reduced)
+   return rig.root.children[0].position.z
+  }
+  assert.ok(reaction('heavy',false)>reaction('light',false))
+  assert.equal(reaction('heavy',true),reaction('light',true))
+ }
+})
+
+test('A reserva de quedas troca de trajetória sem reaproveitar a finalização anterior',async()=>{
+ const {FinishPractice}=await import('../js/game/practice.js')
+ const View=await loadView(),v=new View({replaceChildren(){}})
+ for(const [index,style] of [[2,'hammer'],[1,'rupture'],[0,'cut']]){
+  v.reset()
+  const g=new FinishPractice(new Game().arsenal,index,(k,val)=>{if(k==='fx')v.fx(val)})
+  v.frame(g,0)
+  g.execute(g.foes[0]);g.execution(g.p.action.impact)
+  const slot=v.defeats.pool[0]
+  assert.equal(slot.style,style)
+  v.defeats.step(.12,false)
+  if(index===2)assert.ok(slot.root.position.y<0)
+  else assert.ok(slot.root.position.y>0)
+  assert.equal(v.defeats.pool.length,1)
+ }
+})
