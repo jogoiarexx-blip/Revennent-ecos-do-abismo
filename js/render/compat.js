@@ -37,7 +37,7 @@ export class Compat {
  this.staticZ=new Float32Array(this.w*this.h);this.back=new Uint32Array(this.w*this.h)
  this.last=null;this.moving=[]
  }
- sea(cam,t,{deep,crest,glint,mist,lava,banks}){
+ sea(cam,t,{deep,crest,glint,mist,lava,banks,angle=0}){
  const level=lava?4.12:1.15
  const {w,h,pixels,z}=this,e=cam.matrixWorld.elements,m=cam.projectionMatrix.elements,px=cam.position.x,pz=cam.position.z
  for(let y=0;y<h;y++){
@@ -46,6 +46,7 @@ export class Compat {
  let depth=1/d,blendAlpha=min(1,(48-d)/25),a255=255*blendAlpha*blendAlpha*(3-2*blendAlpha)<<24
  let sz=pz+d*(b*e[6]-e[10]),sx=px+d*(b*e[4]-e[8]-e[0]/m[0]),inc=2*d/w/m[0],foam=max(0,(d-12)/36)
  let ph=sz*3.8+sin(t*.78+sz*2.3)*2,ph2=sz*1.27-t
+ const axis=px+angle*d,spread=2.77/d
  const row=(floor(-sz)+3)*3
  const coast=banks&&d<32&&row>=0&&row<banks.length
  const left=coast?banks[row]:0,right=coast?banks[row+1]:0
@@ -62,7 +63,8 @@ export class Compat {
  }else{
   const crestLine=f+.24*wave(sz*24+sx*5+f+t)*(1-foam)
   tone=min(1,max(0,.43+crestLine*.31))
-  shine=min(1,max(0,crestLine-1.12))*(.57+.43*max(0,1-abs(sx-px)*2.77/d))
+  const beam=max(0,1-abs(sx-axis)*spread)
+  shine=min(1,max(0,crestLine-1.12)*(.57+.43*beam)+.16*beam*beam*max(0,crestLine))
  }
  const a=(1-foam)*(1-shine),b0=a*(1-tone),b1=a*tone,b2=shine*(1-foam)
  let col=pack(deep[0]*b0+crest[0]*b1+glint[0]*b2+mist[0]*foam,
@@ -71,7 +73,7 @@ export class Compat {
  if(coast){
   const edge=abs(sx)-(sx<0?left:right)
   if(edge>=0&&edge<3){
-   const froth=max(0,1-abs(edge-.22-.16*f)*3.7)
+   const froth=max(0,1-abs(edge-.22-.16*f)*3.7)+max(0,.22-abs(edge-.82-.2*f))*max(0,f)
    const lamp=banks[row+2]*max(0,1-abs(edge-.58+.3*f)*.85)
    if(lamp>0)col=blend(col,0xff70c4ff,fade*lamp*min(1,max(0,.37+.59*f)))
    if(froth>0)col=blend(col,0xffedffca,fade*froth*(.48+.16*f))

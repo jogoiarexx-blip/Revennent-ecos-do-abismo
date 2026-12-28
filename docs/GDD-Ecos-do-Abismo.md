@@ -780,7 +780,7 @@ Estado nesta versão: direção visual escrita concluída; concept art ilustrada
 
 ### Estado e evidência exigida
 
-**Estado em 0.9.28** — Campanha implementada em formato compacto e coberta por testes de simulação. A validação humana e a medição no hardware de referência permanecem pendentes. Os critérios abaixo são metas de aprovação.
+**Estado em 0.9.29** — Campanha implementada em formato compacto e coberta por testes de simulação. A validação humana e a medição no hardware de referência permanecem pendentes. Os critérios abaixo são metas de aprovação.
 
 O protótipo de CP03 terá 15–20 minutos, o trecho inicial do porto, dois inimigos, Elos, Elo de Atração, Retorno do Eco, um puzzle, uma arena de stress separada e Vigia simplificado. A validação do chefe completo de três fases ocorrerá antes de CP05. A arena de stress é ferramenta de teste e não aumenta a contagem de arenas da campanha.
 
@@ -913,3 +913,9 @@ Os perfis de cor das runas são compartilhados pelo retrato e pela campanha. A p
 ## 0.9.28 — Armaduras e reações de combate
 
 O lado do acerto é calculado no instante de dano, sem alterar a mira nem os avisos de ataque. Os adornos são incorporados às malhas na montagem. A ruptura de placas e algumas derrotas convertem parte das faíscas em estilhaços dentro do limite de 120 partículas. A queda reutiliza até quatro poses e as geometrias já carregadas. As peças destacáveis partem da matriz local capturada no último quadro do personagem vivo. A redução de movimento conserva a pose original dessas peças.
+
+## 0.9.29 — Luz entre as ruínas
+
+Nos seis capítulos, a luz se intensifica e a névoa se abre em trechos do caminho. Durante os confrontos com chefes, a névoa permanece mais fina para facilitar a leitura dos ataques.
+
+No Porto, procure os pilares fraturados entre as luminárias. As ondas quebram em duas faixas de espuma no cais e nos Jardins. Na água, os reflexos acompanham a direção da luz de cada região. As Forjas conservam o fluxo de lava.

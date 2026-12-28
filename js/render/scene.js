@@ -137,9 +137,22 @@ function flare(g,x,y,z,size,c=0xffa04c){
  let m=add(g,new T.Sprite(flares[c]),x,y,z);m.scale.set(size,size,1);return m
 }
 function disc(g,c,x,y,z,r,inner=0){let m=mesh(g,geom('ring'+inner,()=>new T.RingGeometry(inner,1,48)),c,x,y,z);m.scale.setScalar(r);m.rotation.x=-PI/2;return m}
-function column(g,x,z,h,r=.55){
+function column(g,x,z,h,r=.55,broken=false){
  const col=rng()>.4?0x99917f:0x79766b
  cyl(g,col,x,h*.5,z,r*.8,r,h,10)
+ if(broken){
+  // Substitui o capitel por pedra partida, sem criar colisões ou novos materiais.
+  const side=Math.sign(x)||1
+  cyl(g,iron,x,.12,z,r*1.4,r*1.4,.24)
+  cyl(g,limestone,x,.31,z,r*1.21,r*1.26,.18)
+  cyl(g,bronze,x,.46,z,r*1.09,r*1.09,.12)
+  for(let k=-1;k<=1;k++){
+   const chip=box(g,k===0?limestone:col,x+k*r*.49,h+.07+k*side*.095,z,r*.48,.4,r*(k===0?1.3:.92))
+   chip.rotation.z=side*.18-k*.11
+   chip.rotation.y=k*.24
+  }
+  return
+ }
  for(let [y,w,dh,c] of [[.14,1.44,.28,iron],[.38,1.27,.2,limestone],[.64,1.08,.24,bronze],[h-.35,.98,.2,bronze],[h-.12,1.19,.29,col]])cyl(g,c,x,y,z,w*r,w*r,dh)
  box(g,col,x,h+.12,z,r*2.4,.23,r*2.4)
 }
@@ -238,7 +251,7 @@ function staticWorld(view){
  }
  if(!wood&&s%5===2&&s!==57&&width(s+1)===w)sites.push(new V(x,.17,-s-.5))
  if(!wood&&s%5===0&&s!==60){
- let h=.63+rng()**2*3.64;column(g,x+a*.42,-s,h,.49)
+ let h=.63+rng()**2*3.64;column(g,x+a*.42,-s,h,.49,s%10!==0)
  if(s%10===0)lamp(g,lit,x,-s,h+.17)
  }
  }
@@ -1492,10 +1505,9 @@ export class View {
  this.scene.userData.pulse=flash
  this.scene.userData.weaponLight=this.aurora
  followSun(this.sun,p.x,p.s)
- this.scene.fog.density=(g.boss||falling||g.shatter>0)?this.haze*.76:this.haze
  this.water.update(g,cam,this.reduced?t*.24:t,!!this.low)
  const drift=this.reduced?0:t
- daylight(this,p,drift)
+ daylight(this,p,drift,g.boss||falling||g.shatter>0)
  const focus=g.boss?.special||g.boss?.state==='wind'||g.boss?.state==='rings'
  if(this.port.visible){
   this.coast.update(p.s,t,this.low,this.reduced)

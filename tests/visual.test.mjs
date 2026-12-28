@@ -1194,3 +1194,34 @@ test('As asas se soltam na queda e a pose volta à base com movimento reduzido',
  v.frame(g,.4)
  assert.equal(slot.root.parent,null)
 })
+
+test('Neblina • clareiras dependem do caminho e a arena mantém visibilidade estável',async()=>{
+ const {daylight}=await import('../js/render/finish.js')
+ const View=await loadView(),v=new View({replaceChildren(){}})
+ v.frame(new Game(),0)
+ const p={x:0,s:0}
+ daylight(v,p,0)
+ const clear=v.scene.fog.density
+ daylight(v,p,15)
+ assert.equal(v.scene.fog.density,clear)
+ p.s=5
+ daylight(v,p,0)
+ assert.ok(v.scene.fog.density>clear)
+ daylight(v,p,0,true)
+ assert.equal(v.scene.fog.density,v.haze*.76)
+})
+
+test('Reflexos • a direção muda entre águas sem recriar o material',async()=>{
+ const {Scene,PerspectiveCamera}=await import('../vendor/three/three.module.js')
+ const {makeTide}=await import('../js/render/tides.js')
+ const water=makeTide(new Scene()),cam=new PerspectiveCamera(),mat=water.plane.material
+ const angles=new Set()
+ for(const g of [{},{archive:true},{garden:true},{heart:true},{fortress:true}]){
+  water.update(g,cam,0)
+  assert.equal(water.plane.material,mat)
+  angles.add(mat.uniforms.angle.value)
+ }
+ assert.equal(angles.size,5)
+ water.update({forge:true},cam,0)
+ assert.equal(mat.uniforms.angle.value,0)
+})

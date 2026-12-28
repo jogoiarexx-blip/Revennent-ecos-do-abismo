@@ -28,12 +28,12 @@ function coast(garden){
 
 // Cores em sRGB de 8 bits compartilhadas com o renderizador de CPU.
 const seas={
- heart:{deep:[12,8,21],crest:[57,34,39],glint:[255,183,72],mist:[48,35,56],drift:.31},
- fortress:{deep:[58,24,40],crest:[154,63,67],glint:[255,204,124],mist:[183,148,145],drift:.5},
- port:    {banks:coast(false),deep:[6,37,54],crest:[25,112,123],glint:[255,196,112],mist:[137,150,154],drift:1},
- garden:  {banks:coast(true),deep:[9,38,36],crest:[53,114,83],glint:[218,243,156],mist:[82,108,101],drift:.57},
- archive: {deep:[19,22,59],crest:[69,80,148],glint:[124,230,255],mist:[103,100,142],drift:.72},
- forge:   {deep:[88,22,26],crest:[223,56,12],glint:[255,183,52],mist:[132,60,42],drift:.43,lava:true}
+ heart:{angle:-.24,deep:[12,8,21],crest:[57,34,39],glint:[255,183,72],mist:[48,35,56],drift:.31},
+ fortress:{angle:.33,deep:[58,24,40],crest:[154,63,67],glint:[255,204,124],mist:[183,148,145],drift:.5},
+ port:    {angle:-.31,banks:coast(false),deep:[6,37,54],crest:[25,112,123],glint:[255,196,112],mist:[137,150,154],drift:1},
+ garden:  {angle:.18,banks:coast(true),deep:[9,38,36],crest:[53,114,83],glint:[218,243,156],mist:[82,108,101],drift:.57},
+ archive: {angle:.26,deep:[19,22,59],crest:[69,80,148],glint:[124,230,255],mist:[103,100,142],drift:.72},
+ forge:   {angle:0,deep:[88,22,26],crest:[223,56,12],glint:[255,183,52],mist:[132,60,42],drift:.43,lava:true}
 }
 export const tideFor=g=>g.heart?seas.heart:g.fortress?seas.fortress:g.forge?seas.forge:g.archive?seas.archive:g.garden?seas.garden:seas.port
 
@@ -53,7 +53,7 @@ uniform float clock;
 uniform float lava;
 uniform vec3 deep,crest,glint,mist;
 uniform vec3 banks[64];
-uniform float origin;
+uniform float origin, angle;
 uniform bool shore, lite;
 varying vec3 world;
 void main(){
@@ -71,9 +71,10 @@ void main(){
   float rip=sin(z*7.6+q*2.+sin(x*2.3+t)+t*1.5)*.39+swell*.42+q*.25;
   float fine=lite?0.:sin(z*33.+sin(x*6.+t)*2.5+t*2.)*(1.-smoothstep(7.,24.,d));
   float ridge=rip+(world.y+1.15)*.74+fine*.14;
-  float reflection=1.-smoothstep(.035,.43,abs(x-cameraPosition.x)/max(1.,d));
+  float reflection=1.-smoothstep(.035,.43,abs((x-cameraPosition.x)/max(1.,d)-angle+.045*q));
   c=mix(deep,crest,clamp(.44+ridge*.54,0.,1.));
   c=mix(c,mix(vec3(.68,.9,.93),glint,reflection),smoothstep(.62,1.06,ridge)*.85);
+  c=mix(c,glint,.24*reflection*reflection*smoothstep(.04,.72,ridge));
   c+=vec3(.18,.23,.22)*smoothstep(.88,1.06,ridge);
   if(shore && d<32.){
    int row=int(floor(-z)-origin);
@@ -84,6 +85,8 @@ void main(){
      float fade=1.-smoothstep(18.,32.,d);
      float band=abs(edge-.21-.16*q-.11*swell);
      float foam=(1.-smoothstep(.025,.31,band))*(.48+.24*rip+.22*fine);
+     float wash=abs(edge-.82-.26*q+.13*swell);
+     foam+=max(0.,.22-wash)*smoothstep(-.34,.62,rip);
      float lamp=bank.z*(1.-smoothstep(.12,1.65,abs(edge-.58+.33*q)));
      c=mix(c,glint,lamp*fade*smoothstep(-.38,.78,rip+fine*.26)*.94);
      c=mix(c,vec3(.79,.99,.93),foam*fade);
@@ -96,7 +99,7 @@ void main(){
 }`
 
 export function makeTide(scene){
- const uniforms={clock:{value:0},lava:{value:0},shore:{value:false},lite:{value:false},
+ const uniforms={angle:{value:0},clock:{value:0},lava:{value:0},shore:{value:false},lite:{value:false},
   banks:{value:new Float32Array(64*3)},origin:{value:Infinity}}
  const colors=['deep','crest','glint','mist']
  for(const k of colors)uniforms[k]={value:new Vector3()}
@@ -112,6 +115,7 @@ export function makeTide(scene){
   const sea=tideFor(game)
   if(sea!==current){
    current=sea
+   uniforms.angle.value=sea.angle
    uniforms.shore.value=!!sea.banks
    uniforms.origin.value=1e4
    for(const k of colors)uniforms[k].value.fromArray(sea[k]).multiplyScalar(1/255)

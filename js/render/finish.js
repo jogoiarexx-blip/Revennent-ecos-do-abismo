@@ -73,14 +73,19 @@ export function followSun(sun,x,s){
 
 // Os mesmos três emissores mudam de intensidade conforme a posição no mapa.
 // O pulso quente nas Forjas vem da luz do solo. O Véu e a arma são independentes.
-export function daylight(view,p,time){
+const spacing={port:10,garden:13,forge:6,archive:8,fortress:12,heart:7}
+export function daylight(view,p,time,arena=false){
  const {sun,hemi,rim,skyLight,scene}=view
+ // A névoa depende apenas do caminho. Parado, o modo compatível reaproveita o fundo.
+ const gap=.5+.5*Math.cos((p.s+p.x*.32)*Math.PI*2/spacing[skyLight.region])
+ const opening=gap*gap
+ scene.fog.density=view.haze*(arena?.76:1-.17*opening)
  const phase=p.s*.37+p.x*.22
  const canopy=skyLight.region==='garden'
  const hot=skyLight.region==='forge'||skyLight.region==='heart'
  const shafts=.58*Math.sin(phase+time*.24)+.42*Math.cos(p.s*.92-p.x*.6-time*.33)
  const pulse=hot?.08*Math.sin(time*3+phase)+.05*Math.sin(time*5.7):0
- const sunScale=1+shafts*(canopy?.19:hot?.05:.095)
+ const sunScale=1+(arena?0:(opening-.375)*.16)+shafts*(canopy?.19:hot?.05:.095)
  sun.intensity=skyLight.sun*sunScale
  hemi.intensity=skyLight.hemi*(1+ pulse-.042*shafts)
  rim.intensity=skyLight.rim*(1+.11*shafts+pulse)
