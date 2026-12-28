@@ -780,7 +780,7 @@ Estado nesta versão: direção visual escrita concluída; concept art ilustrada
 
 ### Estado e evidência exigida
 
-**Estado em 0.9.32** — Campanha implementada em formato compacto e coberta por testes de simulação. A validação humana e a medição no hardware de referência permanecem pendentes. Os critérios abaixo são metas de aprovação.
+**Estado em 0.9.33** — Campanha implementada em formato compacto e coberta por testes de simulação. A validação humana e a medição no hardware de referência permanecem pendentes. Os critérios abaixo são metas de aprovação.
 
 O protótipo de CP03 terá 15–20 minutos, o trecho inicial do porto, dois inimigos, Elos, Elo de Atração, Retorno do Eco, um puzzle, uma arena de stress separada e Vigia simplificado. A validação do chefe completo de três fases ocorrerá antes de CP05. A arena de stress é ferramenta de teste e não aumenta a contagem de arenas da campanha.
 
@@ -939,3 +939,9 @@ Toque fora do disco na área de movimento para usar o analógico flutuante. Em a
 Nos últimos 320 ms de um ataque comum, o jogo aceita o próximo golpe. Uma marca no botão de toque confirma o comando. O último ataque escolhido substitui o anterior. Defender durante a recuperação ou esquivar cancela essa sequência.
 
 A barra sobre a vida do inimigo diminui até o ataque. Nos saltos e mergulhos, ela acompanha o voo até o pouso. Para cantores, indica o lançamento do disparo.
+
+## 0.9.33 — Absorção de Ecos e trilhas de habilidades
+
+Os fragmentos convergem para o peito de Iram. Recompensas raras ou de pelo menos 100 Ecos fazem uma espiral dourada em sentido inverso. O saldo é creditado imediatamente, mesmo com movimento reduzido. A luz de combate tem prioridade sobre a coleta.
+
+Abra Habilidades com H ou pelo Arsenal. Cada trilha mostra o progresso e cada técnica ainda não aprendida mostra o custo e o requisito ou saldo que falta. Selecione a técnica para ver os detalhes e treinar gratuitamente. Na Forja, a evolução dos Elos e do Martelo realça a arma no retrato de Iram.

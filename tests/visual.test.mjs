@@ -1266,3 +1266,44 @@ test('Finalização • o enquadramento vertical aproxima menos no contato',asyn
  v.frame(g,.016)
  assert.ok(v.camera.zoom>1&&v.camera.zoom<wide)
 })
+
+test('Absorção • o saldo é imediato e a luz da recompensa respeita os ataques',async()=>{
+ const View=await loadView(),v=new View({replaceChildren(){}})
+ const g=new Game({},(id,val)=>{if(id==='fx')v.fx(val)})
+ const pool=v.particles,light=v.aurora
+ v.frame(g,0)
+ g.reward('special',25,null,{x:3,s:5,rare:true})
+ assert.equal(g.arsenal.coins,25)
+ assert.ok(pool.some(slot=>slot.collect&&slot.prize))
+ v.frame(g,.65)
+ assert.equal(light.color.getHex(),0xffbc59)
+ v.fx({kind:'parry',x:0,s:3,y:0,k:1})
+ v.frame(g,0)
+ assert.equal(light.color.getHex(),0x88ffff)
+ v.reduced=true;v.frame(g,.01)
+ assert.equal(v.absorb,0)
+ assert.ok(!pool.some(slot=>slot.collect&&slot.life>0))
+ assert.equal(v.aurora,light)
+ assert.equal(g.arsenal.coins,25)
+})
+
+test('Forja • o destaque da arma termina sem acumular escala ou recriar o retrato',async()=>{
+ const View=await loadView(),v=new View({replaceChildren(){}}),a=new Game().arsenal
+ for(const id of ['elos','hammer']){
+  v.portrait(a,0,0,true)
+  const {hero,rim}=v.model,part=id==='elos'?hero.tips[0]:hero.maul
+  const size=part.scale.x
+  v.forgePulse(id,100)
+  v.portrait(a,560,0,true)
+  assert.ok(part.scale.x>size&&rim.intensity>4.1)
+  const peak=part.scale.x
+  v.portrait(a,560,0,true)
+  assert.equal(part.scale.x,peak)
+  v.portrait(a,1100,0,true)
+  assert.equal(part.scale.x,size)
+  assert.equal(v.model.hero,hero)
+  assert.equal(rim.intensity,4.1)
+ }
+ v.reduced=true;v.forgePulse('elos',1200)
+ assert.equal(v.forged,null)
+})

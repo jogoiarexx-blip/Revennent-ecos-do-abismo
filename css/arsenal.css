@@ -134,3 +134,13 @@
  .armSheet .armTabs{flex-wrap:wrap}
  .armSheet .armTabs .tab{flex-basis:31%;font-size:12px}
 }
+
+.skillPath h3 small{font:500 .61em Jost;color:#9fe7da;white-space:nowrap}
+.skillNode>small{font:500 .78em/1.14 Jost;color:#b6c9ce;overflow-wrap:anywhere}
+.skillNode.ready>small{color:#97f9d8}
+.skillNode.short>small{color:#ffbf88}
+.skillNode.ready:before,.skillNode.owned:before{background:#83e7cc;opacity:1;width:2px}
+.skillNode.ready{border-color:#8bdac2}
+.skillNode span{justify-content:center;flex-wrap:wrap}
+.skillPath,.skillNode{min-width:0}
+.skillNode b{max-width:100%;overflow-wrap:anywhere}

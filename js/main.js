@@ -1053,7 +1053,9 @@ function inventory(back,tab=0,sel=0,msg='',ownedOnly=false,trial=''){
    const cancel=()=>{inventory(back,tab,idx);pane.querySelector('.armBody').scrollTop=prevScroll}
    const prevScroll=pane.querySelector('.armBody').scrollTop
    const confirm=()=>{
+    if(page!=='review')return
     if(a[f.id]!==plan.level||!a.upgrade(f.id))return cancel()
+    view.forgePulse(f.id,performance.now())
     sound('gold')
     inventory(back,tab,idx,f.name+' · Nível '+numerals[a[f.id]]+' alcançado.')
     pane.querySelector('.armBody').scrollTop=prevScroll
@@ -1150,12 +1152,18 @@ function inventory(back,tab=0,sel=0,msg='',ownedOnly=false,trial=''){
   }
   list='<div class="skillTree">'
   for(const path of paths){
-   list+='<section class="skillPath"><h3>'+path.name+'</h3>'
+   const learned=path.steps.filter(s=>a.skills.has(s.id)).length
+   list+='<section class="skillPath"><h3>'+path.name+' <small>'+learned+'/'+path.steps.length+'</small></h3>'
    for(const skill of path.steps){
-    const {state}=skillPlan(a,skill.id,game)
-    const status=state==='owned'?'✓ Aprendida':state==='locked'?icon('lock')+' Bloqueada':icon('fragment')+skill.cost
-    list+=button('skillNode '+state,'<i>'+icon(skill.icon)+'</i><b>'+skill.name+'</b><span>'+status+'</span>',
-     idx=>reviewSkill(skill.id,idx))
+    const {state,reason}=skillPlan(a,skill.id,game)
+    const missing=skill.cost-a.coins
+    const prior=path.steps[path.steps.indexOf(skill)-1]
+    const need=prior&&!a.skills.has(prior.id)?'Exige '+prior.name:path.id==='hammer'?'Exige o Martelo':'Desperte o Eco'
+    const status=state==='owned'?'✓ Aprendida':icon('fragment')+skill.cost
+    const note=state==='short'?(missing===1?'Falta 1':'Faltam '+missing):state==='locked'?need:state==='ready'?'Disponível':''
+    list+=button('skillNode '+state,'<i>'+icon(skill.icon)+'</i><b>'+skill.name+'</b><span>'+status+'</span>'+
+     (note?'<small>'+note+'</small>':''),idx=>reviewSkill(skill.id,idx),
+     'aria-label="'+skill.name+' · '+(state==='owned'?'Aprendida':skill.cost+' Ecos · '+(reason||note))+'"')
    }
    list+='</section>'
   }
@@ -1210,7 +1218,7 @@ function inventory(back,tab=0,sel=0,msg='',ownedOnly=false,trial=''){
    list+='<div class="gearRow compact">'+row('blade',gear[k].name,v,a.owned.has(k)?'Obtido':'—')+'</div>'
  }
  const stats=tab===3?'<div class="armStats"><span>'+icon('sigil')+a.skills.size+' / 9 aprendidas</span><span>'+icon('fragment')+'Saldo compartilhado com a Forja</span></div>':'<div class="armStats"><span>'+icon('blade')+'Elos '+Math.round(a.damage*100)+'%</span><span>'+icon('hook')+a.chain+' golpes</span><span>'+icon('rageRune')+a.seconds+' s de Fúria</span></div>'
- const title='<div class="armTitle"><div><small>ECOS DO ABISMO &nbsp; · &nbsp; V0.9.32</small><h2>'+(tab===3?'Habilidades':'Arsenal')+'</h2></div><div class="wallet">'+icon('fragment')+'<div>'+a.coins+'<em>Fragmentos de Eco</em></div></div></div>'
+ const title='<div class="armTitle"><div><small>ECOS DO ABISMO &nbsp; · &nbsp; V0.9.33</small><h2>'+(tab===3?'Habilidades':'Arsenal')+'</h2></div><div class="wallet">'+icon('fragment')+'<div>'+a.coins+'<em>Fragmentos de Eco</em></div></div></div>'
  const body='<div class="portraitControls">'+exit+rotate+'</div><div class="armSheet">'+title+stats+'<div class="armTabs">'+tabs+'</div><div class="armBody">'+list+'</div><div role="status" class="armHint '+(msg?'response':'')+'">'+(arsenalFailed?'O navegador bloqueou a gravação. Progresso apenas nesta sessão.':msg||hint)+'</div></div>'
  app.classList.add('armory')
  panel('','','',[],close,'arsenal')

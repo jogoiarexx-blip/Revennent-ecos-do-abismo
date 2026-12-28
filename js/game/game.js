@@ -208,7 +208,7 @@ export class Game{
   }
   const recent=this.lastDrop&&this.time-this.lastDrop.at<.8
   this.lastDrop={at:this.time,n,id,rare:!!(place?.rare||recent&&this.lastDrop.rare),total:n+(recent?this.lastDrop.total:0)}
-  this.pulse('gold',place,1,{fragments:n})
+  this.pulse('gold',place,1,{fragments:n,rare:!!place?.rare})
   if(id)this.emit('say',gear[id].name+(this.arsenal[gear[id].slot]===id?' • Em uso':' no arsenal'))
  }
  drop(f){

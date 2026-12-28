@@ -1122,7 +1122,7 @@ export class View {
  geo.setAttribute('position',new T.Float32BufferAttribute(dust,3));this.dust=new T.Points(geo,new T.PointsMaterial({color:0xffdea3,size:.065,opacity:.76,transparent:true}));scene.add(this.dust)
  this.resize();this.reset()
  }
- reset(){this.defeats.reset();this.flashTime=this.flashPower=0;this.snap=true;this.burst=0;if(this.renderer.software)this.renderer.last=null;this.shake=0;this.pulseAge=1;this.pulsePower=0;for(let f of [...this.effects,...this.particles])f.life=0}
+ reset(){this.absorb=0;this.forged=null;this.defeats.reset();this.flashTime=this.flashPower=0;this.snap=true;this.burst=0;if(this.renderer.software)this.renderer.last=null;this.shake=0;this.pulseAge=1;this.pulsePower=0;for(let f of [...this.effects,...this.particles])f.life=0}
  resize(){
  let w=max(1,innerWidth),h=max(1,innerHeight);this.camera.aspect=w/h;this.camera.fov=w/h<.9?65:53;this.camera.updateProjectionMatrix()
  resizeSurface(this.renderer,w,h,devicePixelRatio||1,this.low,this.auto,this.medium)
@@ -1231,12 +1231,13 @@ export class View {
   }
   return
  }
- if(kind==='gold'&&other?.fragments&&!this.reduced){
+ if(kind==='gold'&&other?.fragments){
+  if(this.reduced)return
   const count=this.low||this.renderer.software?4:other.fragments>=100?9:6
   for(let i=0;i<count;i++)for(let tail=0;tail<2;tail++){
    const particle=this.particles[this.pt++%this.particles.length]
    launchFragment(particle,info,i,count,tail)
-   particle.m.material=i%3?(tail?glow:bright):fire
+   particle.m.material=particle.prize?(tail?hot:fire):i%3?(tail?glow:bright):fire
   }
   return
  }
@@ -1351,6 +1352,9 @@ export class View {
  let pos=this.targetPoint.set(f.x,off,-f.s).project(this.camera)
  return {x:50+pos.x*50,y:50-pos.y*50,visible:pos.z<1&&pos.z>0}
  }
+ forgePulse(id,now){
+  this.forged=!this.reduced&&(id==='hammer'||id==='elos')?{id,now}:null
+ }
  portrait(gear,now,yaw=0,hammer=false){
   if(!this.model){
    const scene=new T.Scene(),cam=new T.PerspectiveCamera(36,1,.05,40)
@@ -1364,7 +1368,7 @@ export class View {
    for(let j=0;j<3;j++)cyl(stand,[iron,bronze,dark][j],0,-.035-j*.049,0,.849+.051*j,.864+.051*j,.054,36)
    for(let r of [.63,.74,.773])tor(stand,light,0,-.004,0,r,.009).rotation.x=PI/2
    batch(stand)
-   this.model={scene,cam,hero:actor(scene,'hero')}
+   this.model={scene,cam,rim,hero:actor(scene,'hero')}
   }
   let {scene,cam,hero}=this.model,w=innerWidth,h=innerHeight,vertical=w/h<.91
   let height=vertical?min(h*.326,w*.87):min(h*.755,w*.435)
@@ -1373,6 +1377,19 @@ export class View {
   cam.setViewOffset(w,h,vertical?0:w*.27,vertical?h*.311:0,w,h)
   const t=this.reduced?0:now/1000
   hero.show({x:0,s:0,hammer:hammer||gear.claims.has('limiar'),dir:PI+.26+.13*sin(t*.66)+yaw,gear},t,this.reduced)
+  const pulse=this.forged
+  const age=pulse?(now-pulse.now)/920:1
+  if(age>=1||this.reduced)this.forged=null
+  const power=this.forged?sin(PI*ease(age)):0
+  const maul=pulse?.id==='hammer'
+  const rim=this.model.rim
+  rim.color.setHex(power?weaponTone(gear,maul).light:0x98fffa)
+  rim.intensity=4.1+power*3
+  scene.userData.exposure=1+.22*power
+  if(power){
+   if(maul)hero.maul.scale.x*=1+.17*power
+   else for(const tip of hero.tips)tip.scale.multiplyScalar(1+.23*power)
+  }
   this.renderer.render(scene,cam)
  }
  frame(g,dt){
@@ -1617,10 +1634,21 @@ export class View {
  else if(b.type==='punho')set(0,b.aim)
  else set(b.type==='onda'?5:4,b)
  }
+ this.absorb=this.reduced?0:max(0,this.absorb-dt)
  for(const v of this.particles){
   if(v.life<=0)v.m.visible=false
-  else if(v.collect)collectFragment(v,this.reduced?v.total:dt,p,up,this.spray)
-  else advanceSpark(v,dt,up,this.spray)
+  else if(v.collect){
+   const arrived=collectFragment(v,this.reduced?v.life:dt,p,up,this.spray)
+   if(arrived&&!this.reduced){
+    this.rareGlow=v.prize||this.absorb>0&&this.rareGlow
+    this.absorb=.28
+   }
+  }else advanceSpark(v,dt,up,this.spray)
+ }
+ // A luz do golpe, da Fúria e da gravação tem prioridade sobre a coleta.
+ if(this.absorb&&!flash&&!p.action&&!p.rage&&!e.rec){
+  this.aurora.color.setHex(this.rareGlow?0xffbc59:0x64fff2)
+  this.aurora.intensity+=(this.rareGlow?3.6:2.45)*ease(this.absorb/.28)
  }
  this.sparks?.sync()
  for(let e of this.effects){
