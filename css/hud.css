@@ -37,7 +37,7 @@
 #windup{height:3px}
 #windup i{display:block;height:100%;background:var(--signal);transform-origin:left}
 #warning{background:none;padding:3px 0 0;color:var(--signal);font-weight:400}
-.foe.danger em{background:#40170df2;color:#ffe4ad;border:1px solid #ff9959;padding:1px 7px;border-radius:3px;bottom:8px}
+.foe.danger em{background:#40170df2;color:#ffe4ad;border:1px solid #ff9959;padding:1px 7px;border-radius:3px;bottom:11px}
 .foe.danger b{background:#ff9455}
 #hud:has(#bossInfo:not([hidden])) #banner{display:none}
 #guide{border-block:1px solid transparent;border-image:linear-gradient(90deg,transparent,var(--edge),transparent) 1}
@@ -258,3 +258,19 @@
 .foe.elite:not(.danger):not(.readyFinish) em::before{content:"◆ ";color:#ffd285}
 .foe.elite[data-effect=""]:not(.danger):not(.readyFinish) em{color:#ffe2a3;background:#251906ec;padding:1px 5px}
 #impacts .surge{color:#88eeff;font:700 clamp(15px,1.6vw,21px) Jost;text-shadow:0 1px 4px #351605}
+
+/* Aviso de ataque separado da vida e do tempo de efeito elemental. */
+.attackClock{display:none}
+.foe.danger .attackClock{
+ display:block;position:absolute;left:0;bottom:calc(100% + 2px);
+ width:100%;height:3px;transform-origin:left;background:#ffca6b;
+ box-shadow:0 0 0 1px #2b1011
+}
+.foe.danger.imminent .attackClock{background:#fff6cf}
+.foe.danger.imminent em{border-color:#ffe7ac;background:#791e12}
+.foe.danger.imminent em::before{content:"! ";font-weight:bold}
+.mobile #abilities button.queued::after{
+ content:"✓";position:absolute;right:-2px;top:-3px;border-radius:50%;
+ width:18px;height:18px;font:700 14px/18px system-ui;text-align:center;
+ color:#062126;background:#a7ffeb;box-shadow:0 0 0 2px #062126
+}

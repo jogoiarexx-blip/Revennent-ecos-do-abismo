@@ -1,10 +1,18 @@
 # Revennent • Ecos do Abismo
 
-Jogo de ação 3D em Three.js. A versão 0.9.31 inclui o Porto de Namar, os Jardins Funerários, as Forjas do Abismo, o Arquivo Inferior, a Fortaleza do Abismo e o Coração do Abismo. Iram pode gravar dois segundos de movimento e um golpe para projetar um Eco, ativar mecanismos e atacar junto com ele.
+Jogo de ação 3D em Three.js. A versão 0.9.32 inclui o Porto de Namar, os Jardins Funerários, as Forjas do Abismo, o Arquivo Inferior, a Fortaleza do Abismo e o Coração do Abismo. Iram pode gravar dois segundos de movimento e um golpe para projetar um Eco, ativar mecanismos e atacar junto com ele.
 
 [Leia o GDD completo, versão 1.2](docs/GDD-Ecos-do-Abismo.md). O documento descreve a campanha planejada. O protótipo condensa os seis capítulos em percursos curtos. Os tempos de campanha do GDD são metas de produção.
 
 [Jogar no GitHub Pages](https://jogoiarexx-blip.github.io/Revennent-ecos-do-abismo/)
+
+## 0.9.32 — Comandos e avisos de combate
+
+Toque fora do disco na área de movimento para usar o analógico flutuante. Em arrastos longos, o centro acompanha o dedo. Um toque rápido no escudo vale por um passo da simulação, mesmo quando começa e termina entre quadros.
+
+Nos últimos 320 ms de um ataque comum, o jogo aceita o próximo golpe. Uma marca no botão de toque confirma o comando. O último ataque escolhido substitui o anterior. Defender durante a recuperação ou esquivar cancela essa sequência.
+
+A barra sobre a vida do inimigo diminui até o ataque. Nos saltos e mergulhos, ela acompanha o voo até o pouso. Para cantores, indica o lançamento do disparo.
 
 ## 0.9.31 — Táticas de combate
 

@@ -60,7 +60,7 @@ import {runes,runeState,setRune,upgraded,improved,evolve,upgradeCost} from './ga
 import {paths,skillPlan} from './game/skills.js'
 import {Heart,validHeart} from './game/heart.js'
 import {Fortress,validFortress} from './game/fortress.js'
-import {affinityLabel,chapterNumber,bossStatus,ratio,skillStatus,followUp,impactPool} from './hud.js'
+import {attackClock,affinityLabel,chapterNumber,bossStatus,ratio,skillStatus,followUp,impactPool} from './hud.js'
 import {touchControls} from './touch.js'
 import {Resolution,FramePacer} from './render/resolution.js'
 import {Game,width,areas,dist,weight,stone,altar,brake,west,east} from './game/game.js'
@@ -157,7 +157,7 @@ let held={},pressed={},pad={},lastPad={},ignoreUntil=0,padSelect=0
 const control=[['light','blade','Ataque leve'],['heavy','heavy','Ataque pesado'],['dodge','dash','Esquiva'],['guard','guard','Defesa'],['echo','sigil','Eco'],['jump','jump','Salto'],['pull','hook','Elo de Atração'],['ash','ashRune','Pulso de Cinzas'],['rage','rageRune','Fúria do Eco'],['veil','eye','Véu de Ressonância']]
 $('abilities').innerHTML=control.map(([n,i,l])=>'<button class="'+n+'" data-skill="'+n+'" aria-label="'+l+'">'+icon(i)+'<small aria-hidden="true"></small></button>').join('')
 $('motes').innerHTML=Array.from({length:46},()=>'<i style="left:'+Math.random()*98+'%;animation-duration:'+(5+Math.random()*10)+'s;animation-delay:-'+Math.random()*14+'s;opacity:'+Math.random()+'"></i>').join('')
-for(let i=0;i<8;i++)$('floaters').insertAdjacentHTML('beforeend','<div class="foe" hidden><b></b><i aria-hidden="true"></i><em></em></div>')
+for(let i=0;i<8;i++)$('floaters').insertAdjacentHTML('beforeend','<div class="foe" hidden><b></b><i aria-hidden="true"></i><span class="attackClock" aria-hidden="true"></span><em></em></div>')
 for(let i=0;i<8;i++)$('impacts').insertAdjacentHTML('beforeend','<span hidden></span>')
 const impacts=impactPool($('impacts').children)
 function sync(){
@@ -726,6 +726,9 @@ function draw(dt){
  if(config.touch){
   for(const k of ['light','heavy','pull','guard'])skillButtons[k].hidden=!!g.heart&&!g.counter
   skillButtons.echo.hidden=!g.counter
+  const pending=g.queue?.ttl>0&&g.queue.buffered?g.queue.type:null
+  skillButtons.light.classList.toggle('queued',pending==='light')
+  skillButtons.heavy.classList.toggle('queued',pending==='heavy')
   const status=skillStatus(g)
   for(const key in status){
    const button=skillButtons[key]
@@ -775,7 +778,11 @@ function draw(dt){
  let f=g.foes[i];node.hidden=!f;if(!f)return
  const height=f.kind===5?(f.prime?4.8:3.7):f.kind===4?2:f.kind===2?2.09:f.kind===3?3.49:f.kind===6?2.5:f.kind?2.9:2.5
  let pos=view.screen(f,height+(f.y||0));node.hidden=!pos.visible||pos.y<14
- const danger=f.mode==='warn'||f.mode==='leap'||f.mode==='dive'
+ const left=attackClock(f),danger=left!==null
+ if(danger){
+  node.children[2].style.transform='scaleX('+left+')'
+  node.classList.toggle('imminent',left<=.25)
+ }
  node.classList.toggle('elite',!!f.elite)
  node.classList.toggle('danger',danger&&target!==f)
  node.classList.toggle('readyFinish',target===f)
@@ -1203,7 +1210,7 @@ function inventory(back,tab=0,sel=0,msg='',ownedOnly=false,trial=''){
    list+='<div class="gearRow compact">'+row('blade',gear[k].name,v,a.owned.has(k)?'Obtido':'—')+'</div>'
  }
  const stats=tab===3?'<div class="armStats"><span>'+icon('sigil')+a.skills.size+' / 9 aprendidas</span><span>'+icon('fragment')+'Saldo compartilhado com a Forja</span></div>':'<div class="armStats"><span>'+icon('blade')+'Elos '+Math.round(a.damage*100)+'%</span><span>'+icon('hook')+a.chain+' golpes</span><span>'+icon('rageRune')+a.seconds+' s de Fúria</span></div>'
- const title='<div class="armTitle"><div><small>ECOS DO ABISMO &nbsp; · &nbsp; V0.9.31</small><h2>'+(tab===3?'Habilidades':'Arsenal')+'</h2></div><div class="wallet">'+icon('fragment')+'<div>'+a.coins+'<em>Fragmentos de Eco</em></div></div></div>'
+ const title='<div class="armTitle"><div><small>ECOS DO ABISMO &nbsp; · &nbsp; V0.9.32</small><h2>'+(tab===3?'Habilidades':'Arsenal')+'</h2></div><div class="wallet">'+icon('fragment')+'<div>'+a.coins+'<em>Fragmentos de Eco</em></div></div></div>'
  const body='<div class="portraitControls">'+exit+rotate+'</div><div class="armSheet">'+title+stats+'<div class="armTabs">'+tabs+'</div><div class="armBody">'+list+'</div><div role="status" class="armHint '+(msg?'response':'')+'">'+(arsenalFailed?'O navegador bloqueou a gravação. Progresso apenas nesta sessão.':msg||hint)+'</div></div>'
  app.classList.add('armory')
  panel('','','',[],close,'arsenal')

@@ -14,6 +14,14 @@ const seconds=t=>Math.max(0,Math.ceil(t))+' s'
 export const chapterNumber=stage=>stage>=30?'VI':stage>=25?'V':['I','II','III','IV'][Math.min(3,Math.floor(stage/6))]
 export const ratio=(hp,max)=>max>0?Math.max(0,Math.min(1,hp/max)):0
 
+// A barra chega a zero no pouso ou no lançamento, sem reiniciar em pleno voo.
+export function attackClock(f){
+ const flight=f.kind===2?.39:f.kind===6?.32:0
+ if(f.mode==='warn')return ratio(f.t+flight,f.period+flight)
+ if(f.mode==='leap'||f.mode==='dive')return ratio(f.t,f.period+flight)
+ return null
+}
+
 export function bossStatus(g){
  const b=g.boss
  const attacks=b.voice?voice:b.archon?warnings:b.tree?roots:b.glass?calls:b.smith?signals:tide

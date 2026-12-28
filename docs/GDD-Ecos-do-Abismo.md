@@ -780,7 +780,7 @@ Estado nesta versão: direção visual escrita concluída; concept art ilustrada
 
 ### Estado e evidência exigida
 
-**Estado em 0.9.31** — Campanha implementada em formato compacto e coberta por testes de simulação. A validação humana e a medição no hardware de referência permanecem pendentes. Os critérios abaixo são metas de aprovação.
+**Estado em 0.9.32** — Campanha implementada em formato compacto e coberta por testes de simulação. A validação humana e a medição no hardware de referência permanecem pendentes. Os critérios abaixo são metas de aprovação.
 
 O protótipo de CP03 terá 15–20 minutos, o trecho inicial do porto, dois inimigos, Elos, Elo de Atração, Retorno do Eco, um puzzle, uma arena de stress separada e Vigia simplificado. A validação do chefe completo de três fases ocorrerá antes de CP05. A arena de stress é ferramenta de teste e não aumenta a contagem de arenas da campanha.
 
@@ -931,3 +931,11 @@ O nível da arma altera o rastro e a luz do impacto respeita a runa equipada. Co
 Antes de atacar, o grupo estima quando os disparos dos cantores vão alcançar a posição atual de Iram. Sair da trajetória libera a vez de outro atacante. Nos modos Guardião e Abismo, os perseguidores podem cortar caminho quando Iram corre de lado. Guardas encurralados tentam esquivar para a lateral se houver espaço.
 
 Após a primeira sequência da segunda fase, o Vigia pode varrer o cais caso Iram fique perto após o Punho. A Mãe das Raízes e o Leviatã variam a resposta quando o alvo distante provocaria duas sequências iguais. A escolha ocorre antes do aviso e mantém o tempo de preparação do golpe escolhido.
+
+## 0.9.32 — Comandos e avisos de combate
+
+Toque fora do disco na área de movimento para usar o analógico flutuante. Em arrastos longos, o centro acompanha o dedo. Um toque rápido no escudo vale por um passo da simulação, mesmo quando começa e termina entre quadros.
+
+Nos últimos 320 ms de um ataque comum, o jogo aceita o próximo golpe. Uma marca no botão de toque confirma o comando. O último ataque escolhido substitui o anterior. Defender durante a recuperação ou esquivar cancela essa sequência.
+
+A barra sobre a vida do inimigo diminui até o ataque. Nos saltos e mergulhos, ela acompanha o voo até o pouso. Para cantores, indica o lançamento do disparo.

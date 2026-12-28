@@ -9,7 +9,7 @@ export function stickOrigin(rect,x,y){
 }
 
 export function touchControls(surface,stick,buttons,press){
- let origin,owner=null
+ let origin,box,owner=null
  const state={x:0,s:0,guard:false,heavy:false,reset}
  const fingers=new Map()
  const knob=stick.firstElementChild
@@ -50,7 +50,7 @@ export function touchControls(surface,stick,buttons,press){
   owner=e.pointerId
   origin=stickOrigin(stick.getBoundingClientRect(),e.clientX,e.clientY)
   if(origin.floating){
-   const box=surface.getBoundingClientRect()
+   box=surface.getBoundingClientRect()
    stick.style.left=origin.x-box.left+'px'
    stick.style.top=origin.y-box.top+'px'
   }
@@ -59,7 +59,21 @@ export function touchControls(surface,stick,buttons,press){
  }
  surface.onpointermove=e=>{
   if(e.pointerId!==owner)return
-  const {x,s}=stickAxes(e.clientX-origin.x,e.clientY-origin.y,origin.r)
+  // O disco flutuante acompanha arrastos longos. Inverter o rumo exige
+  // percorrer apenas o raio do disco, sem voltar ao ponto do primeiro toque.
+  let dx=e.clientX-origin.x,dy=e.clientY-origin.y
+  if(origin.floating&&origin.r>0){
+   const distance=Math.hypot(dx,dy)
+   if(distance>origin.r){
+    const shift=1-origin.r/distance
+    origin.x=Math.max(box.left,Math.min(box.right??Infinity,origin.x+dx*shift))
+    origin.y=Math.max(box.top,Math.min(box.bottom??Infinity,origin.y+dy*shift))
+    stick.style.left=origin.x-box.left+'px'
+    stick.style.top=origin.y-box.top+'px'
+    dx=e.clientX-origin.x;dy=e.clientY-origin.y
+   }
+  }
+  const {x,s}=stickAxes(dx,dy,origin.r)
   state.x=x;state.s=s
   knob.style.transform='translate('+x*origin.r+'px,'+(-s*origin.r)+'px)'
  }

@@ -56,7 +56,7 @@ export class Game{
  save(){return {cp:this.cp,sentry:this.sentry,plaza:this.plaza,marketClear:this.marketClear,west:this.west,east:this.east,patio:this.patio,seal:this.seal,gift:this.gift,kills:this.kills,time:this.time,deaths:this.deaths}}
  check(){if(!this.stress&&!this.visit)this.emit('save',this.save())}
  enter(c,save=true){
- this.shots=[];this.stage=c;this.cp=c;this.ready=false;this.e={cd:0};this.elapsed=0;this.loot=[];this.cross=0;this.p.mana=100
+ this.queue={};this.shots=[];this.stage=c;this.cp=c;this.ready=false;this.e={cd:0};this.elapsed=0;this.loot=[];this.cross=0;this.p.mana=100
  if(save)this.p.hp=min(this.hpmax,this.p.hp+25)
  if(c===1){
   if(this.plaza)this.ready=true
@@ -398,7 +398,7 @@ export class Game{
  if(p.guard&&parry){
  if(p.block<=(this.easy?.25:.17)){p.riposte=.75;this.records?.record(this,'parry');this.pulse('parry',p);p.inv=.38;if(src!==this.boss)this.wound(src,22,p,true,1.6);else{src.state='weak';src.t=3.3}return}
  this.pulse('guard',p);dmg*=.2
- }else{if(!p.rage){p.stun=.23;p.action=null}this.pulse('hurt',p)}
+ }else{if(!p.rage){p.stun=.23;p.action=null;this.queue={}}this.pulse('hurt',p)}
  const help=this.assist&&this.assist===encounter(this)
  p.hp=max(0,p.hp-dmg*(this.easy?.65:this.abyss?1.3:1)*(help?.7:1)*(this.arsenal.armor==='shell'?.82:1));p.inv=.67;p.flash=.31;p.combo=0
  if(p.aftershock){p.aftershock=null;this.queue={}}
@@ -429,21 +429,26 @@ export class Game{
  if(m.pull&&!m.act)this.pull()
  if(m.light||m.heavy){
   const follow=!!(p.aftershock&&m.heavy)
-  this.queue={type:m.heavy?'heavy':'light',follow,ttl:follow?.48:p.airTarget?.34:.21}
+  // Guarda só o último comando. O intervalo extra cobre o fim da recuperação.
+  const a=p.action
+  const buffered=!!(a&&!a.charge&&a.len-a.t<=.32+1e-8)
+  this.queue={type:m.heavy?'heavy':'light',follow,buffered,ttl:follow?.48:p.airTarget?.34:buffered?.36:.21}
  }
- this.queue.ttl-=dt
+ if(this.queue.ttl>0)this.queue.ttl-=dt
  if(m.dodge&&p.dodge<=0&&!p.stun&&(!p.action||p.action.charge||p.action.t>p.action.impact)){
- closeReflex(p);p.origin={x:p.x,s:p.s}
+ this.queue={};closeReflex(p);p.origin={x:p.x,s:p.s}
  p.dodge=.55;p.action=null;p.roll=l>.1?atan2(x,s):p.dir+PI;this.pulse('dash',p)
  }
- const counter=p.reflex>0&&(m.light||m.heavy)&&!p.stun&&!p.action&&!input.guard
+ // Um toque completo entre dois passos ainda defende durante um passo.
+ const defending=input.guard||m.guard
+ const counter=p.reflex>0&&(m.light||m.heavy)&&!p.stun&&!p.action&&!defending
  if(counter){p.dodge=p.chainTime=0}
  let movable=!p.stun&&!p.dodge
  if(!counter&&m.jump&&p.y<=0&&movable&&!p.action?.charge){p.vy=8.4;this.emit('sound','jump')}
  p.vy-=dt*20;p.y=max(0,p.y+p.vy*dt);if(p.y===0)p.vy=0
- p.guard=!!input.guard&&movable&&(!p.action||p.action.t>p.action.impact+.04)
+ p.guard=!!defending&&movable&&(!p.action||p.action.t>p.action.impact+.04)
  p.block=p.guard?p.block+dt:0
- if(p.guard)p.action=null
+ if(p.guard){p.action=null;if(this.queue.buffered)this.queue={}}
  if(this.queue.ttl>0&&movable&&!p.action&&!p.guard){
  let heavy=this.queue.type==='heavy'
  const follow=this.queue.follow&&!counter&&p.y===0&&p.aftershock?.power

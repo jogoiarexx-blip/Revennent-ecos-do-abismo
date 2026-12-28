@@ -48,7 +48,7 @@ export class Garden extends Game{
  get hpmax(){return super.hpmax+(this.bloom?10:0)}
  save(){return {...super.save(),garden:true,torch:this.torch,lamps:[...this.lamps],pack:this.pack,aligned:this.aligned,ring:this.ring,bloom:this.bloom,letter:this.letter,fury:this.p.fury}}
  arrive(c,save=true){
-  this.cp=this.stage=c;this.e={cd:0};this.foes=[];this.shots=[];this.elapsed=0;this.ready=false
+  this.queue={};this.cp=this.stage=c;this.e={cd:0};this.foes=[];this.shots=[];this.elapsed=0;this.ready=false
   this.p.mana=100;this.p.hp=min(this.hpmax,this.p.hp+24)
   if(c===7){this.spawn(2,-2.4,20);this.spawn(3,3.4,24);this.spawn(0,1,18)}
   if(c===8)this.ready=this.lamps.every(Boolean)

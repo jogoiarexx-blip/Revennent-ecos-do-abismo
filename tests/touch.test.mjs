@@ -132,3 +132,71 @@ test('Carga por toque só termina ao soltar o último dedo ou pausar',()=>{
  state.reset()
  assert.ok(!state.heavy)
 })
+
+test('Analógico • inverte o rumo após arrasto longo e preserva a origem fixa',()=>{
+ const {surface,state,stick}=fixture()
+ surface.onpointerdown(point(1,220,285))
+ surface.onpointermove(point(1,220,205))
+ surface.onpointermove(point(1,220,255))
+ assert.ok(state.s<0)
+ surface.onpointerup(point(1))
+ surface.onpointerdown(point(2))
+ surface.onpointermove(point(2,260))
+ assert.equal(stick.style.left,'')
+ assert.equal(state.x,1)
+})
+
+test('Defesa • um toque entre quadros dura um passo sem prender o escudo',()=>{
+ const g=new Game()
+ g.hero(1/60,{press:{guard:true},guard:false})
+ assert.equal(g.p.guard,true)
+ g.hero(1/60,{})
+ assert.equal(g.p.guard,false)
+})
+
+test('Combo • aceita o último comando na recuperação e o executa uma vez',()=>{
+ const g=new Game()
+ const tick=(press={})=>g.hero(1/60,{press})
+ tick({light:true})
+ for(let i=0;i<4;i++)tick()
+ tick({heavy:true})
+ assert.equal(g.queue.buffered,true)
+ tick({light:true})
+ for(let i=0;i<18;i++)tick()
+ assert.equal(g.p.action.type,'light')
+ assert.equal(g.p.lights,2)
+ for(let i=0;i<30;i++)tick()
+ assert.equal(g.p.action,null)
+})
+
+test('Combo • defesa, dano e esquiva cancelam o golpe antecipado',()=>{
+ for(const cancel of ['guard','hurt','dodge']){
+  const g=new Game({save:{cp:1}})
+  g.hero(1/60,{press:{heavy:true}})
+  for(let i=0;i<25;i++)g.hero(1/60,{})
+  g.hero(1/60,{press:{light:true}})
+  assert.ok(g.queue.buffered)
+  if(cancel==='hurt')g.hurt(g.foes[0],8,false)
+  else g.hero(1/60,{press:{[cancel]:true}})
+  assert.ok(!g.queue.type)
+  for(let i=0;i<36;i++)g.hero(1/60,{})
+  assert.equal(g.p.action,null)
+ }
+})
+
+test('Aviso • contagem contínua até o pouso e encerramento após o disparo',async()=>{
+ const {attackClock}=await import('../js/hud.js')
+ for(const [kind,mode,t] of [[2,'leap',.39],[6,'dive',.32]]){
+  const f={kind,mode:'warn',period:1,t:1}
+  assert.equal(attackClock(f),1)
+  f.t=0
+  const start=attackClock(f)
+  assert.ok(start>0)
+  Object.assign(f,{mode,t})
+  assert.equal(attackClock(f),start)
+  f.t=0
+  assert.equal(attackClock(f),0)
+ }
+ assert.equal(attackClock({kind:3,mode:'warn',period:1.2,t:.6}),.5)
+ assert.equal(attackClock({mode:'recover'}),null)
+})
