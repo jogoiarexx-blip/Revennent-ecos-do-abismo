@@ -1,10 +1,25 @@
 # Revennent • Ecos do Abismo
 
-Jogo de ação 3D em Three.js. A versão 0.9.25 inclui o Porto de Namar, os Jardins Funerários, as Forjas do Abismo, o Arquivo Inferior, a Fortaleza do Abismo e o Coração do Abismo. Iram pode gravar dois segundos de movimento e um golpe para projetar um Eco, ativar mecanismos e atacar junto com ele.
+Jogo de ação 3D em Three.js. A versão 0.9.26 inclui o Porto de Namar, os Jardins Funerários, as Forjas do Abismo, o Arquivo Inferior, a Fortaleza do Abismo e o Coração do Abismo. Iram pode gravar dois segundos de movimento e um golpe para projetar um Eco, ativar mecanismos e atacar junto com ele.
 
 [Leia o GDD completo, versão 1.2](docs/GDD-Ecos-do-Abismo.md). O documento descreve a campanha planejada. O protótipo condensa os seis capítulos em percursos curtos. Os tempos de campanha do GDD são metas de produção.
 
 [Jogar no GitHub Pages](https://jogoiarexx-blip.github.io/Revennent-ecos-do-abismo/)
+
+## 0.9.26 — Sobrecarga e runas de nível II
+
+Abra **Pausa → Treinar elementos** para praticar com armas e runas emprestadas. Segure o ataque pesado por 1,1 s, solte e toque no pesado outra vez após acertar. Se o segundo golpe atingir um inimigo eletrizado ou em chamas, a Sobrecarga causa 22 de dano em um raio de 3,2 m.
+
+Na campanha, equipe uma runa em cada arma para combinar fogo e raio. As duas gratuitas já funcionam. Acertar uma carga de elemento oposto ao efeito ativo também dispara a explosão. Cada sequência permite uma única explosão. Chefes ficam imunes ao dano extra.
+
+Em **Arsenal → Runas**, equipe a runa e selecione **Evoluir**. Cada melhoria custa 40 Ecos uma única vez. Os bônus de nível II substituem os anteriores.
+
+| Runa | Bônus no nível II |
+| --- | --- |
+| Tormenta | +1 s de eletrificação |
+| Maré Alta | +2 m por salto do raio |
+| Carvão Vivo | +4 de dano por segundo de queimadura |
+| Aurora | +1,6 m no raio da Brasa Sísmica |
 
 ## 0.9.25 — Runas das armas
 

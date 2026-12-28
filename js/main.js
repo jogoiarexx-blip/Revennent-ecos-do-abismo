@@ -56,7 +56,7 @@ import {finishFocus,finishRate} from './game/motion.js'
 import {timeScale} from './game/reflex.js'
 import {ElementPractice,ReflexPractice,Practice,FinishPractice,ComboPractice} from './game/practice.js'
 import {element} from './game/elements.js'
-import {runes,runeState,setRune} from './game/runes.js'
+import {runes,runeState,setRune,upgraded,improved,evolve,upgradeCost} from './game/runes.js'
 import {paths,skillPlan} from './game/skills.js'
 import {Heart,validHeart} from './game/heart.js'
 import {Fortress,validFortress} from './game/fortress.js'
@@ -304,7 +304,7 @@ function controls(back,tab=config.touch?'touch':'pc'){
  labels.splice(-1,0,'Habilidades')
  keys.splice(-1,0,touch?'Arsenal → Habilidades':pad?'Menu → Habilidades':'H')
  let next=touch?'pad':pad?'pc':'touch'
- panel('COMO JOGAR',touch?'Tela de toque':pad?'Controle':'Teclado e mouse','<div class="list">'+labels.map((l,i)=>'<div class="row"><span>'+l+'</span><span>'+keys[i]+'</span></div>').join('')+'</div><p>Os vasos com losango se quebram com um golpe. Nas caixas, use dois leves ou um pesado. Os Ecos vão direto para o arsenal. Grave dois segundos e um golpe com o Eco. Repita o comando para projetá-lo. Finalize inimigos feridos de perto. Com a barra cheia, a Fúria dá 35% de dano extra por 8 s ou 10 s após a melhoria. Segure o pesado por 0,7 s e solte para dar 50% a mais de dano. Com Elos ou Martelo a partir do nível II, segure por 1,1 s e solte para ativar raio ou fogo. Durante a carga, observe as fraquezas sobre os inimigos. O raio impede novos ataques por até 2,5 s sem runas. O fogo causa dano por 3 s. Em Arsenal → Runas, equipe uma runa por arma a partir do nível II. Depois de acertar, toque no pesado outra vez para usar a Fenda Azul ou a Coroa de Fogo. Resgate os prêmios em Conquistas, na aba Combate. Com o Martelo equipado, use dois leves e segure o pesado para carregar o raio dos Elos. Leve e pesado lançam inimigos comuns. No ar, use leve e depois pesado para derrubar. Dois leves e um pesado fazem a Maré circular. Use um leve no salto para o Corte aéreo ou após aparar para a Resposta do Eco. Esquive pouco antes do impacto e use o leve para a Presa da maré ou o pesado para o Redemoinho.</p>',[['Voltar',back],[touch?'Ver controle':pad?'Ver teclado':'Ver toque',()=>controls(back,next)]],back,'controls')
+ panel('COMO JOGAR',touch?'Tela de toque':pad?'Controle':'Teclado e mouse','<div class="list">'+labels.map((l,i)=>'<div class="row"><span>'+l+'</span><span>'+keys[i]+'</span></div>').join('')+'</div><p>Os vasos com losango se quebram com um golpe. Nas caixas, use dois leves ou um pesado. Os Ecos vão direto para o arsenal. Grave dois segundos e um golpe com o Eco. Repita o comando para projetá-lo. Finalize inimigos feridos de perto. Com a barra cheia, a Fúria dá 35% de dano extra por 8 s ou 10 s após a melhoria. Segure o pesado por 0,7 s e solte para dar 50% a mais de dano. Com Elos ou Martelo a partir do nível II, segure por 1,1 s e solte para ativar raio ou fogo. Durante a carga, observe as fraquezas sobre os inimigos. O raio impede novos ataques por até 2,5 s sem runas. O fogo causa dano por 3 s. Em Arsenal → Runas, equipe uma runa por arma a partir do nível II. Com as duas equipadas, complete o combo em um inimigo em chamas ou eletrizado para causar 22 de dano em 3,2 m. Depois de acertar, toque no pesado outra vez para usar a Fenda Azul ou a Coroa de Fogo. Resgate os prêmios em Conquistas, na aba Combate. Com o Martelo equipado, use dois leves e segure o pesado para carregar o raio dos Elos. Leve e pesado lançam inimigos comuns. No ar, use leve e depois pesado para derrubar. Dois leves e um pesado fazem a Maré circular. Use um leve no salto para o Corte aéreo ou após aparar para a Resposta do Eco. Esquive pouco antes do impacto e use o leve para a Presa da maré ou o pesado para o Redemoinho.</p>',[['Voltar',back],[touch?'Ver controle':pad?'Ver teclado':'Ver toque',()=>controls(back,next)]],back,'controls')
 }
 // Guarde a partida inteira, inclusive combates e enigmas em andamento.
 let lesson=null
@@ -1072,13 +1072,14 @@ function inventory(back,tab=0,sel=0,msg='',ownedOnly=false,trial=''){
    })
   }
  }else if(tab===4){
-  hint='Uma runa por arma de nível II ou superior. Selecione a runa equipada para removê-la.'
+  hint='Sobrecarga · Duas runas e um combo em alvo eletrizado ou em chamas.'
   for(const r of runes){
    const weapon=r.weapon==='elos'?'Elos':'Martelo',state=runeState(a,r)
    const status={locked:weapon+' II',active:'Remover',owned:'Equipar',buy:icon('fragment')+r.cost,short:icon('fragment')+r.cost}
-   const name=r.name+' <small class="rank">'+weapon+'</small>'
+   const tier2=upgraded(a,r.id)
+   const name=r.name+(tier2?' II':' I')+' <small class="rank">'+weapon+'</small>'
    list+=button('gearRow rune '+(state==='active'?'worn':state==='buy'?'ready':''),
-    row(icons[r.weapon],name,r.detail,status[state]),idx=>{
+    row(icons[r.weapon],name,tier2?improved[r.id]:r.detail,status[state]),idx=>{
      const scroll=pane.querySelector('.armBody').scrollTop
      const restore=text=>{
       inventory(back,tab,idx,text)
@@ -1097,6 +1098,24 @@ function inventory(back,tab=0,sel=0,msg='',ownedOnly=false,trial=''){
       '<div class="compare"><div><span>Saldo após a compra</span><b>'+(a.coins-r.cost)+' Ecos</b></div></div>',
       [['Cancelar',cancel],['Comprar e equipar por '+r.cost,equip]],cancel,'review')
     },'style="--rune:'+r.color+'" aria-pressed="'+(state==='active')+'"')
+   if(state==='active'&&!tier2){
+    list+=button('gearRow compact rune',row('forge','Evoluir '+r.name,improved[r.id],icon('fragment')+upgradeCost),idx=>{
+     const scroll=pane.querySelector('.armBody').scrollTop
+     const restore=(text,offset=0)=>{
+      inventory(back,tab,idx-offset,text)
+      pane.querySelector('.armBody').scrollTop=scroll
+     }
+     if(a.coins<upgradeCost)return restore('Faltam '+(upgradeCost-a.coins)+' Ecos para evoluir.')
+     const cancel=()=>restore('')
+     panel('RUNAS · '+weapon,r.name+' II','<p>'+r.detail+' → '+improved[r.id]+'. A evolução é permanente.</p>'+
+      '<div class="compare"><div><span>Saldo após evoluir</span><b>'+(a.coins-upgradeCost)+' Ecos</b></div></div>',
+      [['Cancelar',cancel],['Evoluir por '+upgradeCost,()=>{
+       if(!evolve(a,r.id))return cancel()
+       sound('gold')
+       restore(r.name+' evoluiu para o nível II.',1)
+      }]],cancel,'review')
+    },'style="--rune:'+r.color+'"')
+   }
   }
  }else if(tab===3){
   hint='Escolha uma habilidade para ver o efeito e o custo. Aprenda de cima para baixo.'
@@ -1184,7 +1203,7 @@ function inventory(back,tab=0,sel=0,msg='',ownedOnly=false,trial=''){
    list+='<div class="gearRow compact">'+row('blade',gear[k].name,v,a.owned.has(k)?'Obtido':'—')+'</div>'
  }
  const stats=tab===3?'<div class="armStats"><span>'+icon('sigil')+a.skills.size+' / 9 aprendidas</span><span>'+icon('fragment')+'Saldo compartilhado com a Forja</span></div>':'<div class="armStats"><span>'+icon('blade')+'Elos '+Math.round(a.damage*100)+'%</span><span>'+icon('hook')+a.chain+' golpes</span><span>'+icon('rageRune')+a.seconds+' s de Fúria</span></div>'
- const title='<div class="armTitle"><div><small>ECOS DO ABISMO &nbsp; · &nbsp; V0.9.25</small><h2>'+(tab===3?'Habilidades':'Arsenal')+'</h2></div><div class="wallet">'+icon('fragment')+'<div>'+a.coins+'<em>Fragmentos de Eco</em></div></div></div>'
+ const title='<div class="armTitle"><div><small>ECOS DO ABISMO &nbsp; · &nbsp; V0.9.26</small><h2>'+(tab===3?'Habilidades':'Arsenal')+'</h2></div><div class="wallet">'+icon('fragment')+'<div>'+a.coins+'<em>Fragmentos de Eco</em></div></div></div>'
  const body='<div class="portraitControls">'+exit+rotate+'</div><div class="armSheet">'+title+stats+'<div class="armTabs">'+tabs+'</div><div class="armBody">'+list+'</div><div role="status" class="armHint '+(msg?'response':'')+'">'+(arsenalFailed?'O navegador bloqueou a gravação. Progresso apenas nesta sessão.':msg||hint)+'</div></div>'
  app.classList.add('armory')
  panel('','','',[],close,'arsenal')

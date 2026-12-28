@@ -444,6 +444,7 @@ export class Game{
  if(this.queue.ttl>0&&movable&&!p.action&&!p.guard){
  let heavy=this.queue.type==='heavy'
  const follow=this.queue.follow&&!counter&&p.y===0&&p.aftershock?.power
+ const discharged=follow&&p.aftershock.discharged
  p.aftershock=null
  const source=counter?p.attacker:null
  let f=counter||follow?null:p.airTarget
@@ -456,7 +457,7 @@ export class Game{
  p.chain=p.chainTime>0?(p.chain+1)%this.arsenal.chain:0;p.chainTime=.98
  p.action={record:!!this.e.rec,t:0,type:this.queue.type,impact:heavy?.32:.13,len:heavy?.72:.38,damage:(heavy?36*(this.arsenal.charm==='claw'?1.2:1):[18,18,30,34,46][p.chain])*this.arsenal.damage*(this.gift==='forca'?1.3:1)*(p.rage?1.35:1)}
  if(counter)counterStrike(p,heavy,f?dist(p,f):5)
- else if(follow)startFollow(p,follow)
+ else if(follow){startFollow(p,follow);p.action.discharged=discharged}
  else if(p.airTarget){
   airAction(p,p.action,f,heavy)
   p.action.damage*=this.gift==='forca'?1.3:1
@@ -478,7 +479,7 @@ export class Game{
   p.action.damage*=p.action.move==='riposte'?1.30:1.25
  if(heavy&&p.y===0&&input.heavy&&(!p.action.move||p.action.move==='sweep'&&this.arsenal.elos>=2)){
   const id=p.action.hammer?'hammer':'elos'
-  Object.assign(p.action,{canCharge:true,held:0,element:element(id,this.arsenal[id],this.arsenal.runes?.[id])})
+  Object.assign(p.action,{canCharge:true,held:0,element:element(id,this.arsenal[id],this.arsenal.runes?.[id],this.arsenal)})
  }
  this.queue={};this.emit('sound',p.action.type==='heavy'?'heavy':'light')
  }
@@ -488,7 +489,7 @@ export class Game{
  if(a.follow)strikeFollow(this,a)
  else if(a.infused)elementalStrike(this,a)
  else this.strike(p,a.type,a.damage)
- if(a.move||a.charged)this.emit('move',a.follow?a.follow.name:a.infused?a.element.name:a.charged?'Golpe carregado':names[a.move])
+ if(a.move||a.charged)this.emit('move',a.overload?'Sobrecarga':a.follow?a.follow.name:a.infused?a.element.name:a.charged?'Golpe carregado':names[a.move])
  if(this.e.rec&&a.record&&!this.e.attack)this.e.attack={ref:a,move:a.move,hammer:a.hammer,time:this.e.age,type:a.type,damage:a.damage,pos:{x:p.x,s:p.s,dir:p.dir}}
  }if(a.t>=a.len)p.action=null}
  const oldX=p.x,oldS=p.s

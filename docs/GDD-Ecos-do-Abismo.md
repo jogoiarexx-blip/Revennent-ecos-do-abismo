@@ -780,7 +780,7 @@ Estado nesta versão: direção visual escrita concluída; concept art ilustrada
 
 ### Estado e evidência exigida
 
-**Estado em 0.9.25** — Campanha implementada em formato compacto e coberta por testes de simulação. A validação humana e a medição no hardware de referência permanecem pendentes. Os critérios abaixo são metas de aprovação.
+**Estado em 0.9.26** — Campanha implementada em formato compacto e coberta por testes de simulação. A validação humana e a medição no hardware de referência permanecem pendentes. Os critérios abaixo são metas de aprovação.
 
 O protótipo de CP03 terá 15–20 minutos, o trecho inicial do porto, dois inimigos, Elos, Elo de Atração, Retorno do Eco, um puzzle, uma arena de stress separada e Vigia simplificado. A validação do chefe completo de três fases ocorrerá antes de CP05. A arena de stress é ferramenta de teste e não aumenta a contagem de arenas da campanha.
 
@@ -899,3 +899,9 @@ Os trechos 4, 9 e 18 promovem um guarda, um cantor e uma sentinela, respectivame
 ## 0.9.25 — Runas das armas
 
 Cada arma possui um encaixe a partir do nível II. Tormenta prolonga a eletrificação em 0,6 s e Carvão Vivo soma 2 de dano em cada um dos três pulsos de queimadura. As alternativas de alcance custam 35 Ecos cada. Maré Alta amplia cada salto de 4,5 para 5,7 m e Aurora amplia o raio da Brasa Sísmica para 5,3 ou 6,2 m conforme o nível. A compra grava a chave de desbloqueio, o saldo e a seleção juntos. O arsenal anterior inicia com os encaixes vazios. As cores das runas reutilizam as partículas elementais e respeitam o movimento reduzido.
+
+## 0.9.26 — Sobrecarga e runas de nível II
+
+A evolução de uma runa equipada custa 40 Ecos e persiste ao remover ou trocar a runa. Tormenta II prolonga a eletrificação em 1 s. Carvão Vivo II acrescenta 4 de dano por pulso. Maré Alta II amplia cada salto em 2 m e Aurora II amplia o raio da brasa em 1,6 m.
+
+Com uma runa em cada arma, uma carga direta do elemento oposto ou um segundo golpe sobre um alvo com efeito ativo detona a Sobrecarga. A primeira vítima elegível define o centro. O raio de 3,2 m causa 22 de dano por inimigo comum ou de elite. A explosão ignora chefes e alvos em finalização, preserva as recompensas de derrota e não aumenta o combo. Dois anéis reutilizados sinalizam o impacto, exceto no modo de movimento reduzido.

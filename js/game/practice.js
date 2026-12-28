@@ -295,12 +295,12 @@ export class ReflexPractice extends Game{
 // Duas armas emprestadas, sem acesso à carteira ou aos recordes da campanha.
 export class ElementPractice extends Game{
  constructor(round,demo,emit){
-  super({stress:true,save:{marketClear:true},arsenal:new Arsenal({elos:2,hammer:2})})
+  super({stress:true,save:{marketClear:true},arsenal:new Arsenal({elos:2,hammer:2,runes:{elos:'storm',hammer:'coal'}})})
   this.emit=(event,val)=>{
    if(['fx','sound','move','burn'].includes(event))emit?.(event,val)
   }
   this.demo=demo;this.tick=0;this.result=''
-  this.skill={name:round?'Coroa de Fogo':'Fenda Azul',detail:'Segure o ataque pesado por 1,1 s e solte. Depois de acertar, use o pesado outra vez. As armas são emprestadas. Os desafios valem na campanha.'}
+  this.skill={name:round?'Coroa de Fogo':'Fenda Azul',detail:'Segure o ataque pesado por 1,1 s e solte. Depois de acertar, use o pesado outra vez. As armas e runas são emprestadas. Acerte o combo no alvo afetado para causar Sobrecarga. Os desafios valem na campanha.'}
   this.marketClear=this.counter=false
   this.hammer=this.p.hammer=!!round
   this.p.s=57
@@ -311,7 +311,7 @@ export class ElementPractice extends Game{
  instructions(device){
   const heavy=keys[device][2],a=this.p.action
   if(this.result)return [this.result,this.demo?'Agora é sua vez':'Use a ação para trocar de arma']
-  if(a?.follow)return ['Segundo golpe','Acerte o alvo']
+  if(a?.follow)return ['Segundo golpe','Acerte o alvo para causar Sobrecarga']
   if(this.p.aftershock)return ['Toque em '+heavy+' de novo',this.skill.name]
   if(a?.charge&&!a.infused)return ['Continue segurando '+heavy,this.hammer?'A sentinela resiste ao fogo':'A sentinela é fraca a raio']
   if(a?.infused)return a.released?['Espere o impacto','Prepare o segundo golpe']:['Solte '+heavy+' agora','Carga elemental pronta']

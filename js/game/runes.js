@@ -28,3 +28,20 @@ export function setRune(a,id,buy=false){
  a.write(a.save())
  return true
 }
+
+export const upgradeCost=40
+export const improved={
+ storm:'+1 s de eletrificação',tide:'+2 m por salto do raio',
+ coal:'+4 de dano por segundo de queimadura',dawn:'+1,6 m no raio da Brasa Sísmica'
+}
+export function upgraded(a,id){
+ return !!id&&!!a?.claims?.has('rune-II-'+id)
+}
+export function evolve(a,id){
+ const r=runes.find(o=>o.id===id)
+ if(!r||runeState(a,r)!=='active'||upgraded(a,id)||a.coins<upgradeCost)return false
+ a.coins-=upgradeCost
+ a.claims.add('rune-II-'+id)
+ a.write(a.save())
+ return true
+}

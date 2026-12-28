@@ -1081,3 +1081,15 @@ test('Runas mudam a cor e mantêm a quantidade de partículas',async()=>{
  v.fx({kind:'ember',rune:'coal',x:0,y:0,s:3,k:1,other:{radius:5}})
  assert.ok(v.particles.every(o=>o.life<=0))
 })
+
+test('Sobrecarga reutiliza dois anéis sem partículas adicionais',async()=>{
+ const View=await loadView(),v=new View({replaceChildren(){}}),g=new Game()
+ const fx={kind:'overload',x:0,s:5,y:0,k:1,other:{radius:3.2}}
+ const count=v.scene.children.length
+ v.fx(fx);v.frame(g,.02);checkTransforms(v)
+ assert.equal(v.effects.filter(e=>e.ring.visible).length,2)
+ assert.ok(v.particles.every(p=>p.life<=0))
+ v.frame(g,.5);v.reduced=true;v.fx(fx);v.frame(g,.02)
+ assert.equal(v.effects.filter(e=>e.ring.visible).length,0)
+ assert.equal(v.scene.children.length,count)
+})

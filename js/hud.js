@@ -104,6 +104,7 @@ export function affinityLabel(f,a){
  return f.status?(f.status.fire?'Em chamas':'Eletrizado'):''
 }
 export function impactLabel(fx){
+ if(fx.kind==='surge')return {text:'−'+Math.ceil(fx.other.loss),tone:'surge'}
  if(fx.kind==='burn')return {text:'−'+Math.ceil(fx.other.loss),tone:'burn'}
  if(fx.kind==='parry')return {text:'Aparou!',tone:'parry'}
  if(fx.kind!=='hit'||!(fx.other?.loss>0))return null

@@ -1129,6 +1129,22 @@ export class View {
  }
  fx(info){
  const {kind,k,other}=info
+ if(kind==='overload'){
+  if(this.reduced)return
+  // Dois anéis do lote existente, sem novas partículas ou luzes.
+  for(let i=0;i<2;i++){
+   const e=this.effects[this.et++%this.effects.length]
+   e.enemy.visible=e.link.visible=false
+   const ring=e.obj=e.ring
+   ring.visible=true
+   e.life=e.total=i?.31:.45
+   e.radius=other.radius*(i?.8:1)
+   ring.position.set(info.x,i?.35:.09,-info.s)
+   ring.rotation.set(0,0,0)
+   ring.children[0].material.color.setHex(i?0xff803d:0x76eeff)
+  }
+  return
+ }
  if(kind==='arc'||kind==='ember'){
   if(this.reduced)return
   const lite=this.low||this.renderer.software,arc=kind==='arc'

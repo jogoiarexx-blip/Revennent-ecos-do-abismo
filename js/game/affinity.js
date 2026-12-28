@@ -1,3 +1,4 @@
+import {upgraded} from './runes.js'
 // 0 é neutro. Alvos metálicos conduzem o raio e resistem ao fogo.
 // Mastins, cantores, asas e tecelãs têm a afinidade inversa.
 const conductivity=[0,1,-1,-1,1,1,-1,1,-1]
@@ -20,9 +21,10 @@ export function inflict(g,f,fire){
  const strength=affinity(f,fire)
  if(strength<0)return
  const rune=g.arsenal?.runes?.[fire?'hammer':'elos']
- const duration=fire?3:(strength?2.5:2)+(rune==='storm'?.6:0)
+ const enhanced=upgraded(g.arsenal,rune)
+ const duration=fire?3:(strength?2.5:2)+(rune==='storm'?(enhanced?1:.6):0)
  // A última aplicação válida renova ou substitui o efeito, sem empilhar.
- f.status={fire,duration,left:duration,ticks:0,damage:(strength?6:4)+(rune==='coal'?2:0)}
+ f.status={fire,duration,left:duration,ticks:0,damage:(strength?6:4)+(rune==='coal'?(enhanced?4:2):0)}
  if(!fire)f.evadeTime=0
 }
 
@@ -42,16 +44,40 @@ export function advanceStatus(g,dt){
   if(state.fire){
    while(state.ticks<3&&state.duration-state.left+1e-8>=state.ticks+1){
     state.ticks++
-    const loss=Math.min(f.hp,state.damage)
-    f.hp-=loss
-    g.emit('burn',{kind:'burn',x:f.x,s:f.s,y:f.y,other:{loss}})
-    if(!f.hp){
-     g.records?.record(g,'burnKill',{kind:f.kind})
-     g.defeat(f,g.p,false,false)
-     break
-    }
+    secondaryLoss(g,f,state.damage)
+    if(!f.hp)break
    }
   }
   if(state.left<1e-8||!f.hp)f.status=null
+ }
+}
+
+
+// Dano sem novo acerto físico, recuo ou ganho de essência.
+function secondaryLoss(g,f,amount,kind='burn'){
+ const loss=Math.min(f.hp,amount)
+ f.hp-=loss
+ g.emit('burn',{kind,x:f.x,s:f.s,y:f.y,other:{loss}})
+ if(!f.hp){
+  g.records?.record(g,'burnKill',{kind:f.kind})
+  g.defeat(f,g.p,false,false)
+ }
+}
+
+// O segundo golpe canaliza a runa da outra arma sobre um estado ainda ativo.
+// Um único centro, mesmo quando o giro atinge mais de um alvo.
+export function overload(g,hit,fire){
+ const slots=g.arsenal.runes
+ if(!slots?.elos||!slots.hammer)return
+ for(const center of hit){
+  if(!center.status||center.status.left<=0||center.phase||center===g.boss)continue
+  if(fire!==undefined&&center.status.fire===fire)continue
+  const radius=3.2
+  g.pulse('overload',center,1,{radius})
+  for(const f of g.foes){
+   if(f.hp<=0||f.phase||f===g.boss||g.p.action?.finish===f)continue
+   if(Math.hypot(f.x-center.x,f.s-center.s)<=radius)secondaryLoss(g,f,22,'surge')
+  }
+  return true
  }
 }

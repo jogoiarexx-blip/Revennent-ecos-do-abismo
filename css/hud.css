@@ -257,3 +257,4 @@
 .foe.elite:not(.danger):not(.readyFinish){box-shadow:0 0 0 1px #edbf74,0 1px 5px #100b04}
 .foe.elite:not(.danger):not(.readyFinish) em::before{content:"◆ ";color:#ffd285}
 .foe.elite[data-effect=""]:not(.danger):not(.readyFinish) em{color:#ffe2a3;background:#251906ec;padding:1px 5px}
+#impacts .surge{color:#88eeff;font:700 clamp(15px,1.6vw,21px) Jost;text-shadow:0 1px 4px #351605}
