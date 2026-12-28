@@ -90,7 +90,8 @@ function merged(obj,material,compact=false){
   let top=abs(nor.y)>.65,oak=material.userData.surface==='oak'
   let u=top||abs(nor.z)>.65?pos.x:pos.z
   uv.push(u/(oak?5.7:3.8), (top?-pos.z:pos.y)/(oak?3.6:3.8))
- }else if(!material.userData.figure)uv.push(attr.uv.getX(i),attr.uv.getY(i))
+ }else if(material.map&&material.userData.figure)uv.push(3*pos.x+1.7*pos.z,3*pos.y-1.3*pos.z)
+ else if(!material.userData.figure)uv.push(attr.uv.getX(i),attr.uv.getY(i))
  }
  if(g.index)for(let i of g.index.array)indices.push(i+base)
  else for(let i=0;i<attr.position.count;i++)indices.push(i+base)
@@ -365,9 +366,40 @@ const alloy=new T.MeshStandardMaterial({vertexColors:true,flatShading:true,rough
 const fabric=new T.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:.94,metalness:.03})
 const armorMat=new T.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:.49,metalness:.34})
 for(const m of [alloy,fabric,armorMat])m.userData.figure=true
+// Grão escovado, escamas sobrepostas e trama. Uma textura por conjunto.
+function surfaceCoat(kind){
+ const m=(kind==='leaves'?fabric:alloy).clone(),data=new Uint8Array(32*32*4)
+ for(let y=0;y<32;y++)for(let x=0;x<32;x++){
+  const u=(x+4*((y>>3)&1))%8-4
+  const grain=sin(x*31+y*137)*7
+  const shade=kind==='leaves'?(((x+y)%4<2)===!!(y&2)?250:206):
+   kind==='scales'?(y%8===Math.round(6-u*u*.25)?171:249-y%8*4):
+   233+12*sin(y*19+x*.22)
+  const i=4*(32*y+x)
+  data[i]=data[i+1]=data[i+2]=Math.min(255,shade+grain)
+  data[i+3]=255
+ }
+ const map=new T.DataTexture(data,32,32)
+ map.wrapS=map.wrapT=T.RepeatWrapping
+ map.generateMipmaps=true
+ map.minFilter=T.LinearMipmapLinearFilter
+ map.magFilter=T.LinearFilter
+ map.needsUpdate=true
+ m.map=map
+ return m
+}
+const bronzeCoat=surfaceCoat('shell'),scaleCoat=surfaceCoat('scales'),weave=surfaceCoat('leaves')
+scaleCoat.roughness=.41
+const steel=alloy.clone()
+steel.roughness=.23
+steel.metalness=.67
 function finish(id,hero){
- if(/^(elo|fin|limiar|gear(shell|scales|claw|ember|prism))/.test(id))return alloy
- if(/^(tail|gearleaves|thigh)/.test(id)||hero&&id==='chest')return fabric
+ if(id.startsWith('gearshell'))return bronzeCoat
+ if(id.startsWith('gearscales'))return scaleCoat
+ if(id.startsWith('gearleaves'))return weave
+ if(/^(elo|fin|limiar)/.test(id))return steel
+ if(/^gear(claw|ember|prism)/.test(id))return alloy
+ if(/^(tail|thigh)/.test(id)||hero&&id==='chest')return fabric
  return armorMat
 }
 const elementCount=(fire,lite)=>fire?(lite?10:22):(lite?4:7)
@@ -570,11 +602,22 @@ function iram(root,body,chest,bake,ghost){
   box(chest,linen,.077*i,.709,-.222,.051,.011,.009)
   box(chest,hair,.154*i,.655,-.074,.046,.15,.073).rotation.x=.31
  }
- box(chest,skin,0,.672,-.218,.051,.073,.045)
+ bud(chest,skin,0,.678,-.23,.032,.061,.037)
+ box(chest,0x803f31,0,.613,-.249,.065,.012,.009).userData.fullOnly=true
+ for(const d of [-1,1]){
+  box(chest,0xc78155,.072*d,.709,-.228,.018,.012,.006)
+  box(chest,0x271710,.072*d,.709,-.232,.009,.011,.004).userData.fullOnly=true
+  bud(chest,0xce8660,.112*d,.671,-.173,.049,.032,.034).userData.fullOnly=true
+  for(let j=0;j<3;j++){
+   const lock=bud(chest,d<0&&j===1?0xd5bfa1:0x493329,.145*d,.856-j*.017,-.105+j*.063,.042,.128,.057)
+   lock.rotation.set(.69,.12*d,-.24*d)
+   lock.userData.fullOnly=true
+  }
+ }
  // Argolas de navegante, mechas da barba, bandoleira e bainha bordada.
  for(let d of [-1,1]){
   tor(chest,light,.185*d,.646,-.028,.032,.21,tau,10)
-  bud(chest,0xffdc97,.063*d,.71,-.22,.012,.008,.008)
+  bud(chest,0xffdc97,.067*d,.712,-.235,.004,.004,.003).userData.fullOnly=true
   box(chest,bronze,.266*d,-.104,-.118,.109,.126,.145).rotation.y=-d*.37
   for(let j=0;j<3;j++){
    let braid=cyl(chest,j===2?0x463128:hair,d*(.016+.029*j),.535+.008*j,-.184,.036,.019,.122-.019*j,6)
@@ -791,8 +834,8 @@ function iram(root,body,chest,bake,ghost){
    tails[j].visible=o.gear?.armor!=='leaves'
    // Nas couraças o tecido sai debaixo da última placa.
    tails[j].position.y=o.gear?.armor?-.039:.446
-   tails[j].rotation.set(-.23-.89*run-.6*drive-.45*tuck+.14*settle+.14*sin(6*t+i)-.24*lag,
-    -.16*side+.19*lag,i*.19+sin(t*4+i*.7)*.13-.28*pose.twist-.26*lag)
+   tails[j].rotation.set(-.23-.89*run-.6*drive-.45*tuck+.14*settle+(reduced?0:.09*sin(6*t+i)+.05*run*sin((o.step||0)+i))-.24*lag,
+    -.16*side+.19*lag,i*.19+(reduced?0:sin(t*4+i*.7)*.13)-.28*pose.twist-.26*lag)
   }
   if(support>0){
    const gap=sole+body.position.y-y
@@ -803,7 +846,7 @@ function iram(root,body,chest,bake,ghost){
   }
   for(let part of parts)part.material=!ghost&&o.flash>.21?hot:part.userData.finish
   maul(o,a,chest,w,t,reduced)
-  dress(o,t,run,pose,tuck,side)
+  dress(o,t,run,pose,tuck,side,reduced)
   for(let animate of weapons)animate(o,y,t,reduced)
  }}
 }

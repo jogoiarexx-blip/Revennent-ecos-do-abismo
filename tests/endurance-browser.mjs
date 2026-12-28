@@ -54,7 +54,7 @@ function finish(msg){
  active=false;$('stop').hidden=true;$('state').textContent=msg
  if(view){
   stats()
-  const summary=['Revennent 0.9.34 · laboratório gráfico',msg,navigator.userAgent,'Entrada simulada · seis travessias, seis duelos, arena de oito inimigos','CPU / GPU / RAM / cache (preencher manualmente) __________________',new Date().toISOString(),$('stats').textContent,'Tela '+innerWidth+' × '+innerHeight,'Escala do dispositivo '+devicePixelRatio].join('\n')
+  const summary=['Revennent 0.9.35 · laboratório gráfico',msg,navigator.userAgent,'Entrada simulada · seis travessias, seis duelos, arena de oito inimigos','CPU / GPU / RAM / cache (preencher manualmente) __________________',new Date().toISOString(),$('stats').textContent,'Tela '+innerWidth+' × '+innerHeight,'Escala do dispositivo '+devicePixelRatio].join('\n')
   $('report').href=URL.createObjectURL(new Blob([summary],{type:'text/plain;charset=utf-8'}))
   $('report').hidden=false
  }

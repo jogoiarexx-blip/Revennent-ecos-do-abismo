@@ -1348,3 +1348,26 @@ test('Elos • a corrente tensiona no impacto e recupera a curva na mesma malha'
  v.player.show(g.p,0,true)
  assert.ok(Math.abs(sag())<1e-5)
 })
+
+test('Iram reutiliza três texturas pequenas e estabiliza o tecido no movimento reduzido',async()=>{
+ const View=await loadView(),v=new View({replaceChildren(){}}),g=new Game()
+ g.arsenal.armor='leaves'
+ v.frame(g,.016)
+ const part=id=>v.player.root.getObjectByName('gear'+id)
+ const maps=new Set()
+ for(const id of ['shell','scales','leaves']){
+  const m=part(id).children[0],map=m.material.map
+  assert.equal(map.image.data.byteLength,32*32*4)
+  assert.equal(map,part(id+(id==='leaves'?'Cape1':'Arm0')).children[0].material.map)
+  for(const geo of Object.values(m.userData.variants))assert.equal(geo.attributes.uv.count,geo.attributes.position.count)
+  maps.add(map)
+ }
+ assert.equal(maps.size,3)
+ const angle=(t,step,reduced)=>{
+  g.p.step=step;g.p.gait=1
+  v.player.show(g.p,t,reduced)
+  return part('leavesCape1').rotation.x
+ }
+ assert.equal(angle(0,0,true),angle(1,0,true))
+ assert.notEqual(angle(0,0,false),angle(0,2,false))
+})

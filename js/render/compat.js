@@ -234,7 +234,7 @@ export class Compat {
  if(polished){
   // Brilho lateral aproximado por face, sem custo de iluminação por pixel.
   const h=max(0,(dx*.67+dy*.46+dz*.58)*len),h2=h*h,h4=h2*h2
-  const shine=h4*h4*mat.metalness*146
+  const shine=h4*h4*mat.metalness*(mat.roughness<.3?205*h4:146)
   red+=shine*.76;green+=shine*.94;blue+=shine
  }
  if(this.rim&&mat.userData.figure){

@@ -780,7 +780,7 @@ Estado nesta versão: direção visual escrita concluída; concept art ilustrada
 
 ### Estado e evidência exigida
 
-**Estado em 0.9.34** — Campanha implementada em formato compacto e coberta por testes de simulação. A validação humana e a medição no hardware de referência permanecem pendentes. Os critérios abaixo são metas de aprovação.
+**Estado em 0.9.35** — Campanha implementada em formato compacto e coberta por testes de simulação. A validação humana e a medição no hardware de referência permanecem pendentes. Os critérios abaixo são metas de aprovação.
 
 O protótipo de CP03 terá 15–20 minutos, o trecho inicial do porto, dois inimigos, Elos, Elo de Atração, Retorno do Eco, um puzzle, uma arena de stress separada e Vigia simplificado. A validação do chefe completo de três fases ocorrerá antes de CP05. A arena de stress é ferramenta de teste e não aumenta a contagem de arenas da campanha.
 
@@ -951,3 +951,7 @@ Abra Habilidades com H ou pelo Arsenal. Cada trilha mostra o progresso e cada t�
 Iram articula as botas ao correr, ajusta os braços na subida e na descida do salto e flexiona os joelhos ao pousar. As botas ganharam biqueiras e as caneleiras receberam detalhes em bronze. A flexão do pouso não atrasa o próximo comando.
 
 As correntes se curvam na recuperação e ficam tensas no impacto. Os Elos voltam à posição de repouso ao fim do golpe. O Eco interpola as viradas pelo caminho mais curto entre as poses gravadas.
+
+## 0.9.35 — Acabamento de Iram
+
+As couraças recebem metal escovado, escamas e trama com três texturas WebGL de 32 × 32 geradas uma vez. Os Elos e o Limiar ganham reflexos mais concentrados. Iram tem olhos âmbar, nariz remodelado e mechas laterais. A capa acompanha os passos e o movimento reduzido desativa a ondulação livre do tecido.

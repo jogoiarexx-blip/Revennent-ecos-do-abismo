@@ -119,7 +119,7 @@ export function wardrobe(chest,arms,bake,{group,box,bud,cyl,tor,light,bronze,iro
   })
  }
  let lastArmor,lastCharm
- return (o,t,run,pose,tuck,side)=>{
+ return (o,t,run,pose,tuck,side,reduced)=>{
   const a=o.gear
   if(lastArmor!==a?.armor||lastCharm!==a?.charm){
    lastArmor=a?.armor;lastCharm=a?.charm
@@ -128,7 +128,7 @@ export function wardrobe(chest,arms,bake,{group,box,bud,cyl,tor,light,bronze,iro
   if(lastArmor!=='leaves')return
   const flow=.76*run+.39*pose.drive+.44*tuck+.19*Math.min(1,o.y||0)
   for(let i=0;i<2;i++){
-   const d=i?1:-1,flutter=sin(t*5+d*.51)
+   const d=i?1:-1,flutter=reduced?0:sin(t*5+d*.51)+.55*run*sin((o.step||0)-d*.8)+.35*sin(t*9+d)
    panels[i].rotation.set(-.24-flow+(.034+.07*run)*flutter-.16*pose.lift,
     -.25*pose.twist-.15*side,d*(.018+.087*flow)+.049*flutter-.1*side)
   }
