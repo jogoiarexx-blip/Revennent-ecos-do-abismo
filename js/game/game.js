@@ -300,7 +300,7 @@ export class Game{
  if(e.play>=5){this.e={cd:e.cd};this.pulse('echo',e.ghost)}
  }else if(e.frames&&(e.ttl-=dt)<=0)this.e={cd:0}
  }
- wound(f,dmg,src,bypass=false,stun=.34){
+ wound(f,dmg,src,bypass=false,stun=.34,broken=0){
  if(f.hp<=0)return
  if(f===this.boss){
  if(['change','chain'].includes(f.state)){if(f.state==='chain')this.emit('say','Puxe a corrente com o Elo.');return}
@@ -326,6 +326,9 @@ export class Game{
   }
  }
  const loss=min(f.hp,dmg)
+ // Guarda o lado do impacto antes de o atacante ou o alvo girar.
+ const lateral=sin(angle(f,src)-f.dir)
+ f.hitSide=abs(lateral)>.1?Math.sign(lateral):(src.chain%2?-1:1)
  f.hp=max(0,f.hp-dmg);f.flash=.14
  if(loss>0&&src===this.e.ghost&&this.arsenal.skills.has('siphon'))this.p.hp=min(this.hpmax,this.p.hp+5)
  if(loss>0&&src===this.p)src.action?.contacts?.add(f)
@@ -333,7 +336,7 @@ export class Game{
  this.p.n=this.p.combo>0?this.p.n+1:1;this.p.combo=2;this.p.mana=min(100,this.p.mana+4)}
  const finish=src===this.p&&src.action?.finish===f
  if(loss>0)this.records?.record(this,'hit',{echo:src===this.e.ghost,kill:f.hp===0,kind:f===this.boss?null:f.kind,finish})
- this.pulse('hit',f,dmg>23?1.5:1,{x:src.x,s:src.s,giant:!!f.phase,loss,duet,echo:src===this.e.ghost,finish})
+ this.pulse('hit',f,dmg>23?1.5:1,{x:src.x,s:src.s,giant:!!f.phase,broken,prime:f.prime,loss,duet,echo:src===this.e.ghost,finish})
  if(f.hp<=0)this.defeat(f,src,finish,src.action?.type==='heavy')
  }
  defeat(f,src,finish,heavy){

@@ -41,7 +41,9 @@ export class Defeats{
   slot.duration=slot.giant?.78:.52
   slot.kind=f.kind
   slot.yaw=rig.root.rotation.y
-  slot.side=f.ix%2?1:-1
+  slot.side=f.hitSide||(f.ix%2?1:-1)
+  slot.heavy=!!hit?.heavy
+  slot.elite=!!f.elite
   root.position.setFromMatrixPosition(rig.root.matrixWorld)
   slot.x=root.position.x;slot.z=root.position.z
   slot.push=hit?.finish&&!slot.giant?(hit.heavy?.58:1.18):0
@@ -65,6 +67,12 @@ export class Defeats{
    part.geometry=m.geometry
    part.material=material
    part.matrix.multiplyMatrices(this.inverse,m.matrixWorld)
+   // Só os adornos rígidos se soltam. As demais peças conservam a pose.
+   part.userData.detach=m.userData.detach||0
+   if(part.userData.detach){
+    part.userData.base??=new Matrix4()
+    part.userData.base.copy(part.matrix)
+   }
    part.matrixWorldNeedsUpdate=true
   }
   rig.root.traverseVisible(copy)
@@ -79,11 +87,16 @@ export class Defeats{
    slot.age+=dt
    const u=slot.age/slot.duration
    if(u>=1){root.removeFromParent();continue}
-   const tip=ease(u/.76),sink=ease((u-.35)/.65),motion=reduced?0:tip
+   const tip=ease(u/.76),sink=ease((u-.35)/.65)
+   const collapse=ease((u-.16)/.63),brace=Math.sin(Math.PI*ease(u/.42))
+   const motion=reduced?0:giant?collapse:tip
+   const tilt=reduced?0:brace*(slot.heavy?.19:.1)
    const roll=kind===2||kind===4||kind===6,spirit=kind===3||kind===8
-   root.rotation.set(roll||spirit?0:motion*(giant?.56:1.42),
-    yaw+motion*side*(spirit?2.8:.15),motion*side*(roll?1.65:.14),'YXZ')
+   root.rotation.set(roll||spirit?0:motion*(giant?.56:1.42)-tilt,
+    yaw+motion*side*(spirit?2.8:.15),side*(motion*(roll?1.65:slot.elite?.39:.14)+tilt),'YXZ')
    root.position.y=-(giant?2.4:.42)*sink+(spirit?.6:roll?.3:0)*motion
+   root.position.x=slot.x;root.position.z=slot.z
+   if(!reduced&&!roll&&!spirit)root.position.y-=brace*(giant?.38:.12)
    if(slot.push&&!reduced){
     const travel=slot.push*(1-(1-u)**3)
     root.position.x=slot.x+Math.sin(slot.dir)*travel
@@ -92,6 +105,20 @@ export class Defeats{
    }
    root.scale.setScalar(1-.98*sink)
    if(giant)root.scale.y*=1-.47*tip
+   for(const part of root.children){
+    const d=part.userData.detach
+    if(!part.visible||!d)continue
+    const flight=reduced?0:ease((u-.08)/.68)
+    const matrix=part.matrix.copy(part.userData.base)
+    if(flight){
+     matrix.makeRotationZ(d*flight*2.3)
+     matrix.multiplyMatrices(part.userData.base,matrix)
+     matrix.elements[12]+=d*flight*(giant?2.5:1.16)
+     matrix.elements[13]+=flight*(1-1.9*flight)
+     matrix.elements[14]+=flight*(giant?1.1:.54)
+    }
+    part.matrixWorldNeedsUpdate=true
+   }
   }
  }
 }

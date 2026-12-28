@@ -129,6 +129,10 @@ export function createFortress(view,kit){
     box(arm,ink,0,-.49,-.461,.231,.231,.045).rotation.z=PI/4
    }
    else tor(arm,gold,0,-.59,-.19,.34,.11)
+   for(const d of [-1,1]){
+    box(arm,ivory,k*.064,d*.07,-.22,.38,.065,.085).rotation.z=k*.24
+    box(leg,gold,d*.102,-.54,-.21,.046,.41,.052).rotation.z=d*.18
+   }
    batch(arm);batch(leg);arms.push(arm);legs.push(leg)
    if(boss){
     const wing=group(body,k*.44,1.33,.29)
@@ -136,7 +140,7 @@ export function createFortress(view,kit){
     box(wing,blood,k*.33,.36,-.09,.48,2.08,.05)
     box(wing,gold,k*.66,.41,0,.066,2.56,.23)
     for(let j=0;j<3;j++)cyl(wing,j===1?gold:ivory,k*(.14+j*.2),1.61,0,.018,.131,.73-j*.14,5).rotation.z=-k*.32
-    emblem(wing,k*.33,.75,-.13,.23,gold);batch(wing);panels.push(wing)
+    emblem(wing,k*.33,.75,-.13,.23,gold);batch(wing).userData.detach=k;panels.push(wing)
    }
   }
   const coat=batch(chest)
@@ -155,10 +159,10 @@ export function createFortress(view,kit){
    actor.position.set(f.x,0,-f.s);actor.rotation.y=-f.dir
    body.position.y=mage?.36+.16*sin(t*3):.067*abs(sin(f.step))
    body.rotation.x=(f.state==='dash'?-.57:weak?-.37:.15*load-.36*cut-.21*follow)+.24*shock
-   body.rotation.y=(mage?0:.55*load-1.11*cut-.56*follow)+.17*shock
+   body.rotation.y=(mage?0:.55*load-1.11*cut-.56*follow)+.17*shock*(f.hitSide||1)
    const sidestep=f.evadeTime?sin(PI*f.evadeTime/.23):0
    body.position.y+=(f.air?f.y/actor.scale.y:0)-.15*sidestep
-   body.rotation.z=-.13*shock+(f.evadeSide||0)*.21*sidestep
+   body.rotation.z=-.13*shock*(f.hitSide||1)+(f.evadeSide||0)*.21*sidestep
    face.material=weak?glow:wind?fire:angry;gem.material=weak?glow:wind?angry:fire
    coat.material=f.flash>0?bright:coat.userData.coat
    for(let i=0;i<2;i++){

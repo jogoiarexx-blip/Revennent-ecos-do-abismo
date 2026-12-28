@@ -113,6 +113,7 @@ export function createHeart(view,kit){
   }
   box(face,ink,0,-.32,.29,.12,.27,.09)
   cyl(face,gold,0,.84,0,.04,.35,.7,5)
+  for(const d of [-1,1])box(face,gold,d*.17,.28,.295,.33,.052,.083).rotation.z=d*.52
   batch(face);faces.push(face)
  }
  const palm=group(root)
@@ -191,7 +192,7 @@ export function createHeart(view,kit){
   seed.material=b?.flash>0?bright:b?.state==='weak'||c===35?glow:wind==='crush'?angry:fire
   corona.visible=!wind
   rings.forEach((m,i)=>{
-   m.rotation.set(t*.4+i+charge,t*.56+i*1.9+burst*(i-1),t*.12+.33*shock)
+   m.rotation.set(t*.4+i+charge,t*.56+i*1.9+burst*(i-1),t*.12+.33*shock*(b?.hitSide||1))
    m.scale.setScalar(1+.31*burst*(i+1)-.13*charge)
   })
   faces.forEach((m,i)=>{

@@ -1139,3 +1139,58 @@ test('Runas • luz, núcleo, rastro e retrato usam a mesma paleta sem alterar o
  v.frame(g,.016)
  assert.equal(mark.visible,false)
 })
+
+test('O guarda reage ao lado do impacto sem girar a direção do ataque',async()=>{
+ const View=await loadView(),v=new View({replaceChildren(){}}),g=new Game()
+ g.foes=[];g.spawn(0,0,6)
+ const f=g.foes[0],dir=f.dir
+ const turn=x=>{
+  g.p.x=x
+  g.wound(f,1,g.p,true)
+  v.frame(g,.016)
+  return v.foes[0].man.root.children[0].children[0].rotation.y
+ }
+ const left=turn(-2),right=turn(2)
+ assert.ok(left*right<0)
+ assert.equal(f.dir,dir)
+ assert.equal(f.hp,f.max-2)
+})
+
+test('Martelo III solta duas placas sem aumentar a reserva de partículas',async()=>{
+ const View=await loadView(),v=new View({replaceChildren(){}})
+ for(const reduced of [false,true]){
+  v.reset();v.reduced=reduced
+  const g=new Forge({save:{cp:14}},(id,val)=>{if(id==='fx')v.fx(val)})
+  const f=g.foes[0]
+  g.arsenal.hammer=3
+  g.p.s=f.s-1.4;g.p.action={type:'heavy',hammer:true,t:.48,impact:.48,len:.93}
+  v.frame(g,.016)
+  g.strike(g.p,'heavy',100)
+  assert.equal(f.armor,1)
+  const count=()=>v.particles.filter(p=>p.life>0&&p.debris==='armor').length
+  assert.equal(count(),reduced?0:8)
+  assert.equal(v.particles.length,120)
+  v.frame(g,.19);checkTransforms(v)
+  v.frame(g,1.1)
+  assert.equal(count(),0)
+ }
+})
+
+test('As asas se soltam na queda e a pose volta à base com movimento reduzido',async()=>{
+ const View=await loadView(),v=new View({replaceChildren(){}})
+ const g=new Archive({save:{cp:18}},(id,val)=>{if(id==='fx')v.fx(val)})
+ const wing=g.foes.find(f=>f.kind===6)
+ v.frame(g,.016)
+ g.wound(wing,999,g.p,true)
+ g.foes=g.foes.filter(f=>f.hp>0)
+ v.frame(g,.21);checkTransforms(v)
+ const slot=v.defeats.pool[0]
+ const parts=slot.root.children.filter(m=>m.userData.detach)
+ assert.equal(parts.length,2)
+ for(const part of parts)assert.ok(!part.matrix.equals(part.userData.base))
+ v.reduced=true
+ v.frame(g,.01);checkTransforms(v)
+ for(const part of parts)assert.ok(part.matrix.equals(part.userData.base))
+ v.frame(g,.4)
+ assert.equal(slot.root.parent,null)
+})

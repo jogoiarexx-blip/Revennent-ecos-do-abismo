@@ -811,6 +811,16 @@ function actor(scene,type){
   box(chest,metal,d*.237,.643,.018,.081,.34,.262).rotation.z=d*.19
   if(boss)cyl(chest,bronze,d*.56,.56,.137,.018,.106,.79,5).rotation.z=-d*.86
  }
+ // Peitoral e rebites incorporados à geometria compartilhada.
+ for(const side of [-1,1]){
+  for(let j=0;j<3;j++){
+   const x=side*(boss?.42:.29),h=.31-j*.115
+   const stud=bud(chest,j===1?bronze:light,x,h,boss?-.32:-.272,.039,.058,.049)
+   stud.rotation.z=side*.49
+   stud.userData.fullOnly=true
+  }
+  box(chest,boss?light:bronze,side*.146,.78,-.24,.25,.043,.064).rotation.z=side*.26
+ }
  bake(chest,'chest')
  for(let i of [-1,1])box(chest,angry,i*.073,.698,-.263,.106,.034,.025).rotation.z=i*.16
  let core=boss?ball(chest,fire,0,.17,-.476,.25,.25,.12,1):null
@@ -840,6 +850,10 @@ function actor(scene,type){
  bud(arm,0x9b3326,.14,-.55,-.615,.064,.115,.032)
  for(const k of [-1,1]){
   box(arm,bronze,.14,-.55+k*.624,-.46,.77,.068,.056)
+  for(const d of [-1,1]){
+   box(arm,light,.14+d*.23,-.55+k*.42,-.476,.24,.04,.038).rotation.z=-d*k*.74
+   bud(arm,light,.14+d*.32,-.55+k*.555,-.5,.039,.04,.031)
+  }
   box(arm,red,.14,-.55+k*.485,-.48,.172,.172,.067).rotation.z=PI/4
  }
  }else if(!boss){
@@ -883,6 +897,7 @@ function actor(scene,type){
  let w=sin(o.step)*o.run
  if(!boss)groundShadow(sh,root.rotation.y,shield?2.75:2.3,shield?1.68:1.34,o.air?o.y:0,root.userData.projectShadow)
  const sidestep=o.evadeTime?sin(PI*o.evadeTime/.23):0
+ const side=o.hitSide||1
  let stunned=o.mode==='stun',recoil=impact(o)*(shield?.68:1),sag=stunned?ease(o.t/.17):0
  let wind=o.mode==='warn'?ease((1-o.t/o.period)*1.7):0
  let cut=o.mode==='warn'?1-ease(o.t/.139):0
@@ -891,7 +906,7 @@ function actor(scene,type){
  let raise=ease(aim*1.47),slam=ease((aim-.79)/.21),sweep=o.type==='braço'
  body.position.y=(o.air?o.y:0)+abs(w)*.071+.015*sin(t*2.7+o.x)-.098*wind-.108*recover-.095*sag-.031*recoil-.16*sidestep
  chest.rotation.set(-.08*o.run+(.45*recoil-.23*sag)+.13*wind-.39*recover+.22*sidestep,
-    .119*w+.62*wind-1.25*cut-.56*recover+.36*recoil,.19*sag-.12*recoil+(o.evadeSide||0)*.24*sidestep)
+    .119*w+.62*wind-1.25*cut-.56*recover+.36*recoil*side,.19*sag-.12*recoil*side+(o.evadeSide||0)*.24*sidestep)
  if(!boss){
   // O guarda adianta o ombro no contato e retoma o apoio após o corte.
   const surge=cut+recover,plant=wind*(1-cut)
@@ -908,8 +923,8 @@ function actor(scene,type){
   body.position.y=-1.08+sin(t*1.45)*.21-(down?1.58:0)-.52*slam
   chest.rotation.x=down?-.55:o.state==='chain'?-.43:.21*raise-.57*slam
   chest.rotation.x+=.18*recoil
-  chest.rotation.y=(sweep?-.9*raise+1.85*slam:0)-.21*recoil
-  chest.rotation.z=.09*recoil
+  chest.rotation.y=(sweep?-.9*raise+1.85*slam:0)-.21*recoil*side
+  chest.rotation.z=.09*recoil*side
   core.material=down?glow:o.state==='wind'?angry:fire
   core.scale.setScalar(.251+.013*sin(t*(down?19:4)));core.scale.z=.121
  }
@@ -1269,6 +1284,9 @@ export class View {
  }
  if(this.reduced)num=Math.ceil(num*.5)
  const swirl=!this.reduced&&(kind==='echo'||kind==='rage'||kind==='ash')
+ const shattered=kind==='hit'&&other?.broken
+ const fallen=kind==='fall'&&other?.defeated
+ const shards=this.reduced?0:shattered?4*shattered:fallen?.phase?10:fallen?.elite?7:fallen&&[1,5,7].includes(fallen.kind)?4:0
  const directional=kind==='hit'&&other&&!other.giant
  const angle=directional?Math.atan2(x-other.x,other.s-s):0
  for(let j=0;j<num;j++){
@@ -1283,6 +1301,13 @@ export class View {
  v.m.position.set(x,y+(block?1.16:.73),-s)
  v.curl=swirl?(kind==='echo'?6:-4):0
  v.gravity=swirl?2.6:10
+ if(j<shards){
+  v.debris='armor';v.streak=false;v.rebound=true
+  v.m.material=chips[j%2+(fallen?.elite||fallen?.glass?2:0)]
+  v.m.position.y=y+(shattered?(other.prime?2.56:1.73):fallen.phase?3.1:1.26)
+  v.vy=1+r*.62;v.gravity=22;v.life=.82+r*.044
+  continue
+ }
  if(swirl){
   v.vx*=.72;v.vz*=.72;v.vy=1.2+v.vy*.55
   v.m.position.y=y+.18;v.life+=.12
@@ -1834,7 +1859,7 @@ function jackal(scene){
   let poised=f.mode==='warn',leap=f.mode==='leap'
   const load=poised?ease(1-f.t/f.period):0
   torso.position.y=f.y+(poised?-.27*load:f.mode==='stun'?-.29:.038*sin(t*6))
-  torso.rotation.z=.22*flinch(f)
+  torso.rotation.z=.22*flinch(f)*(f.hitSide||1)
   torso.rotation.x=(leap?-.39*cos(f.t*PI/.39):-.15*load)+.28*flinch(f)
   torso.children[0].material=f.flash>.065?bright:normalMat
   paws.forEach((m,i)=>m.rotation.x=leap?(i%2?-1:1):load?(i%2?.43:-.43)*load:sin(f.step*1.7)*f.run*(i===0||i===3?.69:-.69))
@@ -1868,7 +1893,7 @@ function choir(scene){
   const chant=f.mode==='warn'?ease(1-f.t/f.period):0
   const release=f.mode==='recover'?ease((f.t-.81)/.35):0
   body.rotation.x=.27*flinch(f)+.14*chant-.25*release
-  body.rotation.z=.14*flinch(f)
+  body.rotation.z=.14*flinch(f)*(f.hitSide||1)
   body.position.y=(f.air?f.y:0)+.24*chant+.112*sin(t*3+f.ix)+(f.mode==='stun'?-.21:.15)
   body.children[0].material=f.flash>.065?bright:f.elite?eliteCoats[f.kind]:normalMat
   let q=f.mode==='warn'?1-f.t/f.period:0
@@ -1920,7 +1945,8 @@ function matriarch(scene){
    box(mask,bronze,d*.236,-.22,.164,.056,.38,.072).rotation.z=-d*.35
   }
   ball(mask,dark,0,-.29,.21,.104,.18,.058)
-  batch(mask);masks.push(mask)
+  box(mask,light,0,.275,.216,.159,.159,.055).rotation.z=PI/4
+  batch(mask).userData.detach=Math.sign(j);masks.push(mask)
  }
  const thorns=Array.from({length:15},(_,i)=>{
   const part=group(scene)
@@ -1964,6 +1990,7 @@ function matriarch(scene){
   const strike=ease((k-.79)/.21),shock=impact(b)
   let behind=p.s>146&&abs(p.x)<5
   trunk.rotation.x=(b.open?.39:0)+.034*sin(1.57*t)-.21*k+.31*strike-.12*shock
+  trunk.rotation.z=.085*shock*(b.hitSide||1)
   trunk.scale.y=behind?.34:b.open?.75:1
   trunk.children[0].material=b.flash>.051?hot:normalMat
   arms.forEach((m,i)=>{m.rotation.z=(i?1:-1)*(.13*sin(t*1.74)+k*.61-.84*strike+.18*shock-(b.open?.52:0));m.rotation.y=(i?1:-1)*k*.78})
@@ -2143,10 +2170,15 @@ function furnaceActor(root,beetle,boss){
   cyl(body,bronze,0,1.12,0,.6,.68,.18)
   ball(body,boss?0xffc58b:0x895d43,0,2.47,-.15,.37,.5,.394,1)
   if(!boss)for(let j=-2;j<=2;j++)box(body,dark,j*.117,2.45,-.48,.057,.415,.1)
+  for(const d of [-1,1])for(let j=0;j<3;j++){
+   box(body,j===1?light:iron,d*.59,1.97-.21*j,-.52,.46,.116,.176).rotation.z=d*.49
+   bud(body,light,d*.59,1.97-.21*j,-.62,.056,.067,.042)
+  }
   tor(body,light,0,1.759,-.68,.437,.155)
   batch(body)
   for(let j=0;j<3;j++){
    let m=box(body,bronze,0,1.52+j*.24,-.982,.853,.135,.093)
+   m.userData.detach=j%2?1:-1
    plates.push(m)
   }
  }
@@ -2173,7 +2205,7 @@ function furnaceActor(root,beetle,boss){
   body.position.y=(f.air?f.y:0)+.061*sin(t*4)+.085*abs(sin(f.step))*f.run+(beetle?1.85*sin(u*PI):0)
   const shock=impact(f)
   body.rotation.x=f.mode==='stun'?-.26*ease(f.t/.13)+.43*shock:wind?.19*sin(q*PI):0
-  body.rotation.z=shock*(boss?.061:.135)
+  body.rotation.z=shock*(boss?.061:.135)*(f.hitSide||1)
   body.children[0].material=f.flash>0?hot:normalMat
   if(beetle){
    body.rotation.x+=.45*sin(2*PI*u)

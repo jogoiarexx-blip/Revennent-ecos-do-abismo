@@ -195,7 +195,7 @@ export function createArchive(view,kit){
     blade.rotation.z=-d*(1.07+.11*j);blade.rotation.x=-.24
    }
    rod(fin,light,new V(0,.06,-.32),new V(1.41*d,.78,-.63),.056)
-   batch(fin);fins.push(fin)
+   batch(fin).userData.detach=d;fins.push(fin)
   }
   batch(body).userData.coat=normalMat;ball(body,fire,0,.16,-.783,.173,.044,.047)
   flare(body,0,.17,-.78,.86)
@@ -208,7 +208,7 @@ export function createArchive(view,kit){
    body.children[0].material=f.flash>0?hot:normalMat
    const charge=f.mode==='warn'?ease(1-f.t/f.period):0,dive=f.mode==='dive'?ease(f.t/.32):0
    g.rotation.x=.34*charge-.52*dive+.4*recoil(f)
-   g.rotation.z=.31*recoil(f)
+   g.rotation.z=.31*recoil(f)*(f.hitSide||1)
    const flap=f.mode==='stun'?-.78:dive?.92:.55*sin(t*9)*(1-charge)+.9*charge
    for(let i=0;i<2;i++){
     const side=i?1:-1
@@ -295,6 +295,9 @@ function makeSerpent(root,kit){
   tor(skull,bronze,.75*k,1.66,.46,.43,.2).rotation.y=.61*k
  }
  for(let j=0;j<3;j++)box(skull,light,0,.91+j*.345,-1.3+j*.21,.59-j*.086,.58-j*.086,.25).rotation.z=PI/4
+ for(const d of [-1,1])for(let j=0;j<3;j++){
+  box(skull,j===1?light:silver,d*(.49+.19*j),1.1+.17*j,-1.36+j*.22,.41,.09,.21).rotation.z=d*.62
+ }
  const skin=batch(skull);batch(jaw)
  const eyes=[]
  for(let d of [-1,1]){
@@ -362,7 +365,7 @@ function makeSerpent(root,kit){
   head.position.set(x,y-fall*6+.26*shock,-s)
   head.rotation.y=-lastDir
   head.rotation.x=(open?-.14:.078*sin(t*2))+.34*q-.52*jump+.27*shock-.51*fall
-  head.rotation.z=.18*shock+.8*fall
+  head.rotation.z=.18*shock*(b?.hitSide||1)+.8*fall
   jaw.rotation.x=-.09-(wind?.82*ease(q*2)*(1-jump):open?.38:.12)-.25*shock-.41*sin(sink*PI)
   gem.material=g.slow?bright:open?glow:fire
   for(let m of eyes)m.material=cone.visible?hot:glow

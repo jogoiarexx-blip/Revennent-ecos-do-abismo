@@ -114,6 +114,7 @@ export class Forge extends Game{
   }
  }
  wound(f,dmg,src,bypass=false,stun=.34){
+  const plates=f.armor||0
   if(f.kind===5&&f.armor){
    if(this.impact){
     f.armor=max(0,f.armor-(this.arsenal.hammer===3?2:1))
@@ -126,7 +127,7 @@ export class Forge extends Game{
    if(this.impact&&!f.open&&f.phase<3&&(f.stagger+=this.arsenal.hammer===3?2:1)>=4)this.expose(f)
    dmg*=f.open||f.phase===3?1.45:.28
   }
-  super.wound(f,dmg,src,bypass,stun)
+  super.wound(f,dmg,src,bypass,stun,plates-(f.armor||0))
  }
  drop(f){
   if(f.smith){this.reward('smith',200,null,f);return}

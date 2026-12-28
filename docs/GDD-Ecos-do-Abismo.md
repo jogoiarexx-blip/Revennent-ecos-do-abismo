@@ -780,7 +780,7 @@ Estado nesta versão: direção visual escrita concluída; concept art ilustrada
 
 ### Estado e evidência exigida
 
-**Estado em 0.9.27** — Campanha implementada em formato compacto e coberta por testes de simulação. A validação humana e a medição no hardware de referência permanecem pendentes. Os critérios abaixo são metas de aprovação.
+**Estado em 0.9.28** — Campanha implementada em formato compacto e coberta por testes de simulação. A validação humana e a medição no hardware de referência permanecem pendentes. Os critérios abaixo são metas de aprovação.
 
 O protótipo de CP03 terá 15–20 minutos, o trecho inicial do porto, dois inimigos, Elos, Elo de Atração, Retorno do Eco, um puzzle, uma arena de stress separada e Vigia simplificado. A validação do chefe completo de três fases ocorrerá antes de CP05. A arena de stress é ferramenta de teste e não aumenta a contagem de arenas da campanha.
 
@@ -909,3 +909,7 @@ Com uma runa em cada arma, uma carga direta do elemento oposto ou um segundo gol
 ## 0.9.27 — Apresentação das armas
 
 Os perfis de cor das runas são compartilhados pelo retrato e pela campanha. A projeção do Eco preserva sua cor espectral. Os relevos fazem parte das malhas das armas. A gravação ativa do Martelo usa uma malha compartilhada entre retrato e combate. Os rastros reutilizam as faixas existentes de 16 segmentos. A postura usa o tempo de preparação, contato e recuperação da ação, preservando a simulação do combate e o instante de dano.
+
+## 0.9.28 — Armaduras e reações de combate
+
+O lado do acerto é calculado no instante de dano, sem alterar a mira nem os avisos de ataque. Os adornos são incorporados às malhas na montagem. A ruptura de placas e algumas derrotas convertem parte das faíscas em estilhaços dentro do limite de 120 partículas. A queda reutiliza até quatro poses e as geometrias já carregadas. As peças destacáveis partem da matriz local capturada no último quadro do personagem vivo. A redução de movimento conserva a pose original dessas peças.
