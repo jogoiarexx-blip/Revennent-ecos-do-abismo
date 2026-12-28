@@ -1,10 +1,16 @@
 # Revennent • Ecos do Abismo
 
-Jogo de ação 3D em Three.js. A versão 0.9.33 inclui o Porto de Namar, os Jardins Funerários, as Forjas do Abismo, o Arquivo Inferior, a Fortaleza do Abismo e o Coração do Abismo. Iram pode gravar dois segundos de movimento e um golpe para projetar um Eco, ativar mecanismos e atacar junto com ele.
+Jogo de ação 3D em Three.js. A versão 0.9.34 inclui o Porto de Namar, os Jardins Funerários, as Forjas do Abismo, o Arquivo Inferior, a Fortaleza do Abismo e o Coração do Abismo. Iram pode gravar dois segundos de movimento e um golpe para projetar um Eco, ativar mecanismos e atacar junto com ele.
 
 [Leia o GDD completo, versão 1.2](docs/GDD-Ecos-do-Abismo.md). O documento descreve a campanha planejada. O protótipo condensa os seis capítulos em percursos curtos. Os tempos de campanha do GDD são metas de produção.
 
 [Jogar no GitHub Pages](https://jogoiarexx-blip.github.io/Revennent-ecos-do-abismo/)
+
+## 0.9.34 — Movimento de Iram
+
+Iram articula as botas ao correr, ajusta os braços na subida e na descida do salto e flexiona os joelhos ao pousar. As botas ganharam biqueiras e as caneleiras receberam detalhes em bronze. A flexão do pouso não atrasa o próximo comando.
+
+As correntes se curvam na recuperação e ficam tensas no impacto. Os Elos voltam à posição de repouso ao fim do golpe. O Eco interpola as viradas pelo caminho mais curto entre as poses gravadas.
 
 ## 0.9.33 — Absorção de Ecos e trilhas de habilidades
 

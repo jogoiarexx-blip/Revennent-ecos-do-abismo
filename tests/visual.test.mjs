@@ -1307,3 +1307,44 @@ test('Forja • o destaque da arma termina sem acumular escala ou recriar o retr
  v.reduced=true;v.forgePulse('elos',1200)
  assert.equal(v.forged,null)
 })
+
+test('Iram • as botas articuladas apoiam no piso durante a corrida',async()=>{
+ const {Vector3}=await import('../vendor/three/three.module.js')
+ const View=await loadView(),v=new View({replaceChildren(){}}),g=new Game()
+ const point=new Vector3(),feet=[1,-1].map(i=>v.player.root.getObjectByName('ankle'+i))
+ let contacts=0
+ for(let frame=0;frame<38;frame++){
+  g.hero(1/60,{s:1})
+  v.player.show(g.p,frame/60)
+  v.player.root.updateMatrixWorld()
+  let bottom=Infinity
+  for(const foot of feet){
+   const mesh=foot.children[0],pos=mesh.geometry.attributes.position
+   for(let k=0;k<pos.count;k++)bottom=Math.min(bottom,point.fromBufferAttribute(pos,k).applyMatrix4(mesh.matrixWorld).y)
+  }
+  assert.ok(bottom>=0&&bottom<.08)
+  if(bottom<.012)contacts++
+ }
+ assert.ok(contacts>5)
+})
+
+test('Elos • a corrente tensiona no impacto e recupera a curva na mesma malha',async()=>{
+ const View=await loadView(),v=new View({replaceChildren(){}}),g=new Game()
+ const cord=v.player.root.getObjectByName('chain1')
+ const attr=cord.geometry.attributes.position
+ const center=row=>(attr.getY(row*5)+attr.getY(row*5+2))/2
+ const sag=()=>.5*(center(0)+center(6))-center(3)
+ const a=g.p.action={type:'light',impact:.13,len:.38,t:.13}
+ v.player.show(g.p,0)
+ assert.ok(Math.abs(sag())<1e-5)
+ assert.ok(Math.abs(center(0)-v.player.tips[1].position.y)<1e-5)
+ a.t=.29
+ v.player.show(g.p,0)
+ assert.ok(sag()>.05)
+ assert.equal(cord.geometry.attributes.position,attr)
+ a.t=a.len
+ v.player.show(g.p,0)
+ assert.equal(v.player.tips[1].rotation.x,0)
+ v.player.show(g.p,0,true)
+ assert.ok(Math.abs(sag())<1e-5)
+})

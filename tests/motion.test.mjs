@@ -73,3 +73,26 @@ test('O contrapeso da passada troca de lado e retorna à postura neutra',async()
   assert.equal(pose(impact,2).cover,0)
  }
 })
+
+test('Pouso • a flexão acompanha a queda sem bloquear outro salto',async()=>{
+ const {landingPose}=await import('../js/game/motion.js')
+ const g=new Game(),dt=1/60
+ g.hero(dt,{press:{jump:true}})
+ for(let i=0;i<60&&g.p.y>0;i++)g.hero(dt,{})
+ assert.equal(g.p.landing,.18)
+ assert.equal(landingPose(.18),0)
+ for(let i=0;i<3;i++)g.hero(dt,{})
+ assert.ok(landingPose(g.p.landing)>.94)
+ g.hero(dt,{press:{jump:true}})
+ assert.ok(g.p.y>0)
+ assert.equal(g.p.landing,0)
+})
+
+test('Eco • cruza o limite angular pelo arco curto e reproduz a descida',()=>{
+ const g=new Game(),a={...g.p,dir:3.1,vy:-4},b={...a,dir:-3.1,vy:-6}
+ g.e={ghost:{},frames:[a,b],play:0,cd:0}
+ g.stepEcho(.025)
+ assert.ok(Math.abs(g.e.ghost.dir-Math.PI)<1e-8)
+ assert.equal(g.e.ghost.vy,-5)
+ assert.equal(a.dir,3.1)
+})

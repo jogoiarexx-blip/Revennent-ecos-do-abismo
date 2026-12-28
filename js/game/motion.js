@@ -90,6 +90,13 @@ export function stride(p,dx,ds,dt){
  if(p.run&&p.y===0)p.step+=distance*11/5.8
 }
 
+// A flexão no pouso é apenas visual. Não prende comandos, inclusive um novo salto.
+export function landingPose(remaining){
+ if(!remaining||remaining<=0)return 0
+ const age=.18-remaining
+ return ease(age/.054)*(1-ease((age-.054)/.126))
+}
+
 export function rollPose(p){
  if(!p.dodge)return {dir:p.dir,turn:0,tuck:0,settle:0}
  const u=unit(1-p.dodge/.55)

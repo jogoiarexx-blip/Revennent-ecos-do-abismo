@@ -49,7 +49,7 @@ export class Game{
  this.runStats=null
  this.dented=new Set()
  this.cracked=false;this.lastDrop=null;this.stage=c;this.cp=c;this.done='';this.foes=[];this.loot=[];this.boss=null;this.fx=[];this.counter=c>=3;this.opened=c>=3;this.ready=false
- this.p={...base(0,cuts[c]),gear:this.arsenal,hp:this.hpmax,mana:100,fury:0,rage:0,ash:0,vy:0,guard:false,block:-1,dodge:0,inv:0,stun:0,action:null,chain:0,chainTime:0,pull:0,n:0,combo:0}
+ this.p={...base(0,cuts[c]),landing:0,gear:this.arsenal,hp:this.hpmax,mana:100,fury:0,rage:0,ash:0,vy:0,guard:false,block:-1,dodge:0,inv:0,stun:0,action:null,chain:0,chainTime:0,pull:0,n:0,combo:0}
  this.e={cd:0};this.queue={};this.hintTimer=0;this.cross=0;this.enter(c,false)
  }
  get hpmax(){return 100+(this.arsenal.bonusLife||0)+(this.seal?10:0)+(this.gift==='vida'?25:0)}
@@ -279,7 +279,7 @@ export class Game{
  stepEcho(dt){
  let e=this.e,p=this.p;e.cd=max(0,e.cd-dt)
  if(e.rec){
- if(e.frames.length<40&&e.frames.length<=e.age*20+.0001)e.frames.push({x:p.x,s:p.s,y:p.y,dir:p.dir,step:p.step,run:p.run,gait:p.gait,side:p.side,forward:p.forward,
+ if(e.frames.length<40&&e.frames.length<=e.age*20+.0001)e.frames.push({x:p.x,s:p.s,y:p.y,dir:p.dir,step:p.step,run:p.run,vy:p.vy,landing:p.landing||0,gait:p.gait,side:p.side,forward:p.forward,
    action:p.action?.record&&(!e.attack||e.attack.ref===p.action)?{...p.action}:null,
    hammer:p.hammer,chain:p.chain,guard:p.guard,dodge:p.dodge,roll:p.roll,pull:p.pull})
  e.age+=dt
@@ -288,11 +288,16 @@ export class Game{
  e.play+=dt;let v=e.play*20,i=min(Math.floor(v),e.frames.length-1),a=e.frames[i],b=e.frames[min(i+1,e.frames.length-1)]
  Object.assign(e.ghost,a)
  for(let k of ['x','s','y','step','gait','side','forward','pull'])e.ghost[k]+=(b[k]-a[k])*(v-i)
+ // O Eco cruza a direção ±π pelo arco curto, sem alterar a mira gravada do ataque.
+ const delta=b.dir-a.dir
+ e.ghost.dir=a.dir+atan2(sin(delta),cos(delta))*(v-i)
+ e.ghost.vy=(a.vy||0)+((b.vy||0)-(a.vy||0))*(v-i)
+ if(a.landing>0)e.ghost.landing+=((b.landing||0)-a.landing)*(v-i)
  // Não antecipa a esquiva entre a última amostra parada e o início do giro.
  if(a.dodge>0)e.ghost.dodge+=(b.dodge-a.dodge)*(v-i)
  if(a.action&&b.action)e.ghost.action={...a.action,t:a.action.t+(b.action.t-a.action.t)*(v-i)}
  if(e.play>2){
-  e.ghost.action=null;e.ghost.gait=e.ghost.dodge=e.ghost.run=e.ghost.pull=0;e.ghost.guard=false
+  e.ghost.action=null;e.ghost.landing=e.ghost.gait=e.ghost.dodge=e.ghost.run=e.ghost.pull=0;e.ghost.guard=false
  }
  if(e.attack&&e.play>=e.attack.time&&!e.fired){
  e.fired=true;Object.assign(e.ghost,e.attack.pos);e.ghost.action={...e.attack.ref,t:e.attack.ref.impact,hit:true};this.strike(e.ghost,e.attack.type,e.attack.damage*this.arsenal.echo,true)
@@ -445,7 +450,10 @@ export class Game{
  if(counter){p.dodge=p.chainTime=0}
  let movable=!p.stun&&!p.dodge
  if(!counter&&m.jump&&p.y<=0&&movable&&!p.action?.charge){p.vy=8.4;this.emit('sound','jump')}
- p.vy-=dt*20;p.y=max(0,p.y+p.vy*dt);if(p.y===0)p.vy=0
+ const airborne=p.y>0
+ p.vy-=dt*20;p.y=max(0,p.y+p.vy*dt)
+ p.landing=p.y>0||p.dodge?0:airborne&&p.vy< -3?.18:max(0,(p.landing||0)-dt)
+ if(p.y===0)p.vy=0
  p.guard=!!defending&&movable&&(!p.action||p.action.t>p.action.impact+.04)
  p.block=p.guard?p.block+dt:0
  if(p.guard){p.action=null;if(this.queue.buffered)this.queue={}}

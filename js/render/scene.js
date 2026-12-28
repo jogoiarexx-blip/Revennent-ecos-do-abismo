@@ -15,7 +15,7 @@ import {resizeSurface} from './resolution.js'
 import {createArchive} from './archive-view.js'
 import {caches,pad} from '../game/arsenal.js'
 import * as F from '../game/forge.js'
-import {finishFocus,swing,bodyPose,combatStance,ease,unit,rollPose,flinch} from '../game/motion.js'
+import {finishFocus,swing,bodyPose,combatStance,ease,unit,rollPose,landingPose,flinch} from '../game/motion.js'
 import {span,isSide,plate,lens,relic,lamps,pyres,crypt,memory,map} from '../game/garden.js'
 import {Compat} from './compat.js'
 import * as T from '../../vendor/three/three.module.js'
@@ -423,6 +423,37 @@ function drawTrail(wake,edge,a,chain,side,y,hand,strength,tier){
  }
  wake.attr.needsUpdate=edge.attr.needsUpdate=true
 }
+// Uma malha por corrente. Os seis trechos compartilham os anéis das extremidades.
+function chainMesh(root,side){
+ const geo=new T.CylinderGeometry(1,1,1,4,6,true)
+ const pos=geo.attributes.position.setUsage(T.DynamicDrawUsage)
+ const cord=mesh(root,geo,glow.clone(),0,0,0)
+ cord.name='chain'+side
+ cord.frustumCulled=false
+ const xAxis=new V(),zAxis=new V(),dir=new V(),rotation=new T.Quaternion()
+ function bend(hand,end,power,width,reduced){
+  dir.subVectors(end,hand)
+  const length=dir.length()
+  rotation.setFromUnitVectors(up,dir.normalize())
+  xAxis.set(width,0,0).applyQuaternion(rotation)
+  zAxis.set(0,0,width).applyQuaternion(rotation)
+  const slack=reduced?0:min(.32,.19*length)*(1-power)
+  for(let row=0;row<=6;row++){
+   const u=1-row/6,arc=4*u*(1-u)*slack
+   const x=hand.x+(end.x-hand.x)*u+side*arc*.58
+   const y=hand.y+(end.y-hand.y)*u-arc
+   const z=hand.z+(end.z-hand.z)*u
+   const n=row*5
+   pos.setXYZ(n,x+zAxis.x,y+zAxis.y,z+zAxis.z)
+   pos.setXYZ(n+1,x+xAxis.x,y+xAxis.y,z+xAxis.z)
+   pos.setXYZ(n+2,x-zAxis.x,y-zAxis.y,z-zAxis.z)
+   pos.setXYZ(n+3,x-xAxis.x,y-xAxis.y,z-xAxis.z)
+   pos.copyAt(n+4,pos,n)
+  }
+  pos.needsUpdate=true
+ }
+ return {cord,bend}
+}
 function resonance(root,arm,i,bake,ghost,tips){
  const chroma=ghost?0x6bffff:0x36e6e7
  const anchor=group(arm,0,-.43,-.042),head=group(root)
@@ -452,24 +483,26 @@ function resonance(root,arm,i,bake,ghost,tips){
   bake(tooth,'fin'+level);teeth.push(tooth)
  }
  const jewel=bud(head,glow.clone(),0,0,0,.134,.153,.14)
- const cord=cyl(root,glow,0,0,0,.025,.025,1,5),spark=flare(head,0,0,0,.79,chroma)
+ const {cord,bend}=chainMesh(root,i),spark=flare(head,0,0,0,.79,chroma)
  // A textura é compartilhada. Só a cor muda em cada arma.
  spark.material=spark.material.clone()
- cord.material=cord.material.clone()
  const wake=ribbon(root,chroma,.48),edge=ribbon(root,0xfff3cc,.97)
- const hand=new V(),end=new V(),line=new V()
+ const hand=new V(),end=new V()
  return (o,y,t,reduced)=>{
   head.visible=cord.visible=!o.action?.hammer
   if(!head.visible){wake.strip.visible=edge.strip.visible=false;return}
   for(let j=0;j<3;j++)teeth[j].visible=(o.gear?.elos||1)>=2+j
   let a=o.action,q=a?swing(a,o.chain,i):null
   root.worldToLocal(anchor.getWorldPosition(hand))
-  end.copy(hand);end.y-=.16;end.z-=.11
+  const sway=reduced?0:(o.gait||0)*sin((o.step||0)-.56)
+  end.copy(hand);end.y-=.16;end.z-=.11+i*.084*sway
+  end.x+=i*.035*abs(sway)
   if(q?.power>0){
    end.x+=(q.x-end.x)*q.power;end.y+=(y+q.y-end.y)*q.power
    end.z+=(q.z-end.z)*q.power
   }
-  head.position.copy(end);head.rotation.set(q?q.sweep*PI:0,i*.46+(q?q.sweep*1.4:0),i*.42)
+  const power=q?.power||0,spin=power*(q?.sweep||0)
+  head.position.copy(end);head.rotation.set(spin*PI,i*.46+spin*1.4,i*.42+.18*sway*(1-power))
   const charged=!ghost&&(a?.infused||a?.follow),flame=charged&&a.move==='vortex'
   const tone=weaponTone(o.gear,flame,ghost)
   const surge=weaponSurge(a,tone,t,reduced)
@@ -479,11 +512,9 @@ function resonance(root,arm,i,bake,ghost,tips){
   cord.material.color.setHex(tone.core)
   if(tone.tier===2&&!reduced)head.rotation.z+=i*.16*sin(t*4)
   head.scale.setScalar(1+rank*.07)
-  cord.scale.x=cord.scale.z=.025*(1+rank*.13+(charged?.7:0))
+  bend(hand,end,power,.025*(1+rank*.13+(charged?.7:0)),reduced)
   spark.material.color.setHex(tone.tier?tone.core:flame?0xff8c43:charged?0x90dbff:tone.core)
   spark.scale.setScalar(.59+surge+(a?.charge||0)*.77+(q?.power||0)*.78+(ghost?0:.08*((o.gear?.elos||1)-1)))
-  cord.position.copy(hand).lerp(end,.5);line.subVectors(end,hand)
-  cord.scale.y=line.length();cord.quaternion.setFromUnitVectors(up,line.normalize())
   wake.strip.visible=edge.strip.visible=false
   const strength=!reduced&&q?.power?trailStrength(a,q.power,q.heavy):0
   if(strength>0){
@@ -612,9 +643,18 @@ function iram(root,body,chest,bake,ghost){
   cyl(knee,0x402b26,0,-.246,0,.117,.084,.44,9)
   box(knee,iron,0,-.199,-.082,.129,.292,.056)
   for(let h of [-.115,-.361])cyl(knee,bronze,0,h,0,.13,.111,.048,9)
-  ball(knee,leather,0,-.437,-.067,.129,.122,.209,1)
-  box(knee,0x211f1c,0,-.494,-.067,.21,.063,.361)
-  armor(knee,'shin');legs.push({thigh,knee})
+  for(const k of [-1,1]){
+   box(knee,light,k*.051,-.17,-.114,.018,.126,.018).rotation.z=k*.41
+   bud(knee,bronze,k*.094,-.31,-.068,.029)
+  }
+  armor(knee,'shin')
+  const ankle=group(knee,0,-.437,0)
+  ankle.name='ankle'+i
+  ball(ankle,leather,0,.007,-.067,.129,.096,.209,1)
+  box(ankle,0x211f1c,0,-.057,-.067,.21,.063,.361)
+  box(ankle,iron,0,-.012,-.206,.207,.078,.106).rotation.x=.15
+  box(ankle,bronze,0,.027,-.174,.212,.023,.031)
+  armor(ankle,'boot');legs.push({thigh,knee,ankle})
   let arm=group(chest,i*.374,.36,0),metal=i===-1?0x99693c:steel
   ball(arm,i===-1?metal:navy,.03*i,0,0,.191,.18,.215,1)
   if(i===-1){
@@ -649,6 +689,7 @@ function iram(root,body,chest,bake,ghost){
  }
  const dress=wardrobe(chest,arms,bake,{group,box,bud,cyl,tor,light,bronze,iron})
  const maul=makeMaul(chest,bake,arms,ghost)
+ const legMatrix=new T.Matrix4()
  let sh=shadow(root,0,0,2.2,1.38);sh.visible=!ghost
  if(!ghost)sh.material=shadowMat.clone()
  return {root,tips,maul:chest.getObjectByName('maul'),show(o,t,reduced=false){
@@ -656,6 +697,8 @@ function iram(root,body,chest,bake,ghost){
   const y=o.y||0,a=o.action,guard=o.guard
   const {turn,tuck,settle,dir}=rollPose(o)
   const run=o.gait??o.run??0,step=o.step||0,jump=unit(y*2)
+  const land=reduced?0:landingPose(o.landing)
+  const air=jump*clamp((o.vy||0)/7,-1,1)
   const wave=sin(step),strideWave=wave*run,w=strideWave*(o.forward??1),side=strideWave*(o.side||0)
   let recoil=o.stun?sin(o.stun/.23*PI):0,pose=bodyPose(a,o.chain),{drive,lift,brace}=pose
   root.position.set(o.x,0,-o.s);root.rotation.y=-dir
@@ -669,6 +712,11 @@ function iram(root,body,chest,bake,ghost){
   body.rotation.y=a?.move==='sweep'||a?.move==='vortex'?tau*ease(a.t/a.len):0
   body.position.set(.037*strideWave,y+.98*(1-cos(turn))-.36*tuck-.085*settle-.045*brace+.052*strideWave*wave-.106*run-.108*drive-(guard?.087:0)+.014*sin(t*3),-.98*sin(turn)-.31*drive)
   chest.rotation.set(-.136*run-.17*settle-(guard?.24:0)-tuck*.85+.29*recoil+pose.bend+.019*cos(t*2.67),pose.twist+w*.206,.052*w-.105*side+recoil*.23,'YXZ')
+  body.position.y-=.058*land
+  chest.rotation.x+=.102*air-.136*land
+  const rollSide=reduced?0:tuck*sin((o.roll??o.dir)-o.dir)
+  chest.rotation.z+=.18*rollSide
+  body.position.x+=.09*rollSide
   const stance=a?combatStance(a,o.chain):null
   if(stance){
    body.position.x+=stance.shift
@@ -686,21 +734,39 @@ function iram(root,body,chest,bake,ghost){
    const jump=ease(a.t/(a.impact*.58))*(1-ease((a.t-a.impact*.58)/(a.impact*.44)))
    body.position.y+=.98*jump
   }
+  let sole=Infinity
+  const support=(1-jump)*(1-ease(tuck*3))
   const lag=a?sin(PI*unit(a.t/a.len))*sin(PI*(a.t-a.impact)/a.len):0
   for(let j=0;j<2;j++){
-   let i=j?1:-1,{arm,elbow}=arms[j],{thigh,knee}=legs[j],q=a?swing(a,o.chain,i):null
+   let i=j?1:-1,{arm,elbow}=arms[j],{thigh,knee,ankle}=legs[j],q=a?swing(a,o.chain,i):null
    let power=q?.power||0
    let flex=run*(.41+.8*max(0,-cos(step)*i))+.87*jump+1.67*tuck+.48*settle+.21*brace+.51*drive+(guard?.58:.11)
-   thigh.rotation.set(.48*flex+i*(w*.75+.56*jump+.34*drive+.13),0,i*(.094+.44*side+.17*drive+(guard?.17:0)))
+   thigh.rotation.set(.48*flex+i*(w*.61+.56*jump+.34*drive+.13*(1-run)),0,i*(.094+.44*side+.17*drive+(guard?.17:0)))
    if(stance){
     flex+=stance.crouch*4*(1-jump)
     thigh.rotation.x+=(i*stance.lead+stance.crouch*2)*(1-jump)
     thigh.rotation.y=i*.13*brace+stance.hip
     thigh.rotation.z+=i*.12*stance.cover
    }
+   // A bota gira sobre o tornozelo. No apoio, compensa a inclinação da canela.
+   const push=run*max(0,-i*cos(step))*(1-jump)
+   flex+=.55*land+.2*air
+   thigh.rotation.x+=.275*land+.1*air+i*.16*air
    knee.rotation.x=-flex
+   const level=clamp(flex-thigh.rotation.x,-.6,.85)
+   ankle.rotation.x=level*(1-.76*tuck)*(1-.67*jump)-.38*push-.24*jump
+   ankle.rotation.z=-thigh.rotation.z*(1-jump)*.57
    arm.rotation.set(-.16-i*w*.59+.78*jump+.46*tuck+.33*settle,0,i*(.21+.045*sin(2*t)+.34*jump))
-   elbow.rotation.x=.48+.62*run+1.15*tuck
+   if(support>0){
+    // Extremo inferior da sola na pose local, sem percorrer vértices por quadro.
+    thigh.updateMatrix();knee.updateMatrix();ankle.updateMatrix()
+    const m=legMatrix.multiplyMatrices(thigh.matrix,knee.matrix).multiply(ankle.matrix).elements
+    const base=m[13]-.057*m[5]-.067*m[9]
+    sole=min(sole,base-.105*abs(m[1])-.0315*abs(m[5])-.1805*abs(m[9]))
+   }
+   arm.rotation.x+=i*(.18*air+.24*rollSide)-.21*land
+   arm.rotation.z-=i*.27*tuck
+   elbow.rotation.x=.48+.62*run+1.15*tuck+.22*land
    if(guard){
     const block=o.block>=0?1-ease(o.block/.18):0
     arm.rotation.set(.73+.14*block,i*.54,-i*.22);elbow.rotation.x=1.46+.18*block
@@ -727,6 +793,13 @@ function iram(root,body,chest,bake,ghost){
    tails[j].position.y=o.gear?.armor?-.039:.446
    tails[j].rotation.set(-.23-.89*run-.6*drive-.45*tuck+.14*settle+.14*sin(6*t+i)-.24*lag,
     -.16*side+.19*lag,i*.19+sin(t*4+i*.7)*.13-.28*pose.twist-.26*lag)
+  }
+  if(support>0){
+   const gap=sole+body.position.y-y
+   const flight=.068*strideWave*strideWave
+   body.position.y+=support*max(0,.008-gap)
+   const planted=a?1-ease(a.t/.1)*ease((a.len-a.t)/.16):1
+   if(!guard&&!o.dodge)body.position.y-=support*planted*max(0,gap-flight-.008)
   }
   for(let part of parts)part.material=!ghost&&o.flash>.21?hot:part.userData.finish
   maul(o,a,chest,w,t,reduced)
