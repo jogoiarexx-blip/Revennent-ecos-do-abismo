@@ -214,9 +214,14 @@ export class Garden extends Game{
   }else{
    if(packBusy(this))return
    let cycle=phase===1?['lança','semeadura']:phase===2?['chamado','lança','abraço','semeadura']:['abraço','lança','semeadura']
+   const previous=b.type
    b.type=cycle[b.n++%cycle.length]
    if(b.type==='chamado'&&this.foes.filter(f=>f.kind===2&&f.hp>0).length>=2)b.type=cycle[b.n++%cycle.length]
    if(b.type==='lança'&&dist(b,p)>=19)b.type='semeadura'
+   if(!this.easy&&phase>1&&previous==='semeadura'&&b.type==='semeadura'){
+    b.type='abraço'
+    if(cycle[b.n%cycle.length]==='abraço')b.n++
+   }
    b.state='wind';b.t=b.period={lança:1,semeadura:1.4,abraço:1.5,chamado:2}[b.type]
    b.aim=pos(p.x,p.s);b.dir=angle(b,p)
    if(b.type==='semeadura')b.shots=salvo(this,b.aim,-1)

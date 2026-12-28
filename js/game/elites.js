@@ -21,11 +21,12 @@ export function beginAttack(f,move,period){
   f.restTurn=!!move
  }
 }
+export const shotSpeed=9,shotRadius=.83
 export function volley(g,f){
  const spread=f.specialMove?.spread
  for(let i=spread?-1:0;i<=(spread?1:0);i++){
   const dir=f.dir+i*(spread||0)
-  g.shots.push({x:f.x,s:f.s,y:1.2,vx:Math.sin(dir)*9,vs:Math.cos(dir)*9,life:2.3})
+  g.shots.push({x:f.x,s:f.s,y:1.2,vx:Math.sin(dir)*shotSpeed,vs:Math.cos(dir)*shotSpeed,life:2.3})
  }
 }
 export function trophy(g,f){

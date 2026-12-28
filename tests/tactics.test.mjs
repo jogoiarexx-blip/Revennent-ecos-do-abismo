@@ -306,3 +306,75 @@ test('A matilha alterna ataques com a Mãe durante um combate prolongado',()=>{
   assert.ok(jumps>60&&bossAttacks>60)
  }
 })
+
+test('Cantores • o grupo considera o voo antes e depois do disparo',()=>{
+ const g=new Garden({save:{cp:7}})
+ Object.assign(g.p,{x:0,s:15})
+ const singer={kind:3,x:0,s:21.59,mode:'warn',t:.2,period:1.12,hp:30}
+ g.foes=[singer]
+ assert.equal(canWindUp(g,.84,0),false)
+ singer.mode='recover'
+ const shot={x:0,s:23.39,vx:0,vs:-9,life:2}
+ g.shots=[shot]
+ assert.equal(canWindUp(g,.84,0),false)
+ g.p.x=2
+ assert.equal(canWindUp(g,.84,0),true)
+ g.p.x=0;shot.life=.4
+ assert.equal(canWindUp(g,.84,0),true)
+ shot.life=2;shot.vs=9
+ assert.equal(canWindUp(g,.84,0),true)
+})
+
+test('Perseguição • intercepta a corrida lateral sem acelerar ou alterar o modo fácil',()=>{
+ for(const easy of [true,false])for(const side of [-1,1]){
+  const g=new Game({save:{cp:1},easy})
+  g.foes=[];g.spawn(0,0,19)
+  const f=g.foes[0],origin={...f}
+  Object.assign(g.p,{x:0,s:14,dir:side*Math.PI/2,gait:1,run:1})
+  g.enemy(f,dt)
+  assert.ok(easy?Math.abs(f.x)<1e-8:f.x*side>0)
+  assert.ok(dist(f,origin)<=dt*2.16+1e-8)
+ }
+})
+
+test('Esquiva • um guarda junto ao limite recua de lado sem sair da arena',()=>{
+ const g=new Game({save:{cp:1}})
+ g.foes=[];g.spawn(0,0,23)
+ const f=g.foes[0]
+ Object.assign(g.p,{x:0,s:20,dir:0,action:{type:'heavy',impact:.32,t:.12}})
+ for(let i=0;i<14;i++)g.enemy(f,dt)
+ assert.ok(Math.abs(f.x)>1.2)
+ assert.ok(Math.abs(f.s-23)<1e-6)
+ assert.equal(f.evadeTime,0)
+})
+
+test('Chefes • escolhem a resposta antes do aviso e conservam o tempo de reação',()=>{
+ for(const easy of [true,false]){
+  const port=new Game({easy,save:{cp:5}})
+  Object.assign(port.boss,{phase:2,hp:400,n:5,t:0,type:'punho'})
+  Object.assign(port.p,{x:0,s:104})
+  const garden=new Garden({easy,save:{cp:11}})
+  Object.assign(garden.boss,{phase:3,hp:300,n:2,t:0,type:'semeadura'})
+  const archive=new Archive({easy,save:{cp:24,beyond:true}})
+  Object.assign(archive.boss,{phase:3,x:-6,n:4,t:0,type:'shards'})
+  Object.assign(archive.p,{x:11.4,s:184.6})
+  for(const [g,normal,simple,period] of [[port,'braço','sal',1.25],[garden,'abraço','semeadura',1.5],[archive,'tail','shards',1.5]]){
+   g.bossStep(dt)
+   const b=g.boss,aim={...b.aim}
+   assert.equal(b.type,easy?simple:normal)
+   if(!easy)assert.equal(b.period,period)
+   g.p.x+=1;g.bossStep(dt)
+   assert.deepEqual(b.aim,aim)
+  }
+ }
+})
+
+test('Vigia • permanecer perto nunca elimina o Sal da segunda fase',()=>{
+ const g=new Game({save:{cp:5}}),b=g.boss
+ Object.assign(g.p,{x:0,s:104})
+ for(const n of [0,5,10,15]){
+  Object.assign(b,{phase:2,hp:400,n,t:0,type:'punho',state:'rest'})
+  g.bossStep(dt)
+  assert.equal(b.type,n%10===0?'sal':'braço')
+ }
+})

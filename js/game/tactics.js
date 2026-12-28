@@ -1,3 +1,4 @@
+import {shotSpeed,shotRadius} from './elites.js'
 import {affinity} from './affinity.js'
 const shocked=f=>f?.status?.fire===false
 
@@ -13,20 +14,45 @@ function untilImpact(game,f,delay){
  return delay+min(game.slow,delay/.42)*.58
 }
 
+// O aviso do cantor termina no lançamento. O contato ocorre depois do voo.
+function arrival(game,f,delay){
+ const wait=untilImpact(game,f,delay)
+ if(f?.kind!==3||!game.p)return wait
+ return wait+max(0,hypot(f.x-game.p.x,f.s-game.p.s)-shotRadius)/shotSpeed
+}
+
+// Interseção da trajetória com o raio de contato. Ignora tiros de passagem
+// e aqueles que expiram antes de alcançar a posição atual de Iram.
+function incoming(game,impact){
+ if(!game.shots?.length)return false
+ for(const shot of game.shots){
+  const dx=game.p.x-shot.x,ds=game.p.s-shot.s
+  const speed2=shot.vx**2+shot.vs**2
+  const along=dx*shot.vx+ds*shot.vs
+  if(along<=0||!speed2)continue
+  const delta=shotRadius**2*speed2-(dx*shot.vs-ds*shot.vx)**2
+  if(delta<=0)continue
+  const hit=max(0,(along-Math.sqrt(delta))/speed2)
+  if(hit<=shot.life&&abs(hit-impact)<(game.easy?.48:.32))return true
+ }
+ return false
+}
+
 export function canWindUp(game,period,kind,unit){
  if(shocked(unit))return false
  const b=game.boss
  // A matilha ocupa os intervalos da Mãe, sem interromper a abertura do núcleo.
  if(b?.tree&&(b.state!=='rest'||b.open>0||b.bloom>0||b.t<=.32))return false
  let active=0
- const impact=untilImpact(game,unit,period+flight(kind))
+ const impact=arrival(game,unit,period+flight(kind))
+ if(incoming(game,impact))return false
  for(const ally of game.foes){
   if(ally.hp<=0||!attacking(ally))continue
   if(++active>=(game.easy?1:2))return false
   const warning=ally.mode==='warn'
   if(warning&&ally.period-ally.t<.32)return false
   const remaining=ally.t+(warning?flight(ally.kind):0)
-  if(abs(untilImpact(game,ally,remaining)-impact)<.28)return false
+  if(abs(arrival(game,ally,remaining)-impact)<.28)return false
  }
  return true
 }
@@ -75,6 +101,13 @@ export function flank(foes,f,dir,d){
 export function approach(game,f,dir,d,dt,speed,orbit=false){
  if(shocked(f))speed*=.65
  else if(scatter(game,f,dt,speed))return
+ // Intercepta apenas corrida lateral observada, sem ler comandos ou corrigir a mira.
+ const p=game.p
+ if(!orbit&&!game.easy&&!shocked(f)&&f.kind!==3&&f.kind!==8&&d>3&&d<9&&
+    p.run&&p.gait>.35&&!p.dodge&&!p.action&&!p.guard){
+  const lead=sin(p.dir-dir)*min(1,p.gait)*min(1,(d-3)/1.5,(9-d)/1.5)
+  dir+=lead*.24
+ }
  const offset=flank(game.foes,f,dir,d)
  let turn=orbit?(Math.sign(offset)||bearing(f))*PI/2:offset
  if(turn){
@@ -102,11 +135,18 @@ export function evade(game,f,d,dir,dt){
     !a.move&&!a.finish&&!a.hit&&a.t>=.1&&a.impact-a.t>.13&&
     game.lastEvaded!==a&&d>(a.hammer?1.6:2.55)&&d<(a.hammer?3.1:4.1)&&cos(p.dir-dir)<-.75){
   const back=dir+PI,side=bearing(f),angle=f.kind===7?.94:.66
-  const first=room(game,f,back+side*angle,1.242)
-  const second=room(game,f,back-side*angle,1.242)
-  if(max(first,second)<1.12)return false
+  let first=room(game,f,back+side*angle,1.242)
+  let second=room(game,f,back-side*angle,1.242)
+  // Encurralado, pode dar um passo lateral, mas nunca atravessa um aliado.
+  let arc=angle
+  if(max(first,second)<1.12){
+   arc=PI/2
+   first=room(game,f,back+side*arc,1.242)
+   second=room(game,f,back-side*arc,1.242)
+   if(max(first,second)<1.12)return false
+  }
   f.evadeSide=first>=second?side:-side
-  f.evadeDir=back+f.evadeSide*angle
+  f.evadeDir=back+f.evadeSide*arc
   f.evadeTime=.23
   f.evadeReady=game.time+4.5
   game.lastEvaded=a

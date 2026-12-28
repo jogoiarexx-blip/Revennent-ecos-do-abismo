@@ -780,7 +780,7 @@ Estado nesta versão: direção visual escrita concluída; concept art ilustrada
 
 ### Estado e evidência exigida
 
-**Estado em 0.9.30** — Campanha implementada em formato compacto e coberta por testes de simulação. A validação humana e a medição no hardware de referência permanecem pendentes. Os critérios abaixo são metas de aprovação.
+**Estado em 0.9.31** — Campanha implementada em formato compacto e coberta por testes de simulação. A validação humana e a medição no hardware de referência permanecem pendentes. Os critérios abaixo são metas de aprovação.
 
 O protótipo de CP03 terá 15–20 minutos, o trecho inicial do porto, dois inimigos, Elos, Elo de Atração, Retorno do Eco, um puzzle, uma arena de stress separada e Vigia simplificado. A validação do chefe completo de três fases ocorrerá antes de CP05. A arena de stress é ferramenta de teste e não aumenta a contagem de arenas da campanha.
 
@@ -925,3 +925,9 @@ No Porto, procure os pilares fraturados entre as luminárias. As ondas quebram e
 A câmera desacelera o giro no contato e aproxima menos em telas verticais. O corte dos Elos cruza o alvo em duas passadas. Os Elos pesados giram junto ao chão e o Martelo produz duas ondas de tamanhos diferentes. A Queda prismática acompanha o alvo de cima para baixo.
 
 O nível da arma altera o rastro e a luz do impacto respeita a runa equipada. Com movimento reduzido, os arcos ficam fixos e desaparecem sem giro ou recuo da câmera.
+
+## 0.9.31 — Táticas de combate
+
+Antes de atacar, o grupo estima quando os disparos dos cantores vão alcançar a posição atual de Iram. Sair da trajetória libera a vez de outro atacante. Nos modos Guardião e Abismo, os perseguidores podem cortar caminho quando Iram corre de lado. Guardas encurralados tentam esquivar para a lateral se houver espaço.
+
+Após a primeira sequência da segunda fase, o Vigia pode varrer o cais caso Iram fique perto após o Punho. A Mãe das Raízes e o Leviatã variam a resposta quando o alvo distante provocaria duas sequências iguais. A escolha ocorre antes do aviso e mantém o tempo de preparação do golpe escolhido.

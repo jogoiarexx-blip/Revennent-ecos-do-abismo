@@ -257,8 +257,10 @@ export class Archive extends Game{
    b.x=b.phase===3?[0,-6,6][b.n%3]:b.phase===2?5:0;b.s=this.beyond?193:173;return
   }
   const cycle=b.phase===1?['bite','shards']:b.phase===2?['tail','bite','shards']:['gaze','bite','tail','shards']
+  const previous=b.type
   b.type=cycle[b.n++%cycle.length]
   if(b.type==='gaze'&&dist(b,p)>=19)b.type='shards'
+  if(!this.easy&&b.phase===3&&previous==='shards'&&b.type==='shards')b.type='tail'
   b.state='wind';b.t=b.period={bite:1.2,shards:1.3,tail:1.5,gaze:1.8}[b.type]
   b.aim=at(p.x,p.s);b.dir=angle(b,p);this.emit('sound','warn')
  }

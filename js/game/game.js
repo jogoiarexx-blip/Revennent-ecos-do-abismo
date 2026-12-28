@@ -1,4 +1,4 @@
-import {promote,specialMove,beginAttack,volley,trophy} from './elites.js'
+import {promote,specialMove,beginAttack,volley,trophy,shotRadius} from './elites.js'
 import {memories,seals} from './memories.js'
 import {encounter} from './journey.js'
 import {breakObjects,separateObjects} from './breakables.js'
@@ -548,7 +548,7 @@ export class Game{
  projectiles(dt){
   for(let a of this.shots){
    a.x+=a.vx*dt;a.s+=a.vs*dt;a.life-=dt
-   if(dist(a,this.p)<.83&&this.p.y<1.16){
+   if(dist(a,this.p)<shotRadius&&this.p.y<1.16){
     a.life=0
     if(this.p.guard){this.pulse('parry',this.p);this.p.mana=min(100,this.p.mana+9)}
     else this.hurt(a,13,false)
@@ -610,8 +610,11 @@ export class Game{
  }else if(['weak','chain','change'].includes(b.state)){b.state='rest';b.t=1.2}
  else{
  let set=b.phase===1?['punho','braço','punho','braço']:['sal','punho','onda','braço','punho']
+ const previous=b.type
  b.type=set[b.n++%set.length]
  if(b.type==='braço'&&dist(p,b)>=7)b.type=b.phase===1?'punho':'sal'
+ // Após a corrente, o Vigia responde a quem ficou junto ao cais.
+ if(!this.easy&&b.phase===2&&b.n%(2*set.length)===set.length+1&&previous==='punho'&&b.type==='sal'&&dist(p,b)<5)b.type='braço'
  b.state='wind';b.t=b.period={punho:1.48,braço:1.25,sal:1.55,onda:1.8}[b.type]
  b.aim={x:p.x,s:p.s};b.shots=b.type==='sal'?salvo(this,b.aim,1):[];this.emit('sound','boss')
  }}
