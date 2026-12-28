@@ -780,7 +780,7 @@ Estado nesta versão: direção visual escrita concluída; concept art ilustrada
 
 ### Estado e evidência exigida
 
-**Estado em 0.9.29** — Campanha implementada em formato compacto e coberta por testes de simulação. A validação humana e a medição no hardware de referência permanecem pendentes. Os critérios abaixo são metas de aprovação.
+**Estado em 0.9.30** — Campanha implementada em formato compacto e coberta por testes de simulação. A validação humana e a medição no hardware de referência permanecem pendentes. Os critérios abaixo são metas de aprovação.
 
 O protótipo de CP03 terá 15–20 minutos, o trecho inicial do porto, dois inimigos, Elos, Elo de Atração, Retorno do Eco, um puzzle, uma arena de stress separada e Vigia simplificado. A validação do chefe completo de três fases ocorrerá antes de CP05. A arena de stress é ferramenta de teste e não aumenta a contagem de arenas da campanha.
 
@@ -919,3 +919,9 @@ O lado do acerto é calculado no instante de dano, sem alterar a mira nem os avi
 Nos seis capítulos, a luz se intensifica e a névoa se abre em trechos do caminho. Durante os confrontos com chefes, a névoa permanece mais fina para facilitar a leitura dos ataques.
 
 No Porto, procure os pilares fraturados entre as luminárias. As ondas quebram em duas faixas de espuma no cais e nos Jardins. Na água, os reflexos acompanham a direção da luz de cada região. As Forjas conservam o fluxo de lava.
+
+## 0.9.30 — Ritmo das finalizações
+
+A câmera desacelera o giro no contato e aproxima menos em telas verticais. O corte dos Elos cruza o alvo em duas passadas. Os Elos pesados giram junto ao chão e o Martelo produz duas ondas de tamanhos diferentes. A Queda prismática acompanha o alvo de cima para baixo.
+
+O nível da arma altera o rastro e a luz do impacto respeita a runa equipada. Com movimento reduzido, os arcos ficam fixos e desaparecem sem giro ou recuo da câmera.

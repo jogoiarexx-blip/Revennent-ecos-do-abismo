@@ -9,7 +9,7 @@ import {flakes,reeds} from './breeze.js'
 import {makeTide,lamps as quayLamps} from './tides.js'
 import {sparkBatch,advanceSpark,launchFragment,collectFragment} from './sparks.js'
 import {animateMaul} from './maul.js'
-import {finishArcs,weaponTone,weaponSurge,impactLight,contact,trailStrength,cameraPulse} from './combat.js'
+import {finishArcs,weaponTone,weaponSurge,impactLight,contact,trailStrength,cameraPulse,recoil} from './combat.js'
 import {prepareSurface,lightChapter,daylight,followSun} from './finish.js'
 import {resizeSurface} from './resolution.js'
 import {createArchive} from './archive-view.js'
@@ -490,7 +490,7 @@ function resonance(root,arm,i,bake,ghost,tips){
    const fireTrail=!ghost&&(o.rage||q.heavy&&!(o.gear?.elos>1))
    wake.strip.material.color.setHex(tone.tier?tone.core:flame?0xff6124:charged?0x4dafff:fireTrail?0xffaa3d:(a.move==='pierce'||a.move==='vortex'||a.move==='riposte')&&!ghost?0x94ffea:tone.core)
    edge.strip.material.color.setHex(tone.tier?tone.edge:flame?0xffdb87:charged?0xf3ffff:fireTrail?0xfff0ac:tone.edge)
-   drawTrail(wake,edge,a,o.chain,i,y,hand,strength,tone.tier||0)
+   drawTrail(wake,edge,a,o.chain,i,y,hand,strength,Math.min(3,(tone.tier||0)+rank*.55))
   }
  }
 }
@@ -1102,6 +1102,7 @@ export class View {
  this.aura=group(scene)
  disc(this.aura,flat(0xffb334,.84),0,.09,0,1.08,.95)
  flare(this.aura,0,1.2,0,3.71,0xe55620)
+ this.cutGeometry=this.inferno.children[0].children[0].geometry
  this.aura.visible=this.inferno.visible=false
  this.path=group(scene);for(let j=0;j<40;j++)ball(this.path,glow,0,.07,0,.079)
  this.target=group(scene)
@@ -1245,7 +1246,7 @@ export class View {
  const final=kind==='crush'||kind==='sever'
  const tone=final?weaponTone(other?.gear,other?.hammer):null
  const {x,s,y}=contact(info)
- const flash=other?.duet?{power:6,color:0x71faff}:final?{power:6.4,color:tone.light}:impactLight(kind,other?.hammer)
+ const flash=other?.duet?{power:6,color:0x71faff}:final?{power:6.4,color:tone.light}:impactLight(kind,other?.hammer,other?.gear)
  if(flash&&!this.reduced&&flash.power>=this.flashPower*(this.flashTime/.21)){
   this.flashPower=flash.power;this.flashTime=.21
   this.flashAt.set(x,max(.66,y+.95),-s)
@@ -1255,18 +1256,26 @@ export class View {
  const ground=kind==='smash'||kind==='impact'||kind==='ember'
  if(!this.reduced&&(final||kind==='hit'||kind==='parry'||kind==='smash')){
   const force=final?.038:kind==='parry'?.034:kind==='smash'?.026:k>1?.021:.012
-  if(this.pulseAge>.09||force>=this.pulsePower){this.pulseAge=0;this.pulsePower=force}
+  if(this.pulseAge>.09||force>=this.pulsePower){
+   this.pulseAge=0;this.pulsePower=force
+   this.kickX=kind==='hit'?clamp(x-(other?.x??x),-1,1):final?sin(k):0
+   this.kickY=kind==='smash'||kind==='crush'?-.94:kind==='parry'?.45:.26
+  }
  }
  if(['ash','crush','sever','rage'].includes(kind)){
+  this.finishHammer=final&&!!other?.hammer
+  this.finishSky=final&&!!other?.sky
   this.burst=.41;this.spin=kind;this.inferno.position.set(x,.08,-s);this.inferno.rotation.y=-k
   this.inferno.children.forEach((m,j)=>{
+   m.children[0].geometry=this.finishHammer?this.effects[0].ring.children[0].geometry:this.cutGeometry
    m.children[0].material.color.setHex(final?(j?tone.edge:tone.core):(j?0xffee95:0xff6216))
+   m.scale.setScalar(1)
    m.position.y=j*.32+.056
    m.rotation.set(0,0,j*.093)
   })
-  if(!this.reduced)this.shake=.146
+  if(!this.reduced&&!final)this.shake=.146
  }
- if(['hit','hurt','impact','fall','parry'].includes(kind))this.shake=this.reduced?0:max(this.shake,kind==='hit'?.078*k:.157)
+ if(['hurt','impact','fall'].includes(kind))this.shake=this.reduced?0:max(this.shake,.125)
  if(block||ground||kind==='badslash'||kind==='link'){
  let e=this.effects[(this.et++)%this.effects.length]
  for(let m of [e.ring,e.enemy,e.link])m.visible=false
@@ -1409,7 +1418,7 @@ export class View {
  this.burst=max(0,(this.burst||0)-dt);this.inferno.visible=this.burst>0
  if(this.burst){
   let u=1-this.burst/.41
-  if(this.spin==='sever'||this.spin==='crush')finishArcs(this.inferno,this.spin,u,this.reduced)
+  if(this.spin==='sever'||this.spin==='crush')finishArcs(this.inferno,this.spin,u,this.reduced,this.finishHammer,this.finishSky)
   else{
    this.inferno.scale.setScalar(.74+(this.spin==='ash'?g.arsenal.reach-.72:3.3)*u)
    for(let m of this.inferno.children)m.children[0].material.opacity=1-u
@@ -1448,13 +1457,15 @@ export class View {
   mid=p.s+(g.boss?clamp((g.boss.s-p.s)*.46,-3,3):3.4)
   if(g.stage===25&&p.s<9){intro=ease((9-p.s)/6);high-=2.7*intro}
  }
- const action=p.action,framing=this.reduced||tree||b?0:finishFocus(action)
+ const room=.48+.52*ease((cs-.54)/.64)
+ const action=p.action,framing=this.reduced||g.boss||falling?0:finishFocus(action)*room
  let focusX=0,side=0,focusY=0
  if(framing){
   // A câmera abre de lado para separar as silhuetas. No martelo olha
   // de baixo, na queda prismática acompanha o arco pelo alto.
   const sky=action.move==='sky',heavy=action.type==='heavy'
-  const turn=ease(action.t/action.len)
+  // Freia o giro no contato antes de acompanhar a recuperação.
+  const turn=.54*ease(action.t/action.impact)+.46*ease((action.t-action.impact)/(action.len-action.impact))
   const sign=cos(p.dir)>=0?1:-1
   side=sign*framing*(action.hammer?-2.3+turn:sky?1.7:heavy?2.6-turn:1.2+2.1*turn)
   high+=((action.hammer?2.45:sky?6.4:heavy?3.8:3.05)-high)*framing
@@ -1484,10 +1495,11 @@ export class View {
  this.at.lerp(look,a)
  this.pulseAge+=dt
  if(this.reduced){this.shake=0;this.pulsePower=0}
- const zoom=1+.085*framing+cameraPulse(this.pulseAge,this.pulsePower)
+ const kick=recoil(this.pulseAge)*this.pulsePower*room*4
+ const zoom=1+.085*framing+room*cameraPulse(this.pulseAge,this.pulsePower)
  if(cam.zoom!==zoom){cam.zoom=zoom;cam.updateProjectionMatrix()}
  this.shake*=Math.exp(-dt*15)
- cam.lookAt(this.at.x+this.shake*sin(t*110),this.at.y+this.shake*cos(t*89),this.at.z)
+ cam.lookAt(this.at.x+kick*(this.kickX||0)+this.shake*sin(t*110),this.at.y+kick*(this.kickY||0)+this.shake*cos(t*89),this.at.z)
  cam.updateMatrixWorld();this.snap=false
  const eye=cam.matrixWorld.elements
  let hz=.5-.5*cam.projectionMatrix.elements[5]*eye[9]/eye[5]

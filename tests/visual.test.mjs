@@ -1225,3 +1225,44 @@ test('Reflexos • a direção muda entre águas sem recriar o material',async()
  water.update({forge:true},cam,0)
  assert.equal(mat.uniforms.angle.value,0)
 })
+
+test('Impacto • o recuo retorna ao centro e a luz acompanha o nível e a runa',async()=>{
+ const {recoil,impactLight,weaponTone}=await import('../js/render/combat.js')
+ assert.equal(recoil(0),0)
+ assert.ok(recoil(.06)>0&&recoil(.18)<0)
+ assert.equal(recoil(.26),0)
+ const gear={elos:4,hammer:3,runes:{hammer:'storm'}}
+ assert.ok(impactLight('hit',false,gear).power>impactLight('hit',false).power)
+ assert.equal(impactLight('smash',true,gear).color,weaponTone(gear,true).light)
+})
+
+test('Finalização • o Martelo compartilha círculos e o corte seguinte recupera os arcos',async()=>{
+ const View=await loadView(),v=new View({replaceChildren(){}}),g=new Game()
+ const [a,b]=v.inferno.children,shape=a.children[0].geometry
+ v.fx({kind:'crush',other:{hammer:true},x:0,s:3,k:0,y:0})
+ v.frame(g,.12)
+ assert.equal(a.children[0].geometry,v.effects[0].ring.children[0].geometry)
+ assert.ok(b.scale.x<a.scale.x)
+ v.reduced=true
+ v.fx({kind:'sever',x:0,s:3,k:0,y:0})
+ v.frame(g,.05)
+ assert.equal(a.children[0].geometry,shape)
+ const pose=b.matrixWorld.clone()
+ v.frame(g,.13)
+ assert.ok(pose.equals(b.matrixWorld))
+ assert.equal(v.camera.zoom,1)
+})
+
+test('Finalização • o enquadramento vertical aproxima menos no contato',async()=>{
+ const {FinishPractice}=await import('../js/game/practice.js')
+ const View=await loadView(),v=new View({replaceChildren(){}})
+ const g=new FinishPractice(new Game().arsenal,0)
+ g.step(1/60,{press:{act:true}})
+ g.p.action.t=g.p.action.impact
+ v.camera.aspect=1.78
+ v.frame(g,.016)
+ const wide=v.camera.zoom
+ v.camera.aspect=.56
+ v.frame(g,.016)
+ assert.ok(v.camera.zoom>1&&v.camera.zoom<wide)
+})

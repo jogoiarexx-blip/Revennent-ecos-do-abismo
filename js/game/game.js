@@ -336,7 +336,7 @@ export class Game{
  this.p.n=this.p.combo>0?this.p.n+1:1;this.p.combo=2;this.p.mana=min(100,this.p.mana+4)}
  const finish=src===this.p&&src.action?.finish===f
  if(loss>0)this.records?.record(this,'hit',{echo:src===this.e.ghost,kill:f.hp===0,kind:f===this.boss?null:f.kind,finish})
- this.pulse('hit',f,dmg>23?1.5:1,{x:src.x,s:src.s,giant:!!f.phase,broken,prime:f.prime,loss,duet,echo:src===this.e.ghost,finish})
+ this.pulse('hit',f,dmg>23?1.5:1,{x:src.x,s:src.s,gear:src===this.p&&src.action?this.arsenal:undefined,hammer:!!src.action?.hammer,giant:!!f.phase,broken,prime:f.prime,loss,duet,echo:src===this.e.ghost,finish})
  if(f.hp<=0)this.defeat(f,src,finish,src.action?.type==='heavy')
  }
  defeat(f,src,finish,heavy){
@@ -364,7 +364,7 @@ export class Game{
   this.cracked=true;this.pulse('fall',this.cache);this.emit('say','O lacre se partiu.')
  }
  if(!ghost&&move==='dive'&&a.airTarget)this.pulse('smash',a.airTarget,a.dir,{ground:true,radius:2})
- else this.pulse(ghost?'eslash':heavy&&move!=='rise'?'smash':'slash',a,a.dir,a.action?.hammer?{hammer:true}:undefined)
+ else this.pulse(ghost?'eslash':heavy&&move!=='rise'?'smash':'slash',a,a.dir,a.action?.hammer?{hammer:true,gear:this.arsenal}:undefined)
  const quake=!ghost&&a.action?.hammer&&this.arsenal.skills.has('quake')
  if(quake)this.pulse('impact',a,1,{radius:3.8})
  breakObjects(this,a,heavy,reach,sweep,quake)

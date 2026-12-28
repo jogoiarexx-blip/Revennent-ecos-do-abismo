@@ -76,11 +76,12 @@ export function animateMaul(m,arms,gem,inlay,ghost,trail){
   if(!reduced&&dt>-.17&&dt<.075){
    const strength=ease((dt+.17)/.105)*(1-ease((dt+.014)/.089))
    trail.strip.visible=true
-   trail.strip.material.opacity=.52*strength
+   const rank=ghost?0:(o.gear?.hammer||1)-1
+   trail.strip.material.opacity=(.52+.055*rank)*strength
    for(let j=0;j<=trail.segments;j++){
     const f=j/trail.segments,pose=hammerPose(a,a.t-.115*f)
     const h=.36+pose.lift+1.09*cos(pose.angle),z=-.47-1.09*sin(pose.angle)
-    const span=(1-f*f)*.29*m.scale.x*(1+.11*(tone.tier||0))
+    const span=(1-f*f)*.29*m.scale.x*(1+.11*(tone.tier||0)+.085*rank)
     // A ponta acompanha a cabeça já corrigida pelo piso.
     const y=h+(m.position.y-point.y)*(1-f)*(1-f)
     trail.attr.setXYZ(2*j,m.position.x-span,y,z)

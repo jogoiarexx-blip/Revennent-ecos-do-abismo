@@ -42,9 +42,20 @@ export function hammerPose(a,time=a.t){
   weight:fall*(1-recover),recover}
 }
 
-export function impactLight(kind,hammer){
+// Avanço no contato e retorno suave. A mira volta ao centro antes do próximo ataque.
+export function recoil(age){
+ if(age<=0||age>=.26)return 0
+ return Math.sin(Math.PI*2*age/.26)*(1-ease(age/.26))
+}
+
+export function impactLight(kind,hammer,gear){
+ if(kind==='hit'&&gear){
+  const tone=weaponTone(gear,hammer)
+  const rank=gear[hammer?'hammer':'elos']||1
+  if(rank>1||tone.tier)return {power:3.1+.48*(rank-1)+.34*(tone.tier||0),color:tone.light}
+ }
  if(kind==='parry')return {power:5.8,color:0x88ffff}
- if(kind==='smash'&&hammer)return {power:6.4,color:0xffb75d}
+ if(kind==='smash'&&hammer)return {power:6.4,color:gear?.hammer>1||gear?.runes?.hammer?weaponTone(gear,true).light:0xffb75d}
  if(kind==='ash'||kind==='crush')return {power:5.2,color:0xff7729}
  if(kind==='hit')return {power:3.1,color:0xffd091}
  if(kind==='echo')return {power:3.6,color:0x63fff0}
@@ -84,14 +95,19 @@ export function weaponTone(gear,hammer,ghost=false){
 }
 
 // Os dois arcos já existentes cruzam o alvo ou se espalham pelo chão.
-export function finishArcs(group,kind,u,reduced){
+export function finishArcs(group,kind,u,reduced,hammer=false,sky=false){
  const cut=kind==='sever'
- const spread=ease(u/.82)
+ const spread=reduced?.48:ease(u/.82)
  group.scale.setScalar(cut?.66+1.28*spread:.65+2.48*spread)
  for(let j=0;j<2;j++){
   const m=group.children[j],side=j?1:-1
-  m.position.y=cut?.65-.32*spread:.04+.025*j
-  m.rotation.set(cut?Math.PI/2:0,cut?0:j*Math.PI,cut?side*(.68+(reduced?0:.28*spread)):0,'ZXY')
-  m.children[0].material.opacity=(1-u)**1.4
+  // Corte em duas passadas, espiral dos Elos pesados ou onda concêntrica do Martelo.
+  const progress=reduced?.48:ease((u-j*.115)/.72)
+  m.position.y=cut?(sky?1.36-.95*progress:.74-.32*progress):.04+.025*j
+  const twist=hammer?0:progress*.94
+  m.rotation.set(cut?Math.PI/2:0,cut?0:j*Math.PI+twist,cut?side*(.46+.69*progress):0,'ZXY')
+  const size=hammer&&j?.58+.29*progress:1
+  m.scale.set(size,1,cut?.22+.13*progress:size)
+  m.children[0].material.opacity=(1-u)**1.4*(reduced||!j?1:ease(u/.14))
  }
 }
