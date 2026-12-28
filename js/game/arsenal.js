@@ -104,7 +104,7 @@ export class Arsenal{
 export function fitting(a,id){
  const item=gear[id]
  if(!item)return a
- return {armor:a.armor,charm:a.charm,elos:a.elos,hammer:a.hammer,claims:a.claims,[item.slot]:id}
+ return {armor:a.armor,charm:a.charm,elos:a.elos,hammer:a.hammer,runes:a.runes,claims:a.claims,[item.slot]:id}
 }
 
 // Simula a melhoria sem chamar o gravador da partida.

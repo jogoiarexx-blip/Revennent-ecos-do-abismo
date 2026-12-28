@@ -114,13 +114,16 @@ export function combatStance(a,chain){
  const recover=ease((a.t-a.impact)/(a.len-a.impact))
  const rear=load*(1-advance),front=advance*(1-recover)
  const counter=side*(rear-front)
+ // Flexão na preparação, absorção do peso e retorno após o contato.
+ const settle=Math.sin(Math.PI*ease((a.t-a.impact)/Math.min(.22,a.len-a.impact)))
+ const tension=heavy?(a.charge||(a.charged?1:0))*(1-advance):0
  return {
   hip:counter*(heavy?.19:.34),
   shift:counter*(heavy?.048:.064),
-  crouch:rear*(heavy?.066:.032),
+  crouch:rear*(heavy?.066:.032)+.055*tension+settle*(heavy?.062:.025),
   lead:side*(.14*rear+.24*front),
   cover:heavy||a.move||chain===2||chain===4?0:load*(1-recover),
-  follow:side*Math.sin(Math.PI*recover)*(heavy?.06:.22)
+  follow:side*(Math.sin(Math.PI*recover)*(heavy?.06:.22)+.095*tension-.085*settle)
  }
 }
 

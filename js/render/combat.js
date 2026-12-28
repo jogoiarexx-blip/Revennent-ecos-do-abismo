@@ -1,3 +1,4 @@
+import {runes} from '../game/runes.js'
 import {ease} from '../game/motion.js'
 
 // O Ferreiro já envia o ponto de queda. Iram envia a posição de partida.
@@ -61,9 +62,24 @@ const mauls=[
  {core:0xff763d,edge:0xffaa4c,light:0xff823e},
  {core:0xffe18a,edge:0xffe5a0,light:0xffdf78}
 ]
+// Os perfis são criados uma vez. Retrato e combate consultam o mesmo encaixe.
+const enamel={storm:0xeed6ff,tide:0xc5fff2,coal:0xffc19b,dawn:0xfff6bc}
+const tones=Object.create(null)
+for(const rune of runes){
+ const core=parseInt(rune.color.slice(1),16)
+ tones[rune.id]=[1,2].map(tier=>({core,edge:tier===2?0xfffcf0:enamel[rune.id],light:core,tier,key:'rune-II-'+rune.id}))
+}
+export function weaponSurge(a,tone,t,reduced){
+ if(reduced||!tone.tier)return 0
+ const charge=a?.charge||0
+ const contact=a?ease(1-Math.abs(a.t-a.impact)/.14):0
+ return (.045+.035*Math.sin(4*t)) * tone.tier+charge*.22+contact*.19*tone.tier
+}
 const spectral={core:0x6bffff,edge:0xd9ffff,light:0x63fff0}
 export function weaponTone(gear,hammer,ghost=false){
  if(ghost)return spectral
+ const pair=tones[gear?.runes?.[hammer?'hammer':'elos']]
+ if(pair)return pair[gear.claims?.has(pair[0].key)?1:0]
  return hammer?mauls[gear?.hammer-1]||mauls[0]:links[gear?.elos-1]||links[0]
 }
 

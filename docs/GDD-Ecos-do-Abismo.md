@@ -780,7 +780,7 @@ Estado nesta versão: direção visual escrita concluída; concept art ilustrada
 
 ### Estado e evidência exigida
 
-**Estado em 0.9.26** — Campanha implementada em formato compacto e coberta por testes de simulação. A validação humana e a medição no hardware de referência permanecem pendentes. Os critérios abaixo são metas de aprovação.
+**Estado em 0.9.27** — Campanha implementada em formato compacto e coberta por testes de simulação. A validação humana e a medição no hardware de referência permanecem pendentes. Os critérios abaixo são metas de aprovação.
 
 O protótipo de CP03 terá 15–20 minutos, o trecho inicial do porto, dois inimigos, Elos, Elo de Atração, Retorno do Eco, um puzzle, uma arena de stress separada e Vigia simplificado. A validação do chefe completo de três fases ocorrerá antes de CP05. A arena de stress é ferramenta de teste e não aumenta a contagem de arenas da campanha.
 
@@ -905,3 +905,7 @@ Cada arma possui um encaixe a partir do nível II. Tormenta prolonga a eletrific
 A evolução de uma runa equipada custa 40 Ecos e persiste ao remover ou trocar a runa. Tormenta II prolonga a eletrificação em 1 s. Carvão Vivo II acrescenta 4 de dano por pulso. Maré Alta II amplia cada salto em 2 m e Aurora II amplia o raio da brasa em 1,6 m.
 
 Com uma runa em cada arma, uma carga direta do elemento oposto ou um segundo golpe sobre um alvo com efeito ativo detona a Sobrecarga. A primeira vítima elegível define o centro. O raio de 3,2 m causa 22 de dano por inimigo comum ou de elite. A explosão ignora chefes e alvos em finalização, preserva as recompensas de derrota e não aumenta o combo. Dois anéis reutilizados sinalizam o impacto, exceto no modo de movimento reduzido.
+
+## 0.9.27 — Apresentação das armas
+
+Os perfis de cor das runas são compartilhados pelo retrato e pela campanha. A projeção do Eco preserva sua cor espectral. Os relevos fazem parte das malhas das armas. A gravação ativa do Martelo usa uma malha compartilhada entre retrato e combate. Os rastros reutilizam as faixas existentes de 16 segmentos. A postura usa o tempo de preparação, contato e recuperação da ação, preservando a simulação do combate e o instante de dano.

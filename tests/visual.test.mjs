@@ -1093,3 +1093,49 @@ test('Sobrecarga reutiliza dois anéis sem partículas adicionais',async()=>{
  assert.equal(v.effects.filter(e=>e.ring.visible).length,0)
  assert.equal(v.scene.children.length,count)
 })
+
+test('Runas • luz, núcleo, rastro e retrato usam a mesma paleta sem alterar o Eco',async()=>{
+ const {Arsenal,fitting}=await import('../js/game/arsenal.js')
+ const {weaponTone,weaponSurge}=await import('../js/render/combat.js')
+ const View=await loadView(),v=new View({replaceChildren(){}})
+ const gear=new Arsenal({hammer:3,elos:4,claims:['limiar','rune-II-storm','rune-II-coal'],runes:{elos:'storm',hammer:'coal'}})
+ const g=new Game({arsenal:gear})
+ const trail=()=>{
+  const strips=[]
+  v.player.root.traverseVisible(o=>{if(o.material?.userData.trail)strips.push(o)})
+  return strips
+ }
+ const mark=v.player.maul.getObjectByName('runeInlay')
+ const ghost=weaponTone(gear,false,true)
+ assert.equal(weaponTone(gear,true,true),ghost)
+ assert.equal(fitting(gear,'shell').runes,gear.runes)
+ for(const hammer of [false,true]){
+  const tone=weaponTone(gear,hammer)
+  assert.equal(tone.tier,2)
+  const impact=hammer?.48:.32
+  g.p.hammer=true
+  const a=g.p.action={type:'heavy',hammer,t:impact,impact,len:hammer?.93:.72,charged:true,infused:true}
+  v.reduced=false;v.frame(g,.016);checkTransforms(v)
+  assert.equal(v.aurora.color.getHex(),tone.core)
+  const strips=trail()
+  assert.equal(strips.length,hammer?1:4)
+  assert.equal(strips[0].material.color.getHex(),tone.core)
+  assert.ok(strips.every(m=>m.geometry.attributes.position.array.every(Number.isFinite)))
+  assert.ok(weaponSurge(a,tone,1,false)>weaponSurge(null,tone,1,false))
+  assert.equal(weaponSurge(a,tone,1,true),0)
+  if(hammer){
+   const pos=strips[0].geometry.attributes.position
+   assert.ok(Math.abs(pos.getY(0)-v.player.maul.position.y)<1e-5)
+   assert.equal(mark.material.color.getHex(),tone.core)
+  }
+  v.reduced=true;v.frame(g,.016)
+  assert.equal(trail().length,0)
+ }
+ v.portrait(gear,500,0,true)
+ const sample=v.model.hero.maul.getObjectByName('runeInlay')
+ assert.equal(sample.geometry,mark.geometry)
+ assert.equal(sample.material.color.getHex(),mark.material.color.getHex())
+ gear.runes.hammer=''
+ v.frame(g,.016)
+ assert.equal(mark.visible,false)
+})

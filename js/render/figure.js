@@ -49,7 +49,10 @@ export function weaponLight(light,p,echo,time,reduced,model){
   tip.getWorldPosition(light.position)
   light.position.y=Math.max(.39,light.position.y)
  }
- if(a.infused||a.follow)light.color.setHex(a.hammer||a.follow&&a.move==='vortex'?0xff6828:0x59caff)
+ const flame=a.hammer||a.move==='vortex'
+ const tone=weaponTone(p.gear,flame)
+ if(tone.tier)light.color.setHex(tone.light)
+ else if(a.infused||a.follow)light.color.setHex(flame?0xff6828:0x59caff)
  else if(!p.rage){
   const classic=heavy&&!a.hammer&&!(p.gear?.elos>1)
   light.color.setHex(classic?0xffb653:weaponTone(p.gear,a.hammer).light)

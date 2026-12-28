@@ -1,10 +1,16 @@
 # Revennent • Ecos do Abismo
 
-Jogo de ação 3D em Three.js. A versão 0.9.26 inclui o Porto de Namar, os Jardins Funerários, as Forjas do Abismo, o Arquivo Inferior, a Fortaleza do Abismo e o Coração do Abismo. Iram pode gravar dois segundos de movimento e um golpe para projetar um Eco, ativar mecanismos e atacar junto com ele.
+Jogo de ação 3D em Three.js. A versão 0.9.27 inclui o Porto de Namar, os Jardins Funerários, as Forjas do Abismo, o Arquivo Inferior, a Fortaleza do Abismo e o Coração do Abismo. Iram pode gravar dois segundos de movimento e um golpe para projetar um Eco, ativar mecanismos e atacar junto com ele.
 
 [Leia o GDD completo, versão 1.2](docs/GDD-Ecos-do-Abismo.md). O documento descreve a campanha planejada. O protótipo condensa os seis capítulos em percursos curtos. Os tempos de campanha do GDD são metas de produção.
 
 [Jogar no GitHub Pages](https://jogoiarexx-blip.github.io/Revennent-ecos-do-abismo/)
+
+## 0.9.27 — Armas e movimentos de combate
+
+Em **Arsenal → Runas**, equipe uma runa e gire Iram para observar a gravação do Martelo e os núcleos dos Elos. Tormenta usa violeta, Maré Alta usa verde-água, Carvão Vivo usa vermelho e Aurora usa dourado. O nível II intensifica o brilho. As cores acompanham os rastros e a luz da arma durante os golpes. A Coroa de Fogo leva a cor da runa do Martelo aos Elos.
+
+Iram flexiona os joelhos para carregar o ataque e absorver o impacto. Os rastros dos Elos afinam na cauda e o rastro do Martelo acompanha a cabeça até o chão. Com movimento reduzido, as armas mantêm as cores sem a pulsação das runas nem os rastros.
 
 ## 0.9.26 — Sobrecarga e runas de nível II
 

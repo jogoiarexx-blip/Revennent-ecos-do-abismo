@@ -9,7 +9,7 @@ import {flakes,reeds} from './breeze.js'
 import {makeTide,lamps as quayLamps} from './tides.js'
 import {sparkBatch,advanceSpark,launchFragment,collectFragment} from './sparks.js'
 import {animateMaul} from './maul.js'
-import {finishArcs,weaponTone,impactLight,contact,trailStrength,cameraPulse} from './combat.js'
+import {finishArcs,weaponTone,weaponSurge,impactLight,contact,trailStrength,cameraPulse} from './combat.js'
 import {prepareSurface,lightChapter,daylight,followSun} from './finish.js'
 import {resizeSurface} from './resolution.js'
 import {createArchive} from './archive-view.js'
@@ -389,7 +389,7 @@ function ribbon(root,color,opacity){
  strip.frustumCulled=false;strip.renderOrder=4
  return {strip,attr,segments}
 }
-function drawTrail(wake,edge,a,chain,side,y,hand,strength){
+function drawTrail(wake,edge,a,chain,side,y,hand,strength,tier){
  const n=wake.segments
  wake.strip.visible=edge.strip.visible=true
  wake.strip.material.opacity=.48*strength
@@ -399,12 +399,14 @@ function drawTrail(wake,edge,a,chain,side,y,hand,strength){
   const x=hand.x+(q.x-hand.x)*q.power
   const z=hand.z-.11+(q.z-hand.z+.11)*q.power
   const h=hand.y-.16+(y+q.y-hand.y+.16)*q.power
-  const width=(1-u*u)*q.power*(q.heavy?.43:.32)
+  // O fio se estreita na cauda e abre na passagem da lâmina.
+  const width=(1-u*u)*q.power*(q.heavy?.43:.32)*(1+tier*.12)*(.76+.4*sin(u*PI))
   const dx=-x*width*.42,dy=q.heavy?width:-width*.48,dz=-z*width*.42+(q.heavy?width:0)
   wake.attr.setXYZ(j*2,x,h,z)
   edge.attr.setXYZ(j*2,x,h,z)
   wake.attr.setXYZ(j*2+1,x+dx,h+dy,z+dz)
-  edge.attr.setXYZ(j*2+1,x+dx*.16,h+dy*.16,z+dz*.16)
+  const rim=.09+.13*(1-u)+tier*.025
+  edge.attr.setXYZ(j*2+1,x+dx*rim,h+dy*rim,z+dz*rim)
  }
  wake.attr.needsUpdate=edge.attr.needsUpdate=true
 }
@@ -420,6 +422,11 @@ function resonance(root,arm,i,bake,ghost,tips){
  }
  for(const k of [-1,1])box(head,0x93d6da,k*.201,0,0,.079,.093,.125).rotation.z=PI/4
  box(head,iron,0,0,0,.19,.22,.18).rotation.z=.785
+ // Garras opostas fundidas à malha do Elo.
+ for(const side of [-1,1]){
+  bud(head,light,side*.126,side*.128,0,.047,.105,.053).rotation.z=-.76
+  bud(head,0xa5bfca,side*.205,-side*.096,0,.048,.107,.056).rotation.z=-.46
+ }
  bake(head,'elo'+i)
  const teeth=[]
  for(let level=2;level<=4;level++){
@@ -431,13 +438,14 @@ function resonance(root,arm,i,bake,ghost,tips){
   }
   bake(tooth,'fin'+level);teeth.push(tooth)
  }
- bud(head,glow,0,0,0,.134,.153,.14)
+ const jewel=bud(head,glow.clone(),0,0,0,.134,.153,.14)
  const cord=cyl(root,glow,0,0,0,.025,.025,1,5),spark=flare(head,0,0,0,.79,chroma)
  // A textura é compartilhada. Só a cor muda em cada arma.
  spark.material=spark.material.clone()
+ cord.material=cord.material.clone()
  const wake=ribbon(root,chroma,.48),edge=ribbon(root,0xfff3cc,.97)
  const hand=new V(),end=new V(),line=new V()
- return (o,y)=>{
+ return (o,y,t,reduced)=>{
   head.visible=cord.visible=!o.action?.hammer
   if(!head.visible){wake.strip.visible=edge.strip.visible=false;return}
   for(let j=0;j<3;j++)teeth[j].visible=(o.gear?.elos||1)>=2+j
@@ -449,22 +457,27 @@ function resonance(root,arm,i,bake,ghost,tips){
    end.z+=(q.z-end.z)*q.power
   }
   head.position.copy(end);head.rotation.set(q?q.sweep*PI:0,i*.46+(q?q.sweep*1.4:0),i*.42)
-  const tone=weaponTone(o.gear,false,ghost)
   const charged=!ghost&&(a?.infused||a?.follow),flame=charged&&a.move==='vortex'
+  const tone=weaponTone(o.gear,flame,ghost)
+  const surge=weaponSurge(a,tone,t,reduced)
   const rank=ghost?0:(o.gear?.elos||1)-1
+  jewel.material.color.setHex(tone.edge)
+  jewel.rotation.z=i*(.785+surge)
+  cord.material.color.setHex(tone.core)
+  if(tone.tier===2&&!reduced)head.rotation.z+=i*.16*sin(t*4)
   head.scale.setScalar(1+rank*.07)
   cord.scale.x=cord.scale.z=.025*(1+rank*.13+(charged?.7:0))
-  spark.material.color.setHex(flame?0xff8c43:charged?0x90dbff:tone.core)
-  spark.scale.setScalar(.59+(a?.charge||0)*.77+(q?.power||0)*.78+(ghost?0:.08*((o.gear?.elos||1)-1)))
+  spark.material.color.setHex(tone.tier?tone.core:flame?0xff8c43:charged?0x90dbff:tone.core)
+  spark.scale.setScalar(.59+surge+(a?.charge||0)*.77+(q?.power||0)*.78+(ghost?0:.08*((o.gear?.elos||1)-1)))
   cord.position.copy(hand).lerp(end,.5);line.subVectors(end,hand)
   cord.scale.y=line.length();cord.quaternion.setFromUnitVectors(up,line.normalize())
   wake.strip.visible=edge.strip.visible=false
-  const strength=q?.power?trailStrength(a,q.power,q.heavy):0
+  const strength=!reduced&&q?.power?trailStrength(a,q.power,q.heavy):0
   if(strength>0){
    const fireTrail=!ghost&&(o.rage||q.heavy&&!(o.gear?.elos>1))
-   wake.strip.material.color.setHex(flame?0xff6124:charged?0x4dafff:fireTrail?0xffaa3d:(a.move==='pierce'||a.move==='vortex'||a.move==='riposte')&&!ghost?0x94ffea:tone.core)
-   edge.strip.material.color.setHex(flame?0xffdb87:charged?0xf3ffff:fireTrail?0xfff0ac:tone.edge)
-   drawTrail(wake,edge,a,o.chain,i,y,hand,strength)
+   wake.strip.material.color.setHex(tone.tier?tone.core:flame?0xff6124:charged?0x4dafff:fireTrail?0xffaa3d:(a.move==='pierce'||a.move==='vortex'||a.move==='riposte')&&!ghost?0x94ffea:tone.core)
+   edge.strip.material.color.setHex(tone.tier?tone.edge:flame?0xffdb87:charged?0xf3ffff:fireTrail?0xfff0ac:tone.edge)
+   drawTrail(wake,edge,a,o.chain,i,y,hand,strength,tone.tier||0)
   }
  }
 }
@@ -625,7 +638,7 @@ function iram(root,body,chest,bake,ghost){
  const maul=makeMaul(chest,bake,arms,ghost)
  let sh=shadow(root,0,0,2.2,1.38);sh.visible=!ghost
  if(!ghost)sh.material=shadowMat.clone()
- return {root,tips,maul:chest.getObjectByName('maul'),show(o,t){
+ return {root,tips,maul:chest.getObjectByName('maul'),show(o,t,reduced=false){
   root.visible=!!o;if(!o)return
   const y=o.y||0,a=o.action,guard=o.guard
   const {turn,tuck,settle,dir}=rollPose(o)
@@ -703,9 +716,9 @@ function iram(root,body,chest,bake,ghost){
     -.16*side+.19*lag,i*.19+sin(t*4+i*.7)*.13-.28*pose.twist-.26*lag)
   }
   for(let part of parts)part.material=!ghost&&o.flash>.21?hot:part.userData.finish
-  maul(o,a,chest,w)
+  maul(o,a,chest,w,t,reduced)
   dress(o,t,run,pose,tuck,side)
-  for(let animate of weapons)animate(o,y)
+  for(let animate of weapons)animate(o,y,t,reduced)
  }}
 }
 
@@ -1312,7 +1325,7 @@ export class View {
   cam.position.set(0,1.29,dist);cam.lookAt(0,1.065,0)
   cam.setViewOffset(w,h,vertical?0:w*.27,vertical?h*.311:0,w,h)
   const t=this.reduced?0:now/1000
-  hero.show({x:0,s:0,hammer:hammer||gear.claims.has('limiar'),dir:PI+.26+.13*sin(t*.66)+yaw,gear},t)
+  hero.show({x:0,s:0,hammer:hammer||gear.claims.has('limiar'),dir:PI+.26+.13*sin(t*.66)+yaw,gear},t,this.reduced)
   this.renderer.render(scene,cam)
  }
  frame(g,dt){
@@ -1446,7 +1459,7 @@ export class View {
  this.sky.style.transform='translate3d(calc(-50% + '+shift+'px),calc(-66% + '+horizon+'vh),0)'
  this.flashTime=this.reduced?0:max(0,this.flashTime-dt)
  const flash=ease(this.flashTime/.21)
- this.player.show(p,t)
+ this.player.show(p,t,this.reduced)
  const basePower=weaponLight(this.aurora,p,e,t,this.reduced,this.player)
  this.aurora.position.lerp(this.flashAt,flash)
  this.aurora.intensity=basePower+(this.flashPower-basePower)*flash
@@ -1473,7 +1486,7 @@ export class View {
   const distance=light.userData.depth-p.s
   light.visible=distance>-15&&distance<40
  }
- if(e.ghost)e.ghost.gear=g.arsenal;this.echo.show(e.ghost,t)
+ if(e.ghost)e.ghost.gear=g.arsenal;this.echo.show(e.ghost,t,this.reduced)
  if(b?.hp<=0)b=null
  this.boss.show(b,t)
  this.mass.position.y=g.counter?-2:0;this.pad.visible=g.counter;this.padGlow.scale.setScalar(3.8+.56*sin(t*3))
@@ -2041,6 +2054,7 @@ function expeditions(view){
  return (g,t)=>{for(let row of rows)row(g,t)}
 }
 
+let inlayGeometry
 function makeMaul(root,bake,arms,ghost){
  const m=group(root)
  m.name='maul'
@@ -2059,10 +2073,36 @@ function makeMaul(root,bake,arms,ghost){
   for(let d of [-1,1])box(m,bronze,k*.289,d*.194,0,.047,.066,.42)
   box(m,teal,k*.304,0,0,.027,.13,.13).rotation.x=PI/4
  }
+ // Frisos em relevo dentro dos limites usados pelo cálculo de contato.
+ for(const side of [-1,1]){
+  for(const sign of [-1,1]){
+   const ridge=bud(m,0xffd480,side*.304,sign*.11,0,.024,.075,.18)
+   ridge.rotation.x=sign*.42
+   box(m,iron,sign*.155,0,side*.502,.035,.32,.022).rotation.z=sign*.45
+  }
+  bud(m,0x78c8cd,0,0,side*.495,.094,.144,.019)
+ }
  bake(m,'limiar')
+ // Um único desenho compartilhado pelas duas faces e pelo retrato.
+ let inlay=null
+ if(!ghost){
+  if(!inlayGeometry){
+   const marks=new T.Group()
+   for(const side of [-1,1]){
+    bud(marks,light,side*.32,0,0,.009,.076,.076)
+    for(const d of [-1,1])for(const k of [-1,1]){
+     const stroke=box(marks,light,side*.321,k*.045,d*.115,.009,.148,.02)
+     stroke.rotation.x=-k*d*.8
+    }
+   }
+   inlayGeometry=merged(marks,glow).geometry
+  }
+  inlay=mesh(m,inlayGeometry,glow.clone(),0,0,0)
+  inlay.name='runeInlay'
+ }
  const gem=flare(m,0,0,0,1.4,0x56ffef)
  gem.material=gem.material.clone()
- return animateMaul(m,arms,gem,ghost,ribbon(root,ghost?0x67fff1:0xffcb73,.52))
+ return animateMaul(m,arms,gem,inlay,ghost,ribbon(root,ghost?0x67fff1:0xffcb73,.52))
 }
 function furnaceActor(root,beetle,boss){
  const model=group(root),body=group(model),limbs=[],plates=[],arms=[]

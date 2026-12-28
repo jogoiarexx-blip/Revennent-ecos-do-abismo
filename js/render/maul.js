@@ -1,5 +1,5 @@
 import {Vector3,Quaternion,Matrix4} from '../../vendor/three/three.module.js'
-import {hammerPose,weaponTone} from './combat.js'
+import {hammerPose,weaponTone,weaponSurge} from './combat.js'
 import {ease} from '../game/motion.js'
 
 const down=new Vector3(0,-1,0)
@@ -26,24 +26,31 @@ function armSolver({arm,elbow},side){
 }
 
 // Posições locais no peito. A empunhadura acompanha a esquiva e a inclinação.
-export function animateMaul(m,arms,gem,ghost,trail){
+export function animateMaul(m,arms,gem,inlay,ghost,trail){
  const world=new Matrix4()
  const solve=arms.map((a,j)=>armSolver(a,j?1:-1))
  const point=new Vector3(),rest=new Vector3(-.46,.54,.46),stowed=new Quaternion(),swing=new Quaternion()
  m.rotation.set(-.18,PI/2,.68)
  stowed.copy(m.quaternion)
- return (o,a,chest,w)=>{
+ return (o,a,chest,w,t,reduced)=>{
   trail.strip.visible=false
   m.visible=!!o.hammer
   if(!m.visible)return
   rest.y=.54+.045*Math.abs(w)
   m.position.copy(rest);m.quaternion.copy(stowed)
   const tone=weaponTone(o.gear,true,ghost)
+  if(inlay){
+   inlay.visible=!!tone.tier
+   if(inlay.visible){
+    inlay.material.color.setHex(tone.core)
+    inlay.scale.y=tone.tier===2?1.25:1
+   }
+  }
   const burning=a?.infused&&a.hammer&&!ghost
   m.scale.x=1+(ghost?0:.13*((o.gear?.hammer||1)-1))
-  gem.material.color.setHex(burning?0xff742e:tone.edge)
-  trail.strip.material.color.setHex(burning?0xff4d16:tone.core)
-  const size=ghost?.86:.86+.13*((o.gear?.hammer||1)-1)
+  gem.material.color.setHex(tone.tier?tone.core:burning?0xff742e:tone.edge)
+  trail.strip.material.color.setHex(burning&&!tone.tier?0xff4d16:tone.core)
+  const size=ghost?.86:.86+.13*((o.gear?.hammer||1)-1)+weaponSurge(a?.hammer?a:null,tone,t,reduced)
   gem.scale.setScalar(size)
   if(!a?.hammer)return
   const {grip,load,weight,lift,angle,recover}=hammerPose(a)
@@ -66,16 +73,18 @@ export function animateMaul(m,arms,gem,ghost,trail){
    const clearance=e[13]-.33*Math.abs(e[1])-.29*Math.abs(e[5])-.515*Math.abs(e[9])
    if(clearance<0)m.position.y-=clearance/max(.3,chest.matrixWorld.elements[5])
   }
-  if(dt>-.17&&dt<.075){
+  if(!reduced&&dt>-.17&&dt<.075){
    const strength=ease((dt+.17)/.105)*(1-ease((dt+.014)/.089))
    trail.strip.visible=true
    trail.strip.material.opacity=.52*strength
    for(let j=0;j<=trail.segments;j++){
     const f=j/trail.segments,pose=hammerPose(a,a.t-.115*f)
     const h=.36+pose.lift+1.09*cos(pose.angle),z=-.47-1.09*sin(pose.angle)
-    const span=(1-f*f)*.29
-    trail.attr.setXYZ(2*j,-.035-span,h,z)
-    trail.attr.setXYZ(2*j+1,-.035+span,h,z)
+    const span=(1-f*f)*.29*m.scale.x*(1+.11*(tone.tier||0))
+    // A ponta acompanha a cabeça já corrigida pelo piso.
+    const y=h+(m.position.y-point.y)*(1-f)*(1-f)
+    trail.attr.setXYZ(2*j,m.position.x-span,y,z)
+    trail.attr.setXYZ(2*j+1,m.position.x+span,y,z)
    }
    trail.attr.needsUpdate=true
   }
