@@ -780,7 +780,7 @@ Estado nesta versão: direção visual escrita concluída; concept art ilustrada
 
 ### Estado e evidência exigida
 
-**Estado em 0.9.37** — Campanha implementada em formato compacto e coberta por testes de simulação. A validação humana e a medição no hardware de referência permanecem pendentes. Os critérios abaixo são metas de aprovação.
+**Estado em 0.9.38** — Campanha implementada em formato compacto e coberta por testes de simulação. A validação humana e a medição no hardware de referência permanecem pendentes. Os critérios abaixo são metas de aprovação.
 
 O protótipo de CP03 terá 15–20 minutos, o trecho inicial do porto, dois inimigos, Elos, Elo de Atração, Retorno do Eco, um puzzle, uma arena de stress separada e Vigia simplificado. A validação do chefe completo de três fases ocorrerá antes de CP05. A arena de stress é ferramenta de teste e não aumenta a contagem de arenas da campanha.
 
@@ -963,3 +963,7 @@ Insígnias nos peitorais, aletas nos elmos e novas guardas nas espadas. A recupe
 ## 0.9.37 — Luz e vento nos seis capítulos
 
 As lajes recebem gradientes de luz e sombra nas margens. A luz de contorno ganha força sob as copas. Rajadas percorrem a vegetação do Porto e dos Jardins. Pétalas, brasas e cinzas seguem trajetórias distintas, com bruma ao fundo na cor de cada capítulo.
+
+## 0.9.38 — Marés e lava
+
+A espuma avança e recua no Porto e nos Jardins. Ondas cruzadas fragmentam os reflexos no WebGL detalhado. Nas Forjas, a lava circula entre placas escuras com fissuras luminosas. O modo Leve dispensa as ondulações e a granulação finas. O renderizador compatível reutiliza a tabela de ondas.

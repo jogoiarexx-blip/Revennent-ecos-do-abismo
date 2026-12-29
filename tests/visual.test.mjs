@@ -1440,3 +1440,21 @@ test('Pétalas, cinzas e brasas mudam a trajetória sem trocar o buffer',async()
  }
  assert.equal(paths.size,4)
 })
+
+test('Forjas • o fluxo alterna entre crosta e fissuras sem cobrir o piso',async()=>{
+ const View=await loadView(),{renderer,camera}=new View({replaceChildren(){}})
+ const {tideFor}=await import('../js/render/tides.js')
+ renderer.setSize(161,91)
+ camera.position.set(0,6,0);camera.lookAt(0,0,-6);camera.updateMatrixWorld()
+ const {pixels,z}=renderer,sea=tideFor({forge:true})
+ pixels.fill(0);z.fill(0)
+ const i=renderer.w*70
+ z[i]=1;pixels[i]=0xff123456
+ renderer.sea(camera,1,sea)
+ const first=pixels.slice(i+1,i+renderer.w)
+ assert.ok(first.some(c=>(c&255)<90))
+ assert.ok(first.some(c=>(c&255)>220))
+ renderer.sea(camera,2,sea)
+ assert.notDeepEqual(pixels.slice(i+1,i+renderer.w),first)
+ assert.equal(pixels[i],0xff123456)
+})

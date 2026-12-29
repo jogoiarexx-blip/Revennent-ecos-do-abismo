@@ -33,7 +33,7 @@ const seas={
  port:    {angle:-.31,banks:coast(false),deep:[6,37,54],crest:[25,112,123],glint:[255,196,112],mist:[137,150,154],drift:1},
  garden:  {angle:.18,banks:coast(true),deep:[9,38,36],crest:[53,114,83],glint:[218,243,156],mist:[82,108,101],drift:.57},
  archive: {angle:.26,deep:[19,22,59],crest:[69,80,148],glint:[124,230,255],mist:[103,100,142],drift:.72},
- forge:   {angle:0,deep:[88,22,26],crest:[223,56,12],glint:[255,183,52],mist:[132,60,42],drift:.43,lava:true}
+ forge:   {angle:0,deep:[49,21,30],crest:[232,54,9],glint:[255,206,76],mist:[132,60,42],drift:.43,lava:true}
 }
 export const tideFor=g=>g.heart?seas.heart:g.fortress?seas.fortress:g.forge?seas.forge:g.archive?seas.archive:g.garden?seas.garden:seas.port
 
@@ -44,7 +44,7 @@ varying vec3 world;
 void main(){
  world=(modelMatrix*vec4(position,1.)).xyz;
  float swell=.17*sin(world.x*.69+world.z*.32+clock)
-             +.09*sin(world.z*1.52-clock*1.3)+.05*sin(2.1*world.x+clock*2.);
+             +.09*sin(world.z*1.52-clock*1.3)+.055*sin(1.75*world.x-world.z*.84+clock*2.);
  world.y+=swell*(1.-.79*lava);
  gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
 }`
@@ -64,18 +64,31 @@ void main(){
  float q=sin(z*1.37+.86*sin(x*1.75+t)+swell-t);
  vec3 c;
  if(lava>.5){
-  float flow=abs(q*.57+swell*.43+.12*sin(z*4.7+x*3.1+t));
-  c=mix(deep,crest,smoothstep(.09,.79,flow));
-  c=mix(c,glint,1.-smoothstep(.015,.13,flow));
+  // Placas de basalto sobre canais incandescentes. As fissuras finas
+  // desaparecem à distância para evitar cintilação.
+  float detail=lite?0.:1.-smoothstep(9.,28.,d);
+  float warp=.42*q+.28*swell;
+  float grain=detail>0.?sin(9.7*x+6.2*z+5.*warp+2.*sin(z*8.3-x*4.8+t)):0.;
+  float channel=abs(.62*q+.38*swell+.085*sin(z*4.7+x*3.1+t)+.034*grain);
+  float crack=abs(sin(x*2.54-z*1.31+warp*3.+t*.34));
+  float seam=min(channel,crack*.84+.08+.09*swell);
+  float heat=1.-smoothstep(.045,.38,seam);
+  float blur=min(.18,fwidth(seam)*.55);
+  float core=(1.-smoothstep(.012,.106+.039*q+blur,seam))*(1.-3.*blur);
+  c=mix(deep,crest,clamp(heat+.10*swell+.07*grain,0.,1.));
+  c=mix(c,glint,core*(.81+.16*q));
  }else{
   float rip=sin(z*7.6+q*2.+sin(x*2.3+t)+t*1.5)*.39+swell*.42+q*.25;
   float fine=lite?0.:sin(z*33.+sin(x*6.+t)*2.5+t*2.)*(1.-smoothstep(7.,24.,d));
-  float ridge=rip+(world.y+1.15)*.74+fine*.14;
-  float reflection=1.-smoothstep(.035,.43,abs((x-cameraPosition.x)/max(1.,d)-angle+.045*q));
+  float crossWave=lite?0.:sin(3.6*x-4.8*z+1.3*q-t*1.7);
+  float ridge=rip+(world.y+1.15)*.74+fine*.14+.14*crossWave;
+  float reflection=1.-smoothstep(.035,.43,abs((x-cameraPosition.x)/max(1.,d)-angle+.055*q+.026*crossWave));
   c=mix(deep,crest,clamp(.44+ridge*.54,0.,1.));
   c=mix(c,mix(vec3(.68,.9,.93),glint,reflection),smoothstep(.62,1.06,ridge)*.85);
   c=mix(c,glint,.24*reflection*reflection*smoothstep(.04,.72,ridge));
-  c+=vec3(.18,.23,.22)*smoothstep(.88,1.06,ridge);
+  float sparkle=smoothstep(.72,1.09,ridge+.32*fine);
+  c+=mix(vec3(.12,.18,.18),glint*.48,reflection)*sparkle;
+  c=mix(c,mist,.17*smoothstep(6.,30.,d));
   if(shore && d<32.){
    int row=int(floor(-z)-origin);
    if(row>=0 && row<64){
@@ -83,13 +96,15 @@ void main(){
     float edge=abs(x)-(x<0.?bank.x:bank.y);
     if(edge>=0. && edge<3.){
      float fade=1.-smoothstep(18.,32.,d);
-     float band=abs(edge-.21-.16*q-.11*swell);
+     float surge=.5+.5*sin(z*.83-t*1.72+q);
+     float band=abs(edge-.12-.36*surge-.13*q-.08*fine);
      float foam=(1.-smoothstep(.025,.31,band))*(.48+.24*rip+.22*fine);
-     float wash=abs(edge-.82-.26*q+.13*swell);
-     foam+=max(0.,.22-wash)*smoothstep(-.34,.62,rip);
+     float wash=abs(edge-.64-.53*surge-.21*q+.13*swell);
+     foam+=max(0.,.31-wash)*smoothstep(-.34,.62,rip+fine*.27);
+     c*=1.-.22*fade*(1.-smoothstep(0.,.95,edge));
      float lamp=bank.z*(1.-smoothstep(.12,1.65,abs(edge-.58+.33*q)));
      c=mix(c,glint,lamp*fade*smoothstep(-.38,.78,rip+fine*.26)*.94);
-     c=mix(c,vec3(.79,.99,.93),foam*fade);
+     c=mix(c,vec3(.79,.99,.93),clamp(foam*fade,0.,1.));
     }
    }
   }

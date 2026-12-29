@@ -46,7 +46,8 @@ export class Compat {
  let depth=1/d,blendAlpha=min(1,(48-d)/25),a255=255*blendAlpha*blendAlpha*(3-2*blendAlpha)<<24
  let sz=pz+d*(b*e[6]-e[10]),sx=px+d*(b*e[4]-e[8]-e[0]/m[0]),inc=2*d/w/m[0],foam=max(0,(d-12)/36)
  let ph=sz*3.8+sin(t*.78+sz*2.3)*2,ph2=sz*1.27-t
- const axis=px+angle*d,spread=2.77/d
+ const axis=px+angle*d+.048*d*wave(ph2),spread=2.77/d
+ const surge=banks ? .5+.5*wave(sz*.83-t*1.72) : 0
  const row=(floor(-sz)+3)*3
  const coast=banks&&d<32&&row>=0&&row<banks.length
  const left=coast?banks[row]:0,right=coast?banks[row+1]:0
@@ -54,17 +55,23 @@ export class Compat {
  for(let x=0;x<w;x+=2,sx+=inc*2){
  let j=y*w+x
  if(z[j]>=depth&&(x+1>=w||z[j+1]>=depth))continue
- let f=wave(ph+wave(1.07*sx+t)*2.1+.47*wave(2.53*sx-t))+wave(sx*.68+ph2)*.72
+ let f
  let tone,shine
  if(lava){
-  const flow=abs(f*.58+.12*wave(sz*4.7+sx*3.1+t))
-  tone=min(1,flow*1.25)
-  shine=max(0,1-flow*6.4)
+  const swell=wave(sx*.87+sz*.68+t*.71)
+  const q=wave(sz*1.37+.86*wave(sx*1.75+t)+swell-t)
+  f=q+swell*.7
+  const channel=abs(.62*q+.38*swell+.085*wave(sz*4.7+sx*3.1+t))
+  const crack=abs(wave(sx*2.54-sz*1.31+f*1.37+t*.34))
+  const seam=min(channel,crack*.84+.08+.05*f)
+  tone=min(1,max(0,1.15-seam*2.83))
+  shine=min(1,max(0,1-seam*8.4))*(.81+.09*f)
  }else{
+  f=wave(ph+wave(1.07*sx+t)*2.1+.47*wave(2.53*sx-t))+wave(sx*.68+ph2)*.72
   const crestLine=f+.24*wave(sz*24+sx*5+f+t)*(1-foam)
   tone=min(1,max(0,.43+crestLine*.31))
-  const beam=max(0,1-abs(sx-axis)*spread)
-  shine=min(1,max(0,crestLine-1.12)*(.57+.43*beam)+.16*beam*beam*max(0,crestLine))
+  const beam=max(0,1-abs(sx-axis+.024*d*f)*spread)
+  shine=min(1,max(0,crestLine-1.12)*(.57+.43*beam)+.27*beam*beam*max(0,crestLine))
  }
  const a=(1-foam)*(1-shine),b0=a*(1-tone),b1=a*tone,b2=shine*(1-foam)
  let col=pack(deep[0]*b0+crest[0]*b1+glint[0]*b2+mist[0]*foam,
@@ -73,10 +80,10 @@ export class Compat {
  if(coast){
   const edge=abs(sx)-(sx<0?left:right)
   if(edge>=0&&edge<3){
-   const froth=max(0,1-abs(edge-.22-.16*f)*3.7)+max(0,.22-abs(edge-.82-.2*f))*max(0,f)
+   const froth=max(0,1-abs(edge-.12-.36*surge-.13*f)*3.7)+max(0,.31-abs(edge-.64-.53*surge-.18*f))*max(0,f)
    const lamp=banks[row+2]*max(0,1-abs(edge-.58+.3*f)*.85)
    if(lamp>0)col=blend(col,0xff70c4ff,fade*lamp*min(1,max(0,.37+.59*f)))
-   if(froth>0)col=blend(col,0xffedffca,fade*froth*(.48+.16*f))
+   if(froth>0)col=blend(col,0xffedffca,min(1,fade*froth*(.48+.16*f)))
   }
  }
  if(z[j]<depth)pixels[j]=z[j]?col:(col&0xffffff)|a255
