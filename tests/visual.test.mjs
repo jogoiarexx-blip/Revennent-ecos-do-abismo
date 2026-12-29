@@ -1415,3 +1415,28 @@ test('A reserva de quedas troca de trajetória sem reaproveitar a finalização 
   assert.equal(v.defeats.pool.length,1)
  }
 })
+
+test('A luz nas quatro pontas das lajes coincide na junção e preserva as cores dos seis capítulos',async()=>{
+ const {slabLight}=await import('../js/render/scenery.js')
+ for(const zone of ['port','garden','archive','forge','heart','fortress']){
+  const left=slabLight(zone,-3,4,1,2,1)
+  const right=slabLight(zone,-1,4,3,2,1)
+  assert.deepEqual(left[1],right[0])
+  assert.deepEqual(left[3],right[2])
+  assert.notDeepEqual(left[0],left[1])
+  for(const c of left.flat())assert.ok(Number.isFinite(c)&&c>0)
+ }
+})
+
+test('Pétalas, cinzas e brasas mudam a trajetória sem trocar o buffer',async()=>{
+ const {Group}=await import('../vendor/three/three.module.js')
+ const {flakes}=await import('../js/render/breeze.js')
+ const batch=flakes(new Group()),pos=batch.mesh.geometry.attributes.position
+ const paths=new Set()
+ for(const zone of ['port','garden','fortress','forge']){
+  batch.update({p:{s:12},[zone]:true},1.2,false,false,false)
+  paths.add(pos.getX(0))
+  assert.equal(batch.mesh.geometry.attributes.position,pos)
+ }
+ assert.equal(paths.size,4)
+})

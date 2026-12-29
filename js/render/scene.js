@@ -1,7 +1,7 @@
 import {pottery} from './pottery.js'
 import {wardrobe} from './wardrobe.js'
 import {compactShape,groundShadow,weaponLight} from './figure.js'
-import {slabGeometry,pavingTone} from './scenery.js'
+import {slabGeometry,slabLight} from './scenery.js'
 import {Defeats,track,recoil as impact} from './enemy-motion.js'
 import {createHeart} from './heart-view.js'
 import {createFortress} from './fortress-view.js'
@@ -50,7 +50,7 @@ function bud(p,c,x,y,z,w,h=w,d=w){
 function paver(p,c,x,y,z,w,h,d,region,margin){
  const m=mesh(p,slabGeometry(margin<=w*.5+.06),c,x,y,z)
  m.scale.set(w,h,d)
- m.userData.tint=pavingTone(region,x,-z,margin)
+ m.userData.corners=slabLight(region,x,-z,margin,w,d)
  return m
 }
 function inlay(p,c,y,z,r,ratio){
@@ -83,7 +83,7 @@ function merged(obj,material,compact=false){
  let col=m.material.color
  // Sombreado permanente nas laterais das tábuas e blocos.
  const tone=material.userData.surface ? .84+.16*nor.y : material.userData.figure ? .92+.22*nor.y+.065*abs(nor.x) : 1
- const tint=m.userData.tint
+ const tint=m.userData.corners?.[(attr.position.getZ(i)>0?2:0)+(attr.position.getX(i)>0?1:0)]
  if(tint)colors.push(col.r*tone*tint[0],col.g*tone*tint[1],col.b*tone*tint[2])
  else colors.push(col.r*tone,col.g*tone,col.b*tone)
  if(material.userData.surface){

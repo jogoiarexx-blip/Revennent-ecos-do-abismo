@@ -217,3 +217,11 @@ h1{margin:0;line-height:.92;text-transform:uppercase;letter-spacing:-.047em;font
  .heartMenu #cover{background:linear-gradient(0deg,#130f19 15%,#221329de 54%,transparent 88%),url(../assets/images/porto.webp) 80% top/auto 66% no-repeat,#130f19}
  #choices:has(button:nth-child(9)){margin-top:2vh}
 }
+
+/* Faixa de bruma presa ao panorama, atrás dos personagens. */
+#horizon::before{content:"";position:absolute;inset:38% 0 0;background:linear-gradient(transparent,var(--mist,#ffdbac38) 49%,transparent 80%)}
+#horizon.grove{--mist:#c5edac40}
+#horizon.forgeSky{--mist:#ff723b47}
+#horizon.archiveSky{--mist:#b1e4ff44}
+#horizon.fortressSky{--mist:#ffb2993d}
+#horizon.heartSky{--mist:#eca13a33}

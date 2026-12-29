@@ -56,3 +56,26 @@ export function pavingTone(region,x,s,margin){
   }
  }
 }
+
+// Quatro amostras por laje. A interpolação das cores cria penumbra
+// contínua entre pedras, inclusive no renderizador sem mapa de sombras.
+export function slabLight(region,x,s,margin,w,d){
+ const edge=abs(x)+margin,corners=[]
+ for(const dz of [-.5,.5])for(const dx of [-.5,.5]){
+  const u=x+dx*w,v=s-dz*d,bank=max(0,edge-abs(u))
+  const color=pavingTone(region,u,v,bank)
+  const seam=max(0,1-bank/1.28)
+  const grove=region==='garden'
+  const period=grove?4:5
+  const axis=v+(u+edge)*8/9-(grove?.5:0)
+  const bar=max(0,1-abs(axis-period*Math.round(axis/period))/1.08)
+  const cast=(grove||region==='port')&&u<0?.38*bar*max(0,1-bank/2.7):0
+  const leaf=grove?(.5+.5*sin(u*2.23+v*.79)*cos(v*1.72-u*.47)):0
+  const shade=1-.17*seam-cast-.29*leaf
+  color[0]*=shade+.17*leaf**4
+  color[1]*=shade+.08*leaf
+  color[2]*=shade+.18*leaf+.07*seam
+  corners.push(color)
+ }
+ return corners
+}
