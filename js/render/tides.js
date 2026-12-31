@@ -1,5 +1,6 @@
 import {Mesh,PlaneGeometry,ShaderMaterial,Vector3} from '../../vendor/three/three.module.js'
 
+import {channel} from '../game/namar.js'
 import {width} from '../game/game.js'
 import {span,isSide} from '../game/garden.js'
 import {caches} from '../game/arsenal.js'
@@ -14,7 +15,8 @@ function coast(garden){
   const s=i/3-3,w=garden?span(s):width(s)
   rows[i]=rows[i+1]=w
   const side=garden?isSide(s):s>=57&&s<61?1:0
-  if(side)rows[i+(side>0?1:0)]=garden?15:13
+  if(side)rows[i+(side>0?1:0)]=garden?15:channel.end
+  if(!garden&&s>=37&&s<41)rows[i+1]=16
   for(const c of caches){
    if((c.stage>=6)===garden&&s>=c.s-2&&s<c.s+2)rows[i+(c.x>0?1:0)]=Math.abs(c.x)+1.5
   }

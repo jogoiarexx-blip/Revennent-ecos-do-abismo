@@ -16,7 +16,7 @@ export function fighting(g){
  return !!g&&!g.done&&(!!g.boss||g.foes.some(f=>f.hp>0))
 }
 export function encounter(g){
- return [g.stage,g.stage===1&&g.sentry?1:0,g.wing||0].join('/')
+ return [g.stage,g.stage===1&&g.sentry||g.stage===4&&g.rearguard?1:0,g.wing||0].join('/')
 }
 export class Attempts{
  key=''

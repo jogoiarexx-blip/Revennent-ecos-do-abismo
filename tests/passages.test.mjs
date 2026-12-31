@@ -8,7 +8,7 @@ test('Sete desvios de história, com recuperação sem alterar o checkpoint ou a
  const slots=[5,11,17,24,29,39].map(cp=>({cp,gift:'vida',deaths:2,time:100}))
  const a=new Arsenal()
  const list=paths(slots,a)
- assert.deepEqual(list.map(o=>o.stage),[3,8,9,13,15,30,31])
+ assert.deepEqual(list.map(o=>o.stage),[2,8,9,13,15,30,31])
  for(const c of list){
   const events=[],slot=slots[chapterOf(c.stage)],cp=slot.cp
   const g=passage(c,a,(id,val)=>{

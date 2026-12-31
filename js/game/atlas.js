@@ -1,4 +1,4 @@
-import {seal as pier} from './game.js'
+import {seal as pier,channelKey} from './namar.js'
 import {crypt,memory as orchard} from './garden.js'
 import {seal as workshop,letter} from './forge.js'
 import {secrets} from './heart.js'
@@ -7,7 +7,7 @@ import {objects} from './breakables.js'
 import {caches,gear} from './arsenal.js'
 import {seal,memory} from './archive.js'
 
-const paths=new Map([[3,[pier,'seal']],[8,[crypt,'bloom']],[9,[orchard,'letter']],[13,[workshop,'vigor']],[15,[letter,'letter']],[30,[secrets[0],'relics',1]],[31,[secrets[1],'relics',2]]])
+const paths=new Map([[2,[pier,'seal']],[8,[crypt,'bloom']],[9,[orchard,'letter']],[13,[workshop,'vigor']],[15,[letter,'letter']],[30,[secrets[0],'relics',1]],[31,[secrets[1],'relics',2]]])
 const starts=[0,6,12,18,25,30,40]
 const titles=['Porto de Namar','Jardins Funerários','Forjas do Abismo','Arquivo Inferior','Fortaleza do Abismo','Coração do Abismo']
 export const bossClaims=['boss-5','boss-11','smith','leviathan','veyr','voice']
@@ -17,7 +17,7 @@ export const archives=[
  {...memory,stage:21,id:'a-memory',edge:11,name:'Observatório do Arquivo',hint:'Trave o contrapeso e siga à direita.'}
 ]
 const goals=[
- 'Siga em direção ao farol.','Derrote os devotos da praça.','Puxe o contrapeso e projete um Eco na placa.','Feche as duas comportas.','Escolha uma bênção no altar.','Derrote o Vigia.',
+ 'Siga em direção ao farol.','Derrote os devotos da praça.','Puxe o contrapeso e projete um Eco na placa.','Acione as comportas e suba até a casa de bombas.','Vença as duas ondas e escolha uma bênção no santuário.','Derrote o Vigia.',
  'Siga até a alameda.','Defenda a alameda dos cantores.','Receba o Pulso e acenda os braseiros.','Alinhe o emissor da cisterna.','Limpe o anel funerário.','Derrote a Mãe das Raízes e recupere o mapa.',
  'Atravesse a doca.','Solte os dois pesos e recolha o martelo.','Liberte a passagem da prisão.','Trave a válvula com a ajuda do Eco.','Atravesse as esteiras.','Derrote o Ferreiro e suba no elevador.',
  'Abra caminho até as lentes.','Desperte o Véu e alinhe as lentes.','Fale com Sira e vença os guardas.','Alinhe o prisma e trave o contrapeso.','Liberte Nara e abra a comporta.','Escape da onda.','Vença o Leviatã e alcance a saída.',
@@ -47,7 +47,7 @@ export function atlas(saves,a,live=null){
   for(const c of caches)add(c.stage,'chest',c.name,c.hint,a.owned.has(c.id)||found('chest-'+c.id),c)
   for(const [stage,key,hint] of [[3,'scales','Derrote a sentinela do mercado.'],[9,'ember','Derrote o cantor no jardim.']])
    add(stage,'relic',gear[key].name,hint,a.owned.has(key))
-  passage(3,'Selo de vigor','Após o combate, siga pelo píer à direita.',slot.seal)
+  passage(2,'Selo de vigor','Rompa a parede rachada à direita do depósito com um golpe pesado.',slot.seal)
   passage(8,'Selo das raízes','Entre na cripta à esquerda.',slot.bloom)
   passage(9,'Memória de Nara','Procure a passagem à direita da cisterna.',slot.letter)
   passage(13,'Selo da oficina','Golpeie o selo à esquerda com o martelo.',slot.vigor||found('forge-seal'))
@@ -57,7 +57,7 @@ export function atlas(saves,a,live=null){
   passage(31,'Lembrança do jardim','Após os condutos, procure à direita.',slot.relics&2)
   for(const o of objects){
    const label=(memories.has(o.key)?'Memória · ':'Selo de vigor · ')+(o.type==='vase'?'Vaso':'Caixa')
-   add(o.stage,'object',label+(o.x<0?' à esquerda':' à direita'),o.rare?'Raro · 18 Ecos':o.value+' Ecos',found(o.key),{id:o.key,stage:o.stage,name:label.replace(/ · $/,''),object:o})
+   add(o.stage,'object',label+(o.x<0?' à esquerda':' à direita'),o.key===channelKey?'Drene o canal e entre pela direita do mercado.':o.rare?'Raro · 18 Ecos':o.value+' Ecos',found(o.key),{id:o.key,stage:o.stage,name:label.replace(/ · $/,''),object:o})
   }
   const items=stages.flatMap(s=>s.items)
   const count=list=>list.filter(item=>item.done).length

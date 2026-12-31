@@ -1,7 +1,8 @@
+import {channel} from './namar.js'
 const echo='Grave dois segundos parado sobre a placa esquerda. Caminhe até o mecanismo da direita, projete o Eco e '
 const clues={
  2:['O bloco dourado e a placa turquesa fazem parte da mesma passagem.','Puxe o contrapeso à direita. Grave dois segundos na placa esquerda. Vá à grade central, projete o Eco e corra para a frente.'],
- 3:['Uma roda controla a corrente. A outra precisa de alguém na trava.','Feche a roda oeste. '+echo+'puxe a roda leste. A alavanca vermelha da roda oeste permite reiniciar.'],
+ 3:['Uma roda controla a corrente. A outra precisa de alguém na trava.','Feche a roda oeste. '+echo+'puxe a roda leste. Acione o elevador no centro. A alavanca vermelha da roda oeste permite reiniciar.'],
  8:['Duas chamas afastam as raízes.','Pegue o Pulso de Cinzas no altar e use-o junto de cada braseiro. Aqui ele não consome essência.'],
  9:['Uma presença sustenta o emissor enquanto outra ajusta a lente.',echo+'interaja com o emissor.'],
  13:['O suporte central depende dos dois pesos laterais.','Interaja com os pesos nos dois lados da oficina. Depois recolha o martelo no suporte central.'],
@@ -30,8 +31,8 @@ function progress(g){
 }
 function detour({stage,p:{x,s}}){
  switch(stage){
-  case 2:return x< -7.4
-  case 3:return Math.abs(x)>9&&s<61
+  case 2:return Math.abs(x)>7.4
+  case 3:return x>channel.edge
   case 8:return Math.abs(x)>9
   case 9:return x>10
   case 13:return x< -8

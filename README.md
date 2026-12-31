@@ -1,10 +1,22 @@
 # Revennent • Ecos do Abismo
 
-Jogo de ação 3D em Three.js. A versão 0.9.38 inclui o Porto de Namar, os Jardins Funerários, as Forjas do Abismo, o Arquivo Inferior, a Fortaleza do Abismo e o Coração do Abismo. Iram pode gravar dois segundos de movimento e um golpe para projetar um Eco, ativar mecanismos e atacar junto com ele.
+Jogo de ação 3D em Three.js. A versão 0.9.39 inclui o Porto de Namar, os Jardins Funerários, as Forjas do Abismo, o Arquivo Inferior, a Fortaleza do Abismo e o Coração do Abismo. Iram pode gravar dois segundos de movimento e um golpe para projetar um Eco, ativar mecanismos e atacar junto com ele.
 
 [Leia o GDD completo, versão 1.2](docs/GDD-Ecos-do-Abismo.md). O documento descreve a campanha planejada. O protótipo condensa os seis capítulos em percursos curtos. Os tempos de campanha do GDD são metas de produção.
 
 [Jogar no GitHub Pages](https://jogoiarexx-blip.github.io/Revennent-ecos-do-abismo/)
+
+## 0.9.39 — As passagens de Namar
+
+O capítulo I segue o percurso da seção 24.1 do GDD. Os quatro marcos são o cais de chegada, a passarela elevada, a casa de bombas e o santuário do farol. As ondas e os mecanismos também têm salvamentos intermediários. No menu, **Continuar no porto** indica o ponto de retorno.
+
+1. Na praça inundada, enfrente os dois devotos. Apare o corte do sentinela e responda com um ataque leve, ou rompa a guarda com um pesado.
+2. No depósito, puxe o contrapeso para elevar a passarela. Grave dois segundos sobre a placa turquesa e projete o Eco junto à grade. À direita, um golpe pesado na parede rachada abre o porão de sal. O selo concede 10 pontos de vida máxima.
+3. No Mercado dos Afogados, evite os disparos do cantor. Feche a comporta oeste, grave na trava e projete o Eco junto à roda leste. Acione a manivela central para elevar a plataforma ou siga pela direita do mercado. No canal drenado, a caixa guarda a memória **A roda**. A escada leva à casa de bombas.
+4. O trinco à esquerda da casa de bombas abre um atalho de ida e volta até a passarela. É possível voltar do santuário para buscar segredos antes de entrar no cais do Vigia.
+5. No pátio, derrote o Carrasco e a segunda onda. Quando o golpe do Eco atingir o escudo de um sentinela em movimento, ataque pelo flanco. Escolha uma bênção no santuário antes da luta em duas fases contra o Vigia.
+
+O selo do antigo píer e a memória da antiga caixa do mercado conservam as chaves originais. Quem já os coletou mantém os prêmios. O mapa continua usando os mesmos seis índices do Porto e as 40 áreas da campanha. As salas laterais, o elevador e a ponte usam a geometria e os materiais do cenário, sem downloads de novos recursos gráficos.
 
 ## 0.9.38 — Marés e lava
 

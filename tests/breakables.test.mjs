@@ -14,7 +14,7 @@ test('Seis capítulos com um raro por capítulo e 30 achados alcançáveis após
  assert.equal(objects.length,30)
  for(const o of objects){
   const cp=o.stage,C=[Game,Garden,Forge,Archive,Fortress,Heart][[6,12,18,25,30,40].findIndex(end=>cp<end)]
-  const g=new C({arsenal,save:{cp,pack:cp===9,spoken:cp===20,fortress:C===Fortress,heart:C===Heart}})
+  const g=new C({arsenal,save:{cp,marketClear:cp===3,west:cp===3,east:cp===3,pack:cp===9,spoken:cp===20,fortress:C===Fortress,heart:C===Heart}})
   assert.ok(nearby(g).includes(o)&&nearby(g).length<=2)
   const p=g.p
   p.x=o.x;p.s=o.s;g.limit(p)

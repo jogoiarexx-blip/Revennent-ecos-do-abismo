@@ -1458,3 +1458,25 @@ test('Forjas • o fluxo alterna entre crosta e fissuras sem cobrir o piso',asyn
  assert.notDeepEqual(pixels.slice(i+1,i+renderer.w),first)
  assert.equal(pixels[i],0xff123456)
 })
+
+test('Namar • no modo Leve, os desvios usam as mesmas malhas e respeitam a retomada',async()=>{
+ const View=await loadView(),view=new View({replaceChildren(){}})
+ view.low=true;view.resize()
+ const assets=new Set()
+ view.portTools.traverse(m=>{if(m.geometry)assets.add(m.geometry)})
+ const frames=[
+  [{cp:2},0,33,false,false],
+  [{cp:2,counter:true,cellar:true},13,39,true,false],
+  [{cp:3,marketClear:true,west:true,east:true},16,61,false,false],
+  [{cp:3,marketClear:true,west:true,east:true,lift:true,pump:true},0,74,false,false],
+  [{cp:4,patio:true},0,85,false,true]
+ ]
+ for(const [save,x,s,treasure,shrine] of frames){
+  const g=new Game({save})
+  Object.assign(g.p,{x,s})
+  view.reset();view.frame(g,1/60)
+  assert.equal(view.treasure.visible,treasure)
+  assert.equal(view.blessing.parent.visible,shrine)
+  view.portTools.traverseVisible(m=>{if(m.geometry)assert.ok(assets.has(m.geometry))})
+ }
+})

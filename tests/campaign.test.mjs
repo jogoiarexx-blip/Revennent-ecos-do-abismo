@@ -71,17 +71,20 @@ test('Campanha contínua • do cais ao epílogo com os seis chefes e as quarent
  go(0,15);fight()
 
  go(0,33);press('act');assert.ok(g.counter)
+ go(5.8,39);step({x:1});press('heavy');step({},48);assert.ok(g.cellar)
+ go(11,39);go(seal.x,seal.s);press('act');assert.equal(g.hpmax,110)
+ go(11,39);go(6,39)
  go(stone.x,stone.s);press('echo');step({},122);assert.equal(g.e.frames.length,40)
  go(0,45);step({s:1},35);assert.ok(g.p.s<46)
  press('echo');go(0,54);assert.equal(g.stage,3);assert.ok(!g.e.ghost)
  fight();assert.ok(g.marketClear&&!g.ready);assert.equal(g.kills,8)
- go(0,59);go(seal.x,seal.s);press('act');assert.equal(g.hpmax,110)
+ assert.ok(g.seal)
  go(0,59);go(west.x,west.s-1.9);press('act');assert.ok(g.pressure)
 
  go(east.x,east.s-1.9);press('pull');assert.equal(g.east,false)
  go(brake.x,brake.s);press('echo');step({},121);go(east.x,east.s-1.9);press('echo');press('pull');assert.ok(g.east)
- go(0,67);go(0,78);assert.equal(g.stage,4);fight()
- go(0,80.2);press('act');assert.ok(events.has('shrine'));g.bless('forca')
+ go(0,68.5);assert.ok(!g.lift);press('act');assert.ok(g.lift);go(0,78);assert.equal(g.stage,4);fight()
+ go(0,85);press('act');assert.ok(events.has('shrine'));g.bless('forca')
  go(0,97);assert.equal(g.stage,5)
  go(0,104)
  let b=g.boss,phases=new Set(),seen=new Set()
@@ -90,7 +93,7 @@ test('Campanha contínua • do cais ao epílogo com os seis chefes e as quarent
  let press={heavy:i%15===0,pull:b.state==='chain',jump:b.state==='wind'&&b.t<.42&&b.type==='onda',dodge:b.state==='wind'&&b.t<.24&&b.type!=='onda'}
  step({x:press.dodge?(g.p.x>0?-1:1):Math.abs(g.p.x)>.09?-Math.sign(g.p.x):0,press})
  }
- assert.equal(phases.size,2);assert.ok(seen.has('punho'));assert.ok(seen.has('sal'));assert.equal(g.done,'won');assert.equal(g.kills,11)
+ assert.equal(phases.size,2);assert.ok(seen.has('punho'));assert.ok(seen.has('sal'));assert.equal(g.done,'won');assert.equal(g.kills,14)
  }
  end()
  begin(Garden,'garden')

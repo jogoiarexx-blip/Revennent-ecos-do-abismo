@@ -1,3 +1,5 @@
+import {createPortRoute} from './namar-view.js'
+import {ladder,winch,channel,channelKey} from '../game/namar.js'
 import {pottery} from './pottery.js'
 import {wardrobe} from './wardrobe.js'
 import {compactShape,groundShadow,weaponLight} from './figure.js'
@@ -211,6 +213,7 @@ function staticWorld(view){
  for(let s=-3;s<112;s++){
  let w=width(s),wood=w<4
  if(s%16===0&&s>0)section()
+ if(s>=46&&s<51||s>=70&&s<72)continue // Plataformas móveis do Porto
  // Rochas de basalto fora das passarelas. O topo claro acompanha o corte da pedra.
  if([7,29,49,74,90].includes(s))for(const side of [-1,1]){
   if(s===7&&side===1)continue
@@ -234,8 +237,8 @@ function staticWorld(view){
  }
  for(let a of [-1,1]){
  let x=a*(w-.18)
- if(a>0&&s>=4&&s<8||a<0&&s>=34&&s<38)continue
- if(!wood&&!(s>=57&&s<61&&a>0))box(g,0xb3a185,x,.07,-s-.5,.38,.22,.984)
+ if(a>0&&(s>=4&&s<8||s>=37&&s<41||s>=57&&s<61)||a<0&&s>=34&&s<38)continue
+ if(!wood)box(g,0xb3a185,x,.07,-s-.5,.38,.22,.984)
  // Blocos de contenção com a linha úmida da maré na base dos cais.
  if(!wood&&s%3===0&&width(s+1)===w){
   const bank=x+a*.42
@@ -260,7 +263,7 @@ function staticWorld(view){
  section()
  // Reúne objetos da mesma praça, preservando a ordem de geração das variações.
  const plazas=Array.from({length:5},()=>new T.Group())
- const plaza=s=>plazas[s<=24?0:s<=46?1:s<=70?2:s<=87?3:4]
+ const plaza=s=>plazas[s<=24?0:s<=46?1:s<=70?2:s<=91?3:4]
  for(let s of [10,16,20,33,38,43,54,56,64,79,84,98,104]){
  g=plaza(s)
  for(let a of [-1,1]){
@@ -270,11 +273,10 @@ function staticWorld(view){
 
  }
 }
- for(let j=0;j<10;j++)box(plaza(58),0x835943,11,-.1,-57.2-.4*j,4,.21,.38)
  for(let s of quayLamps){
   for(let a of [-1,1])lamp(plaza(s),lit,a*(width(s)-.22),-s,1.3)
  }
- for(let s of [24,46,70,87]){
+ for(let s of [24,46,70,91]){
  g=plaza(s)
  for(let a of [-1,1]){
  let x=a*3.68
@@ -322,7 +324,7 @@ function staticWorld(view){
  cyl(lit,fire,0,31,-133,3.6,3.6,4);flare(lit,0,31,-128,21)
  section()
  for(let [s,a] of [[12,-1],[34,1],[58,-1],[82,1],[100,-1]]){
- let x=a*(14+rng()*2)
+ let x=a*(14+rng()*2)+(a===1&&(s===34||s===58)?8:0)
  cyl(deck,0x554433,x,1.4,-s,.092,.155,8.9)
  box(g,bronze,x,4.7,-s,4.2,.095,.095)
  for(let y=0;y<9;y++)box(deck,y%2?0x934938:0x954b39,x+.22*sin(y*.42),4.45-y*.56,-s+.58*sin(y*.42),3.98-.098*y,.58,.078)
@@ -1193,7 +1195,7 @@ export class View {
  for(let j=0;j<65;j++){let xx=(7.6+rng()*2.21)*i;ball(this.riptide,j%4?0x4f9fa0:0xa2cec6,xx,.088,-94.55-j*.264,.38,.26+rng()*.41,.64)}
  }
  merged(this.riptide,normalMat)
- this.gates=[24,46,70,87].map(s=>gate(scene,s))
+ this.gates=[24,46,70,91].map(s=>gate(scene,s))
  this.player=actor(scene,'hero');this.echo=actor(scene,'echo');this.boss=actor(scene,'boss')
  this.foes=Array.from({length:8},()=>({man:actor(scene,'man'),shield:actor(scene,'shield'),warn:warning(scene,2.42,PI*.97),big:warning(scene,3,PI*.97)}))
  this.spots=[warning(scene,3.45),warning(scene,2.05),warning(scene,2.05),warning(scene,2.05),warning(scene,7),warning(scene,15)]
@@ -1239,6 +1241,7 @@ export class View {
  for(let i=0;i<4;i++)cyl(shrine,i%2?bronze:iron,0,.2+i*.28,0,1.47-i*.23,1.53-i*.23,.28,8)
  this.blessing=group(shrine,0,2.15,0);emblem(this.blessing,0,0,0,.76,glow);flare(this.blessing,0,0,0,4,0x4affec)
  this.portTools=group(scene);this.portTools.add(this.portChoir,this.resetArm,this.pad,this.mass,this.ratchet,shrine,this.treasure,...this.gates,...this.wheels.map(o=>o.base))
+ this.portRoute=createPortRoute(this,{group,box,bud,cyl,batch,glow,fire})
  this.inferno=group(scene)
  for(let i=0;i<2;i++){
   let m=arc(this.inferno,1,PI*.81,i?0xffee95:0xff6216);m.position.y=i*.32+.056;m.rotation.z=i*.093
@@ -1587,7 +1590,8 @@ export class View {
   }
  }
  this.aura.visible=p.rage>0;this.aura.position.set(p.x,p.y,-p.s);this.aura.scale.setScalar(1+sin(t*9)*.116)
- let a=this.snap?1:1-Math.exp(-dt*7.5)
+ const snap=this.snap
+ let a=snap?1:1-Math.exp(-dt*7.5)
  let battle=g.foes.length>0
  let mid=p.s+(b?clamp((108-p.s)*.41,3.3,5.1):battle?2.25:3.6)
  let intro=g.stage===0||g.stage===6?clamp((12-p.s)/3.35,0,1):0
@@ -1635,7 +1639,7 @@ export class View {
   focusX=sin(p.dir)*action.reach*.5*framing
   focusY=framing*(sky?.72:action.hammer?.38:.17)
  }
- let branch=g.cache&&abs(p.s-g.cache.s)<2.35&&Math.sign(g.cache.x)*p.x>g.cache.edge-.65
+ let branch=g.stage===2&&p.x>6.8||g.stage===3&&p.x>channel.edge-.5||g.cache&&abs(p.s-g.cache.s)<2.35&&Math.sign(g.cache.x)*p.x>g.cache.edge-.65
  if(branch){high=max(high,6);intro=0;mid=p.s+1.65}
  let target=new V(p.x*(branch?1:tree?.57:b?.41:battle?.78:.86),high+far,-p.s+offset+far*.6)
  if(framing){
@@ -1683,6 +1687,7 @@ export class View {
  daylight(this,p,drift,g.boss||falling||g.shatter>0)
  const focus=g.boss?.special||g.boss?.state==='wind'||g.boss?.state==='rings'
  if(this.port.visible){
+  this.portRoute(g,snap?1:dt)
   this.coast.update(p.s,t,this.low,this.reduced)
   this.halos?.(p.s,cam,drift)
  }
@@ -1690,7 +1695,7 @@ export class View {
  this.dust.material.opacity=focus?.29:.76
  this.dust.geometry.setDrawRange(0,focus?(this.low?96:240):this.low?240:650)
  this.dust.position.set(sin(drift*.2)*1.7,(g.forge?1.4:.6)*sin(drift*(g.forge?.85:.47)),cos(drift*.4))
- let gates=[g.stage>1||g.stage===1&&g.ready,g.plateOpen,g.stage>3||g.stage===3&&g.ready,!!g.gift]
+ let gates=[g.stage>1||g.stage===1&&g.ready,g.plateOpen,g.lift,!!g.gift]
  this.gates.forEach((m,i)=>{m.position.y+=(gates[i]?-4.3-m.position.y:-m.position.y)*min(1,dt*8);m.visible=m.position.y>-4&&abs(m.position.z+p.s)<34})
  if(this.port.visible)for(const light of this.portLights){
   const distance=light.userData.depth-p.s
@@ -1699,8 +1704,8 @@ export class View {
  if(e.ghost)e.ghost.gear=g.arsenal;this.echo.show(e.ghost,t,this.reduced)
  if(b?.hp<=0)b=null
  this.boss.show(b,t)
- this.mass.position.y=g.counter?-2:0;this.pad.visible=g.counter;this.padGlow.scale.setScalar(3.8+.56*sin(t*3))
- this.treasure.position.y=1.16+.13*sin(t*3);this.treasure.rotation.y=sin(t*2)*.54;this.treasure.visible=!g.seal
+ this.mass.visible=!g.counter&&p.s>12&&p.s<42;this.pad.visible=g.counter&&p.s<52;this.padGlow.scale.setScalar(3.8+.56*sin(t*3))
+ this.treasure.position.y=1.16+.13*sin(t*3);this.treasure.rotation.y=sin(t*2)*.54;this.treasure.visible=g.cellar&&!g.seal&&g.stage===2
  this.ratchet.visible=g.pressure
  this.resetArm.visible=!!g.pressure
  this.portChoir.visible=this.port.visible&&g.stage===3&&!g.marketClear&&!g.stress
@@ -1716,25 +1721,30 @@ export class View {
   })
  }
  this.wheels.forEach(({base,wheel,gem},i)=>{
- base.visible=g.marketClear
+ base.visible=g.marketClear&&p.s>42&&p.s<78
  let open=i?g.east:g.west
  wheel.rotation.z+=((open?-3.75:0)-wheel.rotation.z)*min(1,dt*3)
  gem.material=open?glow:fire
  })
- this.blessing.parent.visible=g.patio&&!g.gift
+ this.blessing.parent.visible=g.stage===4&&g.patio&&!g.gift
  this.blessing.visible=!g.gift;this.blessing.position.y=2.27+.14*sin(2*t);this.path.visible=!!e.frames
  if(e.frames)this.path.children.forEach((m,i)=>{let v=e.frames[i];m.visible=!!v;if(v)m.position.set(v.x,.217,-v.s)})
  let dest=g.stage===2&&!g.counter?weight:g.stage===2&&!g.opened&&!e.frames?stone:g.stage===4&&g.patio&&!g.gift?altar:null
  if(!g.garden&&g.ready&&!b)dest={x:0,s:[13,27,51,75,93][g.stage]}
  if(g.stage===2&&e.frames&&!g.opened)dest={x:0,s:45.3}
  if(g.stage===3&&g.marketClear&&!g.east)dest=!g.west?west:e.frames?east:brake
+ if(g.stage===2&&p.x>7.4)dest=g.seal?{x:7,s:39}:seal
+ if(g.stage===3&&g.east){
+  if(!g.lift)dest=winch
+  if(p.x>channel.edge)dest=g.arsenal.claims.has(channelKey)?ladder:channel
+ }
  if(g.garden){this.grove.show(g,t,dt);dest=g.destination}
  if(g.archive){this.stacks.show(g,t,dt);dest=null}
  if(g.heart){this.machine.show(g,t);dest=null}
  if(g.fortress){this.citadel.show(g,t);dest=null}
  if(g.forge){this.foundry.show(g,t);dest=null}
  if(g.visit)dest=null
- this.target.visible=!!dest&&g.stage!==0;if(dest)this.target.position.set(dest.x,(g.garden&&dest.x!==0?1.93:dest===weight?1.69:dest===altar?3.24:dest===west||dest===east?2.62:.43)+.17*sin(t*3.5),-dest.s)
+ this.target.visible=!!dest&&g.stage!==0;if(dest)this.target.position.set(dest.x,(g.garden&&dest.x!==0?1.93:dest===winch?2.15:dest===weight?1.69:dest===altar?3.24:dest===west||dest===east?2.62:.43)+.17*sin(t*3.5),-dest.s)
  if(this.eliteWave)this.eliteWave.visible=false
  this.foes.forEach((o,i)=>{
  let f=g.foes[i];if(f?.hp<=0)f=null

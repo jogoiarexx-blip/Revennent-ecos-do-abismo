@@ -1,6 +1,6 @@
 // Os três troféus usam as mesmas chaves persistentes que os prêmios do arsenal.
 export const elites=[
- {kind:0,key:'elite-farol',name:'Carrasco do Farol',place:'Santuário do farol',move:'Corte longo',warn:'Corte · Apare!',period:1.16,range:3.65,prize:25,trophy:'Lâmina de âmbar'},
+ {kind:0,key:'elite-farol',name:'Carrasco do Farol',place:'Pátio do farol',move:'Corte longo',warn:'Corte · Apare!',period:1.16,range:3.65,prize:25,trophy:'Lâmina de âmbar'},
  {kind:3,key:'elite-coro',name:'Voz do Luto',place:'Jardim dos Mastins',move:'Canto triplo',warn:'Três disparos!',period:1.48,spread:.34,prize:30,trophy:'Sino de jade'},
  {kind:1,key:'elite-vidro',name:'Sentinela de Vidro',place:'Vestíbulo partido',move:'Onda de vidro',warn:'Onda · Pule!',period:1.54,range:3.8,prize:35,trophy:'Escudo de cristal'}
 ]

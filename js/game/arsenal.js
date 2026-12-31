@@ -10,7 +10,7 @@ export const forge=[
 ]
 export const gear={
  shell:{slot:'armor',name:'Couraça da Vigília',effect:'Receba 18% menos dano.',where:'Cais de chegada'},
- scales:{slot:'armor',name:'Malha de sal',effect:'Recupere 7 pontos de essência por segundo.',where:'Mercado afogado'},
+ scales:{slot:'armor',name:'Malha de sal',effect:'Recupere 7 pontos de essência por segundo.',where:'Mercado dos Afogados'},
  leaves:{slot:'armor',name:'Manto de Nara',effect:'Cada abate recupera mais 8 de vida.',where:'Portão das Lápides'},
  claw:{slot:'charm',name:'Presa de bronze',effect:'Golpes pesados causam mais 20% de dano.',where:'Depósito de sal'},
  ember:{slot:'charm',name:'Âmbar do coro',effect:'Ganhe mais 5 de Fúria ao acertar um golpe.',where:'Jardim dos Mastins'},

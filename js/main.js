@@ -1,3 +1,4 @@
+import {portArea,portResume,portGuide,channelKey} from './game/namar.js'
 import {revisit,passage,recover} from './game/revisit.js'
 import {memories} from './game/memories.js'
 import {objects as ruins} from './game/breakables.js'
@@ -7,7 +8,7 @@ function journal(back,chapter){
  const region=['Porto de Namar','Jardins Funerários','Forjas do Abismo','Arquivo Inferior','Fortaleza do Abismo','Coração do Abismo'][chapter]
  const entries=list.map(o=>{
   const note=memories.get(o.key)
-  const place=areas[o.stage]+' · '+(o.type==='vase'?'Vaso':'Caixa')+(o.x<0?' à esquerda':' à direita')
+  const place=(o.key===channelKey?'Canal esquecido':areas[o.stage])+' · '+(o.type==='vase'?'Vaso':'Caixa')+(o.x<0?' à esquerda':' à direita')
   return '<article><small>'+place+'</small>'+(arsenal.claims.has(o.key)?
     '<h3>'+note.title+'</h3><p>'+note.story+'</p>':'<p>Memória ainda não encontrada.</p>')+'</article>'
  }).join('')
@@ -221,7 +222,7 @@ function home(){
  timing.reset()
  mode='home';page='';game=null;$('app').classList.remove('gaming');$('overlay').hidden=true;$('hud').hidden=true;$('choices').replaceChildren()
  let items=[]
- if(save)items.push(['Continuar no porto',()=>start(save)])
+ if(save)items.push(['Continuar no porto · '+(portResume(save)||areas[save.cp]),()=>start(save)])
  items.push([save?'Novo jogo':'Iniciar jornada',()=>save?confirmNew():start(null)],[gardenSave?'Continuar nos Jardins':'Jardins Funerários',()=>gardenMenu(home)],[forgeSave?'Continuar nas Forjas':'Forjas do Abismo',()=>forgeMenu(home)],[archiveSave?'Continuar no Arquivo':'Arquivo Inferior',()=>archiveMenu(home)],[fortressSave?'Continuar na Fortaleza':'Fortaleza do Abismo',()=>fortressMenu(home)],[heartSave&&!heartSave.complete?'Continuar no Coração':'O Coração do Abismo',()=>heartMenu(home)],['Mapa da jornada',()=>openAtlas(home)],featOption(home),['Controles',()=>controls(home)],['Opções',()=>options(home)])
  menu($('choices'),items);sync()
 }
@@ -438,7 +439,7 @@ function returnToJourney(){
 }
 function pauseSummary(g){
  const a=g.arsenal
- const place=g.bridge?'Ponte das raízes':areas[g.stage]
+ const place=g.bridge?'Ponte das raízes':portArea(g)||areas[g.stage]
  const goal=g.boss?bossStatus(g).name:objective(g)[0]
  return '<section class="brief"><div><b>'+place+'</b><span>'+goal+'</span></div>'+
   '<div class="resources"><span>Vida '+Math.ceil(g.p.hp)+' / '+g.hpmax+'</span><span>Essência '+Math.floor(g.p.mana)+'</span><span>'+icon('fragment')+a.coins+'</span></div>'+
@@ -504,6 +505,7 @@ function emit(id,val){
  if(id==='return'){mode='ending';queueMicrotask(returnToJourney)}
  if(id==='shield')shieldTime=2
  if(id==='stage'){impacts.clear();sound('stage');bannerTime=val===0||val===5||val===6||val===11||val===24?0:1.15;$('banner').textContent=areas[val];noticeTime=0}
+ if(id==='crossing'){view.reset();bannerTime=0;notice(portArea(game))}
  if(id==='say')notice(val)
  if(id==='burn'&&config.impacts)impacts.add(val)
  if(id==='fx'){
@@ -581,7 +583,11 @@ function objective(g,side=true){
  if(g.visit&&(g.returnPrompt||g.interact==='Voltar à jornada'))return [g.visit.name,'Achado registrado. Interaja para voltar.']
  if(g.visit?.target)return [g.visit.name,(g.visit.target.x<0?'Vá à esquerda. ':'Vá à direita. ')+(g.stage===13?'Golpeie o selo de perto com o martelo.':'Interaja com o achado.')]
  if(g.visit?.object)return [g.visit.name,'Quebre o objeto à frente com um golpe pesado.']
- if(c&&Math.abs(p.s-c.s)<2.35){
+ if(!g.visit&&!g.stress&&!g.drill&&g.stage>=2&&g.stage<=4){
+  const guide=portGuide(g,t)
+  if(guide)return guide
+ }
+ if(c&&Math.abs(p.s-c.s)<2.35&&!(g.stage===2&&p.x>1)){
   let away=p.x*Math.sign(c.x)>c.edge-.7,done=g.arsenal.owned.has(c.id)
   if(away){
    if(done)return [c.name,m('Abra o arsenal com I.','Toque na couraça no alto da tela.')+' Volte pela passarela.']
@@ -604,7 +610,7 @@ function objective(g,side=true){
  return g.ready?['Atravesse a passarela','Siga o marcador dourado.']:['Derrote os devotos',g.elapsed<7?m('Ataque com J ou K. O alvo é escolhido automaticamente.','Use a espada para atacar e o martelo para um golpe pesado.'):m('Segure Q para defender. Pressione Shift para esquivar.','Segure o escudo para defender. Toque nas setas duplas para esquivar.')]
  case 2:
  if(!g.counter)return ['Puxe o contrapeso',dist(weight,p)>6?p.s>37?'Volte em direção ao bloco dourado, no início da sala.':'Aproxime-se do bloco marcado à direita.':m('Use F ou E para puxar o contrapeso.','Toque em Puxar contrapeso.')]
- if(g.opened)return ['Atravesse o portão','A memória mantém o caminho aberto.']
+ if(g.opened)return ['Siga até o mercado',g.seal?'A memória mantém o caminho aberto.':'Uma parede rachada esconde o porão à direita do depósito.']
  if(e.ghost)return ['Passe pela grade',g.plateOpen?'Corra pelo centro enquanto o Eco segura a placa!':'Grave parado dentro do círculo iluminado.']
  if(e.rec)return ['Gravando a memória','Fique sobre a placa até terminar a gravação.']
  if(e.frames)return ['Projete o Eco junto à grade',dist(e.frames[0],stone)>1.55?m('Use T para liberar o Eco e grave sobre a placa.','Solte o Eco e grave de novo sobre a placa.'):p.s<42.5?'Saia da placa e vá até a grade ao centro.':m('Pressione T novamente e atravesse a grade.','Toque novamente no símbolo do Eco e atravesse.')]
@@ -618,10 +624,9 @@ function objective(g,side=true){
  if(e.frames)return ['Leve a memória à roda leste',dist(e.frames[0],brake)>1.6?'Solte o Eco e grave parado sobre a placa.':dist(p,east)>3.75?'Atravesse até a roda da direita antes de projetar.':m('Pressione T para projetar e F para puxar a roda.','Toque no Eco e depois no gancho.')]
  return ['Mantenha a trava pressionada',dist(p,brake)<1.6?m('Pressione T e grave parado.','Toque no Eco e grave parado.'):'Grave na placa turquesa. A alavanca oeste reinicia a trava.']
  }
- return g.ready?['Siga até o santuário',g.seal?'Avance pelo portão aberto.':'Há um selo de vigor na passarela lateral direita.']:['Liberte o mercado',shieldTime>0?'Quebre a guarda com um golpe pesado ou ataque pelas costas.':m('Puxe um devoto com F. Use T para gravar e repetir um golpe.','Use o gancho para puxar e o martelo contra escudos.')]
+ return ['Liberte o mercado',shieldTime>0?'Quebre a guarda com um golpe pesado ou ataque pelas costas.':m('Puxe um devoto com F. Use T para gravar e repetir um golpe.','Use o gancho para puxar e o martelo contra escudos.')]
  case 4:
- if(!g.patio)return ['Defenda o santuário',m('Quebre os escudos com K ou use o Eco para flanquear.','Use o ataque pesado para quebrar os escudos.')]
- return g.gift?['Entre no cais do Vigia','Siga a ponte em direção ao farol.']:['Receba uma bênção',dist(p,altar)<3.3?'Escolha entre vigor e força.':'Aproxime-se do santuário iluminado.']
+ return g.gift?['Entre no cais do Vigia','Avance ao farol ou volte à casa de bombas para explorar.']:['Receba uma bênção',dist(p,altar)<3.3?'Escolha entre vigor e força.':'Aproxime-se do santuário iluminado ao fundo.']
  default:return ['',g.boss.state==='chain'?m('Puxe a corrente com F ou E!','Puxe a corrente com o gancho!'):g.boss.state==='weak'?'Aproxime-se do Vigia e ataque o núcleo!':g.boss.state==='wind'?'':g.boss.phase===1?'Desvie do punho e use o Elo de Atração.':'Fique atento à onda e salte para evitá-la.']
  }}
 function gardenGuide(g,touch){
@@ -741,7 +746,7 @@ function draw(dt){
  $('banner').style.opacity=bannerTime>0?1:0;$('notice').hidden=noticeTime<=0||!!b?.special
  let [task,tip]=objective(g)
  if(!config.touch&&pad.x===undefined&&tip)tip=tip.replace(/\b([WASDJKQFTERCV])\b/g,(s,k)=>pretty(keyNames[defaults['Key'+k]]))
- label($('area'),lesson&&!lesson.duel?g.skill.name:g.bridge?'Ponte das raízes':areas[g.stage]);label($('goal'),task)
+ label($('area'),lesson&&!lesson.duel?g.skill.name:g.bridge?'Ponte das raízes':portArea(g)||areas[g.stage]);label($('goal'),task)
  label($('guide'),lesson&&!lesson.duel||b?.special?'':tip)
  if(lesson)label($('lessonTip'),tip)
  $('bossInfo').hidden=!b;mission.hidden=!!b
@@ -1214,11 +1219,11 @@ function inventory(back,tab=0,sel=0,msg='',ownedOnly=false,trial=''){
    else list+='<div class="gearRow compact">'+row('eye',c.name,c.hint,found?'Obtida':'—')+'</div>'
   }
   list+='<div class="groupLabel">Troféus de combate</div>'
-  for(let [k,v] of [['scales','Derrote a Sentinela no Mercado afogado.'],['ember','Derrote o Cantor no Jardim dos Mastins.']])
+  for(let [k,v] of [['scales','Derrote a Sentinela no Mercado dos Afogados.'],['ember','Derrote o Cantor no Jardim dos Mastins.']])
    list+='<div class="gearRow compact">'+row('blade',gear[k].name,v,a.owned.has(k)?'Obtido':'—')+'</div>'
  }
  const stats=tab===3?'<div class="armStats"><span>'+icon('sigil')+a.skills.size+' / 9 aprendidas</span><span>'+icon('fragment')+'Saldo compartilhado com a Forja</span></div>':'<div class="armStats"><span>'+icon('blade')+'Elos '+Math.round(a.damage*100)+'%</span><span>'+icon('hook')+a.chain+' golpes</span><span>'+icon('rageRune')+a.seconds+' s de Fúria</span></div>'
- const title='<div class="armTitle"><div><small>ECOS DO ABISMO &nbsp; · &nbsp; V0.9.38</small><h2>'+(tab===3?'Habilidades':'Arsenal')+'</h2></div><div class="wallet">'+icon('fragment')+'<div>'+a.coins+'<em>Fragmentos de Eco</em></div></div></div>'
+ const title='<div class="armTitle"><div><small>ECOS DO ABISMO &nbsp; · &nbsp; V0.9.39</small><h2>'+(tab===3?'Habilidades':'Arsenal')+'</h2></div><div class="wallet">'+icon('fragment')+'<div>'+a.coins+'<em>Fragmentos de Eco</em></div></div></div>'
  const body='<div class="portraitControls">'+exit+rotate+'</div><div class="armSheet">'+title+stats+'<div class="armTabs">'+tabs+'</div><div class="armBody">'+list+'</div><div role="status" class="armHint '+(msg?'response':'')+'">'+(arsenalFailed?'O navegador bloqueou a gravação. Progresso apenas nesta sessão.':msg||hint)+'</div></div>'
  app.classList.add('armory')
  panel('','','',[],close,'arsenal')

@@ -1,3 +1,4 @@
+import {channel} from './namar.js'
 // O identificador permanece igual mesmo se a decoração mudar de posição.
 // Cada capítulo guarda um achado de maior valor entre os objetos comuns.
 const chapters=[
@@ -5,7 +6,7 @@ const chapters=[
   [0,'cais',-1.8,6.35,'vase'],
   [1,'praca-oeste',-6.65,19,'crate'],[1,'praca-leste',6.65,19,'crate'],
   [2,'sal-oeste',-5.7,33,'crate'],[2,'sal-leste',5.7,33,'crate',18],
-  [3,'mercado-oeste',-7.1,55,'crate'],[3,'mercado-leste',7.1,55,'crate'],
+  [3,'mercado-oeste',-7.1,55,'crate'],[3,'mercado-leste',channel.x,channel.s,'crate'],
   [4,'farol-oeste',-5,79,'crate'],[4,'farol-leste',5,79,'crate']
  ],
  [
@@ -34,10 +35,11 @@ const chapters=[
 })))
 export const objects=chapters.flat()
 const rows=Array.from({length:40},(_,stage)=>objects.filter(o=>o.stage===stage))
-const empty=[]
+const empty=[],market=[rows[3][0]]
 export function nearby(g){
  if(g.focusObjects)return g.focusObjects
  if(g.stress||g.drill||g.visit)return empty
+ if(g.stage===3&&!g.east)return market
  return rows[g.stage]||empty
 }
 export function discoveries(g){

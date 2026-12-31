@@ -1,3 +1,5 @@
+import {altar,seal,channel,restorePort,portSave,portBranch,crackWall,portPrompt,portAction} from './namar.js'
+export {altar,seal}
 import {promote,specialMove,beginAttack,volley,trophy,shotRadius} from './elites.js'
 import {memories,seals} from './memories.js'
 import {encounter} from './journey.js'
@@ -12,19 +14,20 @@ import {stride} from './motion.js'
 import {Arsenal,caches,gear,pad,bounty} from './arsenal.js'
 export const {sin,cos,atan2,abs,max,min,hypot,PI}=Math
 export const clamp=(n,a,b)=>max(a,min(b,n)), dist=(a,b)=>hypot(a.x-b.x,a.s-b.s),angle=(a,b)=>atan2(b.x-a.x,b.s-a.s)
-export const areas=['Cais de chegada','Praça inundada','Depósito de sal','Mercado afogado','Santuário do farol','Cais do Vigia','Portão das Lápides','Alameda dos Nomes','Capela das Cinzas','Jardim dos Mastins','Anel Funerário','Mãe das Raízes']
+export const areas=['Cais de chegada','Praça inundada','Depósito de sal','Mercado dos Afogados','Pátio do farol','Cais do Vigia','Portão das Lápides','Alameda dos Nomes','Capela das Cinzas','Jardim dos Mastins','Anel Funerário','Mãe das Raízes']
 export const cuts=[4,14,30,53,77,95]
 export const west={x:-5.8,s:65.6},east={x:5.8,s:65.6},brake={x:-3.9,s:61.6}
-export const stone={x:-2.8,s:40},seal={x:11.9,s:59},altar={x:0,s:82},weight={x:2.8,s:34}
+export const stone={x:-2.8,s:40},weight={x:2.8,s:34}
 export function width(s){
  if(s<9)return 3.5
- if(s<24)return 8.5
+ if(s<24)return 9
  if(s<31)return 3.4
  if(s<46)return 7.4
  if(s<51)return 3.3
- if(s<70)return 9
- if(s<77)return 3.5
- if(s<87)return 6.5
+ if(s<70)return channel.edge
+ if(s<72)return 3.5
+ if(s<77)return 5.5
+ if(s<91)return 12
  if(s<93)return 3.4
  return 10
 }
@@ -48,16 +51,18 @@ export class Game{
  this.marketClear=!!data.marketClear||c>3;this.west=!!data.west||c>3;this.east=!!data.east||c>3;this.patio=!!data.patio||c>4
  this.runStats=null
  this.dented=new Set()
- this.cracked=false;this.lastDrop=null;this.stage=c;this.cp=c;this.done='';this.foes=[];this.loot=[];this.boss=null;this.fx=[];this.counter=c>=3;this.opened=c>=3;this.ready=false
- this.p={...base(0,cuts[c]),landing:0,gear:this.arsenal,hp:this.hpmax,mana:100,fury:0,rage:0,ash:0,vy:0,guard:false,block:-1,dodge:0,inv:0,stun:0,action:null,chain:0,chainTime:0,pull:0,n:0,combo:0}
+ this.cracked=false;this.lastDrop=null;this.stage=c;this.cp=c;this.done='';this.foes=[];this.loot=[];this.boss=null;this.fx=[];this.ready=false
+ const start=restorePort(this,data,c)??cuts[c]
+ this.p={...base(0,start),landing:0,gear:this.arsenal,hp:this.hpmax,mana:100,fury:0,rage:0,ash:0,vy:0,guard:false,block:-1,dodge:0,inv:0,stun:0,action:null,chain:0,chainTime:0,pull:0,n:0,combo:0}
  this.e={cd:0};this.queue={};this.hintTimer=0;this.cross=0;this.enter(c,false)
  }
  get hpmax(){return 100+(this.arsenal.bonusLife||0)+(this.seal?10:0)+(this.gift==='vida'?25:0)}
- save(){return {cp:this.cp,sentry:this.sentry,plaza:this.plaza,marketClear:this.marketClear,west:this.west,east:this.east,patio:this.patio,seal:this.seal,gift:this.gift,kills:this.kills,time:this.time,deaths:this.deaths}}
+ save(){return {cp:this.cp,...(this.stage<6?portSave(this):{}),sentry:this.sentry,plaza:this.plaza,marketClear:this.marketClear,west:this.west,east:this.east,patio:this.patio,seal:this.seal,gift:this.gift,kills:this.kills,time:this.time,deaths:this.deaths}}
  check(){if(!this.stress&&!this.visit)this.emit('save',this.save())}
  enter(c,save=true){
  this.queue={};this.shots=[];this.stage=c;this.cp=c;this.ready=false;this.e={cd:0};this.elapsed=0;this.loot=[];this.cross=0;this.p.mana=100
- if(save)this.p.hp=min(this.hpmax,this.p.hp+25)
+ if(save&&!(c===3&&this.marketClear))this.p.hp=min(this.hpmax,this.p.hp+25)
+ if(c===2&&this.opened||c===3&&this.lift)this.ready=true
  if(c===1){
   if(this.plaza)this.ready=true
   else if(this.sentry)this.postSentry()
@@ -67,11 +72,20 @@ export class Game{
  if(!this.stress)this.spawn(3,4.2,67)
  if(this.stress){for(let i=0;i<4;i++)this.spawn(i%2,-6+4*i,67)}}
  if(c===4){
- this.p.hp=this.hpmax
- if(!this.patio){this.spawn(1,-3.9,83.8);this.spawn(1,3.9,83.8);this.spawn(0,0,86);promote(this,0)}
+ if(!this.patio)this.p.hp=this.hpmax
+ if(!this.patio){
+  if(this.rearguard)this.postRear()
+  else{this.spawn(1,-5.9,83.8);this.spawn(1,5.9,83.8);this.spawn(0,0,86);promote(this,0)}
+ }
  }
  if(c===5){this.p.hp=this.hpmax;this.boss={...base(0,108),hp:880,max:880,phase:1,state:'rest',t:2.3,n:0,type:'',dir:PI,shots:[],weak:0,exposed:false,stagger:0}}
  this.emit('stage',c);if(save)this.check()
+ }
+ postRear(){
+  // Índices 0–2 pertencem à primeira onda, inclusive em saves antigos.
+  const s=this.p.s>83?78.5:87.5
+  this.spawn(0,-8,s);this.spawn(0,8,s);this.spawn(1,0,s)
+  for(const f of this.foes)f.ix+=3
  }
  postSentry(){
   this.spawn(1,0,22.5)
@@ -95,19 +109,20 @@ export class Game{
   return this.visit&&this.arsenal.owned.has(this.visit.id)?'Voltar à jornada':''
  }
  limit(a){
- let lo=[1,10,26,51.6,72,93.8][this.stage],hi=[15,24,45,70,87,107][this.stage]
+ let lo=[1,10,26,51.6,72,93.8][this.stage],hi=[15,24,45,70,91,107][this.stage]
  if(this.ready)hi=[15,31,54,78,96,107][this.stage]
  else if(this.stage===1||this.stage===3||this.stage===4)hi-=.9
- if(this.stage===2&&this.plateOpen)hi=53
+ if(this.stage===2&&this.counter&&this.plateOpen)hi=53
+ if(this.stage===4&&!this.patio)lo=76
  if(this.stage===5&&this.boss.phase===2)lo=95
  a.s=clamp(a.s,lo,hi)
  let w=width(a.s)-.48
- if(this.stage===3&&a.s>57&&a.s<61&&this.marketClear&&a===this.p)w=12.7
+ if(a===this.p&&(this.stage===2||this.stage===3)&&portBranch(this,a))return
  if(this.stage===5&&this.boss.phase===2)w=7.35
  if(a.s>43.2&&a.s<47.6)w=2.7
- if(a.s>=67.5&&a.s<71.5||a.s>=85.2&&a.s<88.6)w=3
+ if(a.s>=67.5&&a.s<71.5||a.s>=89.2&&a.s<92.6)w=3
  if(a.s>21.6&&a.s<25.6)w=3
- if(!this.branch(a))a.x=clamp(a.x,-min(w,9.5),w)
+ if(!this.branch(a))a.x=clamp(a.x,-w,w)
  if(this.stage===4&&this.patio&&!this.gift&&dist(a,altar)<1.4){let dir=angle(altar,a);a.x=1.4*sin(dir);a.s=altar.s+1.4*cos(dir)}
  if(this.stage===5)a.s=min(a.s,104.9)
  if(a===this.p){
@@ -221,11 +236,14 @@ export class Game{
  if(this.visit&&!this.visit.target)return this.sideAction||this.returnPrompt
  if(this.sideAction)return this.sideAction
  if(this.finisher)return 'Finalizar • '+this.finisherName(this.finisher)
+ if(this.stage===2||this.stage===3){
+  const prompt=portPrompt(this)
+  if(prompt)return prompt
+ }
  if(this.stage===3&&this.marketClear&&!this.west&&dist(this.p,west)<3)return 'Fechar comporta oeste'
  if(this.pressure&&dist(this.p,west)<2.35)return 'Reiniciar comportas'
  if(this.brakeOn&&dist(this.p,east)<3.75)return 'Soltar a roda leste'
  if(this.stage===4&&this.patio&&!this.gift&&dist(this.p,altar)<3.3)return 'Escolher bênção'
- if(this.stage===3&&this.marketClear&&!this.seal&&dist(this.p,seal)<2)return 'Pegar selo de vigor'
  if(this.stage===2&&!this.counter&&dist(this.p,weight)<6)return 'Puxar contrapeso'
  if(this.boss?.state==='chain'&&dist(this.p,this.boss)<16.7)return 'Puxar corrente'
  return ''
@@ -235,6 +253,7 @@ export class Game{
  if(this.visit&&!this.visit.target){if(this.returnPrompt)this.emit('return');return}
  if(this.finisher){this.execute(this.finisher);return}
  const what=this.interact
+ if((this.stage===2||this.stage===3)&&portAction(this,what))return
  if(what==='Reiniciar comportas'){
   this.e={cd:0};this.west=false;this.p.pull=0
   this.check();this.pulse('echo',west);this.emit('say','Trava reiniciada. Feche a comporta oeste.');return
@@ -253,8 +272,8 @@ export class Game{
  if(p.pull>0||p.stun>0||p.dodge>0)return
  let tgt
  if(this.stage===3&&this.marketClear&&!this.west&&dist(p,west)<3){this.west=true;tgt=west;this.e={cd:0};this.check();this.emit('say','A corrente parou. A placa da trava está livre.')}
- else if(this.brakeOn&&dist(p,east)<3.75){tgt=east;this.east=true;this.check();this.emit('say','As comportas estão alinhadas. O farol está perto.')}
- else if(this.stage===2&&!this.counter&&dist(p,weight)<6){this.counter=true;tgt=weight;this.emit('say','O Retorno do Eco despertou')}
+ else if(this.brakeOn&&dist(p,east)<3.75){tgt=east;this.east=true;this.check();this.emit('say','Canal drenado. Acione o elevador ou explore a passagem lateral.')}
+ else if(this.stage===2&&!this.counter&&dist(p,weight)<6){this.counter=true;tgt=weight;this.check();this.emit('say','A passarela subiu. Grave um Eco na placa turquesa.')}
  else if(b?.state==='chain'&&dist(b,p)<16.7){tgt=b;b.state='weak';b.t=5;b.exposed=true;this.emit('say','Núcleo exposto! Aproxime-se e ataque.')}
  else{
  let f=this.nearest()
@@ -311,7 +330,12 @@ export class Game{
  if(['change','chain'].includes(f.state)){if(f.state==='chain')this.emit('say','Puxe a corrente com o Elo.');return}
  dmg*=f.voice||f.archon||f.smith||f.glass?1:f.tree?(f.open>0?1.55:.12):f.state==='weak'?1.45:.34
  }else{
- let shield=f.kind===1&&f.mode==='walk'&&facing(f,src)>.25&&!bypass
+ const front=f.kind===1&&f.mode==='walk'&&facing(f,src)>.25
+ if(this.stage===4&&src&&src===this.e.ghost&&f.kind===1&&f.mode==='walk'){
+  f.dir=angle(f,src);f.distracted=1.8
+  this.pulse('echo',f);this.emit('say','O sentinela seguiu o Eco. Ataque pelas costas!')
+ }
+ let shield=front&&!bypass
  if(shield){dmg*=.16;this.pulse('guard',f);this.emit('shield')}
  else if(f.kind!==1||bypass||f.mode==='recover'){f.mode='stun';if(!f.air)f.y=0;f.t=stun;f.wait=stun+.21;let a=angle(src,f);f.dx=sin(a)*3;f.dz=cos(a)*3;f.knock=.14}
  }
@@ -366,6 +390,7 @@ export class Game{
  strike(a,type,damage,ghost=false){
  const move=a.action?.move,sweep=move==='sweep'||move==='vortex',riposte=move==='riposte'||move==='pierce'
  let heavy=type==='heavy',reach=move==='pierce'||move==='vortex'?a.action.reach:sweep?4.3:move==='sky'?4.5:a.action?.hammer?1.8:heavy?3.9:3.35
+ if(heavy&&this.stage===2)crackWall(this,a,reach)
  if(heavy&&this.cache?.id==='claw'&&!this.cracked&&!this.arsenal.owned.has('claw')&&dist(a,this.cache)<reach){
   this.cracked=true;this.pulse('fall',this.cache);this.emit('say','O lacre se partiu.')
  }
@@ -576,6 +601,11 @@ export class Game{
  let shield=f.kind,r=shield?3:2.35
  if(f.mode!=='walk')f.evadeTime=0
  if(f.mode==='walk'){
+ if(f.distracted>0){
+  f.distracted=max(0,f.distracted-dt)
+  if(this.e.ghost)f.dir=angle(f,this.e.ghost)
+  this.limit(f);return
+ }
  let diff=t-f.dir;f.dir+=clamp(atan2(sin(diff),cos(diff)),-dt*4,dt*4)
  const move=specialMove(f),period=move?.period??(shield?1.14:.84)
  if(!evade(this,f,d,t,dt)){
@@ -593,7 +623,7 @@ export class Game{
   this.melee(f,f.specialMove.range,-2,.72,24,false)
  }else{
   this.pulse('badslash',f,f.dir)
-  this.melee(f,f.specialMove?.range??r,.06,1.35,shield?21:f.specialMove?18:13,!shield)
+  this.melee(f,f.specialMove?.range??r,.06,1.35,shield?21:f.specialMove?18:13,!shield||this.stage===1)
  }
  }else if(f.t<=0){f.mode='walk';f.wait=.32}
  if(f.mode!=='warn')for(let o of [p,...this.foes])if(o!==f&&o.hp>0){let a=angle(o,f),m=(o===p?1.16:1.44)-dist(f,o)
@@ -646,19 +676,39 @@ export class Game{
  if(c===0)this.ready=true
  if(c===3&&!this.foes.length&&!this.marketClear&&!this.stress){
  this.shots.length=0;this.marketClear=true;this.e={cd:0};this.check();this.emit('say','Mercado livre. Encontre as rodas das comportas.');this.pulse('gold',p)}
- if(c===3&&this.east)this.ready=true
+ if(c===3&&this.lift){
+  this.ready=true
+  if(!this.pump&&p.s>=72.5){
+   this.pump=true;this.check();this.emit('say','Casa de bombas · Ponto de controle')
+  }
+ }
  if(c===1&&!this.foes.length&&!this.ready){
   if(!this.sentry){
    this.sentry=true;this.postSentry();this.check()
-   this.emit('say','O sentinela chegou. Ataque por trás ou use um golpe pesado.')
+   this.emit('say','Sentinela na praça. Apare o corte e responda com um golpe leve.')
    return
   }
   this.plaza=true;this.check()
  }
- if((c===1||this.stress)&&!this.foes.length&&!this.ready){this.ready=true;this.emit('say',c===1?'Caminho livre até o depósito.':this.stress?'Arena de treino concluída':'O portão se abriu. Há um selo à direita.');this.pulse('gold',p);if(this.stress){this.done='won';this.emit('finish','won')}}
- if(c===2&&p.s>45.85){this.opened=true;this.ready=true}
- if(c===4&&!this.foes.length&&!this.patio){this.patio=true;this.check();this.pulse('gold',p);this.emit('say','O último guardião caiu. O santuário despertou.')}
- if(c===4)this.ready=!!this.gift
- if(c<5&&this.ready&&p.s>=[12,28,51.9,76,94][c])this.enter(c+1)
+ if((c===1||this.stress)&&!this.foes.length&&!this.ready){this.ready=true;this.emit('say',c===1?'Caminho livre até o depósito.':'Arena de treino concluída');this.pulse('gold',p);if(this.stress){this.done='won';this.emit('finish','won')}}
+ if(c===2&&!this.opened&&this.plateOpen&&p.s>45.85){
+  this.opened=true;this.ready=true;this.check()
+  this.emit('say','Passarela elevada · Ponto de controle')
+ }
+ if(c===4&&!this.foes.length&&!this.patio){
+  if(!this.rearguard){
+   this.rearguard=true;this.postRear();this.check()
+   this.emit('say','Reforços pelos flancos! Distraia o escudo com o Eco.')
+  }else{
+   this.patio=true;this.check();this.pulse('gold',p)
+   this.emit('say','Santuário do farol · Ponto de controle')
+  }
+ }
+ if(c===4&&this.patio&&p.s<75){this.enter(3,false);this.check();return}
+ if(c===4)this.ready=this.patio&&!!this.gift
+ if(c<5&&this.ready&&p.s>=[12,28,51.9,76,94][c]){
+  if(c===3&&this.patio){this.enter(4,false);this.check()}
+  else this.enter(c+1)
+ }
  }
 }
